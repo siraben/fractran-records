@@ -28,30 +28,9 @@ The integer m is the mode. A row `(l,h,j,ops)` has control factor
 This tests l ≤ m ≤ h and changes m to m+j after restoration. The first
 applicable row wins. Fraction 16 advances by two in modes 0 through 8.
 
-## Three control primes
-
 The modes distinguish themselves by divisibility: among the 15 restored
 control factors, none divides another. The guards do overlap. In mode 8,
 for example, rows 9 and 10 both apply when B>0 and D≥2. Row 9 wins.
-
-The two pending updates can share a prime because both counters start empty
-on every dispatch. Run `python3 program.py --pack-control` to replace each
-`3^q · 5^r` in rows 3–16 by `3^(14q+r)` and use these first two fractions,
-in this order:
-
-```
-2/4782969, 7/3
-```
-
-Since 4782969 is 3^14 and every row has 0≤r<14, the first fraction fires
-exactly q times and the second exactly r times. No other rule can intervene.
-For example, row 4 writes 27 pending units: one group of 14 restores one
-factor of 2, and the remaining 13 restore thirteen factors of 7. Reversing
-the priority would send all 27 units to 7. The seed, data updates and number
-of steps are unchanged. The price is the size of the numerators: row 7
-alone contains 3^170. `compact_control_self_interpretation` in
-[SharedTheorem.v](proof/SharedTheorem.v) proves halting equivalence for
-this encoding of the same rules.
 
 Simply writing the updates straight back to 2 and 7 would lose the guards.
 Row 4 stays in mode 1, so its control powers would cancel, leaving `1/13`.

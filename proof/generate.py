@@ -4,7 +4,7 @@ import sys
 
 root = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(root))
-from program import code, control, primes, width, pack_control
+from program import code, control, primes, width
 
 # Prime 41 is an unused coordinate in the generic vector lemmas.
 fields = dict(zip([37,19,17,13,31,41,23,11,29], 'ptcxyabdr'))
@@ -41,9 +41,8 @@ pairs = [tuple(map(int, text.split('/'))) for text in block.split(',')]
 print('Import ListNotations.\nDefinition shared_published : list (positive*positive) := [')
 print(';\n'.join(f'  ({a}%positive, {b}%positive)' for a,b in pairs) + '].')
 print('\n(* Signed exponents in prime order 2,3,7,5,37,19,17,13,31,41,23,11,29. *)')
-for name, rows in [('shared', code), ('compact_control', list(pack_control()))]:
-    print(f'Definition {name}_listing : list vector := [')
-    for i,row in enumerate(rows):
-        values = [row.get(prime,0) for prime in (*control,*fields)]
-        print('  V ' + ' '.join(str(v) if v>=0 else f'({v})' for v in values)
-              + (';' if i+1<len(rows) else '].'))
+print('Definition shared_listing : list vector := [')
+for i,row in enumerate(code):
+    values = [row.get(prime,0) for prime in (*control,*fields)]
+    print('  V ' + ' '.join(str(v) if v>=0 else f'({v})' for v in values)
+          + (';' if i+1<len(code) else '].'))

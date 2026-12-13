@@ -70,10 +70,6 @@ nix develop              # shell for make check
 
 ## Prime assignment
 
-`python3 program.py --pack-control` uses [three control primes](CONTROL.md#three-control-primes)
-instead of four. This saves one prime but makes the numerators larger.
-The decimal listing above and the browser use four.
-
 Renaming primes consistently preserves every divisibility test and update.
 For this set of exponent changes, [compact.py](compact.py) minimizes the
 largest numerator or denominator, breaking ties by total decimal digits and

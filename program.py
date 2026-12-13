@@ -62,22 +62,5 @@ def encode(program):
     return f
 
 
-def pack_control():
-    """Use the exponent of 3 for both pending control updates. Same seed."""
-    yield {2:1, 3:-14}
-    yield {7:1, 3:-1}
-    for row in code[2:]:
-        out = row.copy()
-        q, r = out.pop(3,0), out.pop(5,0)
-        assert q >= 0 and 0 <= r < 14
-        if q or r:
-            out[3] = 14*q + r
-        yield out
-
-
 if __name__ == '__main__':
-    from argparse import ArgumentParser
-    cli = ArgumentParser(description=__doc__)
-    cli.add_argument('--pack-control', action='store_true',
-                     help='use three control primes instead of four, with larger fractions')
-    print(', '.join(fractions(pack_control() if cli.parse_args().pack_control else code)))
+    print(', '.join(fractions()))
