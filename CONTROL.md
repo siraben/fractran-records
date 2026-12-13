@@ -1,126 +1,117 @@
-# How 20 fractions suffice
+# Correctness of the 19-fraction interpreter
 
-The [21-fraction version](https://github.com/siraben/fractran-self-interp/tree/768607f)
-had a branch testing for failed division and a separate loop resetting the
-remainder. They both consume R. What distinguished them was where they had
-to return. The 20-fraction version lets the **program reader itself** make
-that decision. No separate flag or conditional instruction is needed.
+[program.py](program.py) gives the exact factored listing. Compile as in
+[verify.py](verify.py): start with 2/3, 5/7;
+for (l,h,j,ops) multiply the factors in ops by
+`3^(l+j) 7^(38-h-j) / (2^l 5^(38-h))`. Thus at decision points the control
+is `2^m 5^(38-m)` and a row tests l ≤ m ≤ h, then advances m by j.
+Use the challenge F unchanged, including F=0 for the empty program, and start at
 
-## Map of the program
+    11^F 37^N 2^2 5^36 13^5 19^2
 
-Numbers are one-based in [listing order](README.md#the-program).
+Run `python3 verify.py` to print the fractions and check 771 reference cases.
 
-| Fractions | Modes | Work |
-|---|---|---|
-| 1–2 | all | Restore the two mode registers |
-| 3 | 0/1 | Discard spent place value |
-| 4 | 1–4 | Reject or reset one remainder unit |
-| 5 | 12 | Erase rejected quotient |
-| 6–8 | 5/6 | Double weight while adding to divisor or product, with carry |
-| 9–10 | 9/10 | Extract the weight and the low ternary digit |
-| 11 | 9–15 | Process a separator or return from a reset |
-| 12 | 9/10 | Dispatch a one bit |
-| 13 | 7/8 | Double weight for a zero bit |
-| 14 | 0 | Seed multiplication with the saved guest state |
-| 15–16 | 1 | Load or rewind, discard old state |
-| 17–18 | 3 | Erase divisor, recover saved state if present |
-| 19 | 7–15 | Move one P to T and step back two modes |
-| 20 | 0–8 | Advance two modes |
+## Control flow
 
-Here are the main paths. Each horizontal arrow is the same fraction,
-`151263/78125`. Local work takes priority over these arrows.
-
-```text
-      boot or success: 1 → 3 → 5 → 7 → 9
-            numerator: 0 → 2 → 4 → 6 → 8 → 10
-
-        load P into T:    9 → 7 → 5       10 → 8 → 6
-              set bit:    9 → 5           10 → 6
-                carry:                     6 → 4
-       real separator:    9 → 0           10 → 1
-```
-
-Mode 11 is unreachable. Mode 2 never sees R>0: it is entered only from 0,
-before multiplication starts. Similarly 4 has R=0 on the first entry from
-2, and only does reset work when reached from 6.
-
-## One token makes the first iteration different
-
-The reader holds `T=2U+1` for an unread integer U. A real separator leaves
-T=1. A set bit temporarily moves the spare unit into P, leaving T=0. Thus:
-
-* At the end of a failed numerator, **mode 1 has T=1**.
-* During a carry, **mode 4 has T=0**.
-* After the first failed-division step, **mode 3 has T=0** as well.
-
-Fraction 4 has the same effect at all three sites:
+The first two fractions exhaust the exponents of 3 and 7 before testing
+any other fraction. The numbers in this diagram are **modes**, not indices.
+The only fallback, available in modes 0–21, adds two to both mode and T.
 
 ```
-mode += 11;  R -= 1;  T += 3;  P += 1;  C -= 2;  A -= 1;  D += 3
+  denominator:   6 → 8 → 10 → 12 → 14 → 16 → 18 → 20 → 22
+    numerator:   1 → 3 →  5 →  7 →  9 → 11 → 13 → 15 → 17 → 19 → 21 → 23
+
+      set bit:  22 → 14         23 → 15
+     zero bit:  22 → 18         23 → 19
+    separator:  22 →  1         23 →  2
+        carry:  15 → 13 → 15    reset at 13: 13 → 38 → 34 → 13
+      success:   2 ↔  0          2 →  4 → 6
+      failure:   2 → 27 →  6    reset at  6:  6 → 31 → 27 →  6
+      restore:   6 ↔  4
 ```
 
-The separator rule (11) needs four T. It precedes the load rule (19),
-which needs one P. A single token therefore decides which instruction fires.
+Repeated local operations precede the fallback. Modes 18/19 consume all B
+before loading P. They empty P before reaching 20/21, so those modes never
+jump back. Fraction 3 tests R in modes 2–13, but R is zero there except
+when rejecting in 2, draining in 6 or resetting in 13.
 
-| Starting point | After fraction 4 | Next operations | Return |
-|---|---|---|---|
-| 1, T=1 | 12, T=4 | erase Y, then separator | 3, T=0 |
-| 3, T=0 | 14, T=3 | load to 12, then separator (Y already zero) | 3, T=0 |
-| 4, T=0 | 15, T=3 | load to 13, then separator (Y untouched) | 4, T=0 |
+## Reader
 
-The first case skips the load, leaving the spare token in P instead of T.
-This is why it advances from 1 to 3 rather than looping at 1. Crucially,
-**only the rejection paths visit 12**. Dropping Y during a carry would lose
-the partially computed quotient.
+At all decision points `T-m + 7P + 28C = 28F+3` by direct substitution.
+The fallback adds 2 to both m and T. In 18/19 each load takes one P, adds
+3 T and goes back four modes. B is already empty so two fallbacks complete
+the transfer of one P to seven T. Two more fallbacks enter 22/23.
+Initially mode 2 converts all F units of C to 28 T each, and only fallbacks
+are needed to reach 22, with Y=N, A=2 and T=28F+25.
 
-Every path is enabled when required:
+At 22+e (denominator e=0, numerator e=1), T=28U+25+e for unread U,
+P=B=0, A=2w+e for weight w. Transfer pairs of A to B, leaving A=e.
+For U=3q+t remove 84 T per iteration to get P=4q and T=28t+25+e.
 
-* At failure A=2 and C≥2, because the preceding real separator added two C.
-  At carry A≥5 because the carry just added four A to the odd weight
-  register. The denominator separator already contributed two C.
-* When T=3, the load is possible because fraction 4 just added one P. It
-  makes T=4. The set-bit rule is restricted to 9/10, not 14/15.
-* The borrowed separator always finds D≥1 since fraction 4 added three D.
-  It removes four T and one D, returns two C and one A, and jumps by −9.
+* t=0: a load enters 18+e, where B becomes four A per unit. If P=0
+  instead, U=0 and no rule applies: the guest scan is exhausted.
+* t=1: spend 50 T and add two P to enter 14+e with T=3+e. Process B
+  as below, then fall through to 18+e.
+* t=2: spend 77 T and one D, add one A and enter 1+e with T=4+e.
 
-The net effect per trip is `R−1, D+2`, with A, C, X and P+T preserved.
-The first failure trip additionally clears Y and moves one T to P; all
-later trips preserve P and T individually. Hence the loop terminates after
-exactly the original R trips. In particular it also works on a failed last
-fraction: the residual P=1 gets loaded into T, giving T=1 and P=0 in 9,
-which halts rather than decoding a spurious bit.
+The ordinary bits thus leave A=4w+e and, after loads, T=28q+25+e.
+The separator advances to the other field with the same q unless rewound.
+In all three cases the increase of C is 2q+t. The separator rule has
+priority over the one-bit rule, which in turn precedes the load. For a
+nonempty U ending in zero, q>0 because the high digit is a separator. For
+U=0 the denominator reader has T=25 and P=0. After transferring the weight
+no rule applies. This also covers an empty input program.
 
-## Why both real separators use one fraction
+## Arithmetic
 
-Let a be the logical place value and z the logical divisor accumulator or
-complement. Outside temporary reset excursions, e=1 during the numerator
-field and 0 during the denominator field. Store `A=2a+e` and `D=2z+e`.
-Ordinary operations on those registers use pairs, ignoring the low bit.
-The same `A+1 D−1` now does both jobs:
+Start each fraction with w=1, Y=N, X=D=R=0. Mode 14 converts B to four A
+and two D per unit. Thus at the denominator separator D=2d for positive d;
+after it D=2d-1. Mode 1 discards B; 3 and 5 see X=0. Mode 7 converts Y
+into X and two A per unit, so the numerator starts with A=2N+1 and X=N.
 
-| Transition | Before (A,D) | After (A,D) | Effect on (a,z) |
-|---|---|---|---|
-| denominator → numerator | (2a, 2z) | (2a+1, 2z−1) | (a, z−1) |
-| numerator → denominator | (2a+1, 2z+1) | (2a+2, 2z) | (a+1, z) |
+For a numerator set bit, mode 15 adds four A per B while counting each unit
+into the quotient and remainder. If D≥2 consume two D and add one R.
+Otherwise add one Y and enter 13 with T=2 to reset R. Each reset converts
+one R to two D: go to 38 with T=76, load to 34 with T=79, borrow the
+separator back to 13 with T=2. The other changes cancel. A≥5 after a carry,
+and C≥2 since the denominator separator. Fall through to 15 with T=4.
+Hence after each unit D=2(d-1-R)+1 and dY+R counts all units processed,
+including for d=1. At the numerator separator Y=floor(Na/d), R=Na mod d.
+D is positive so the separator is enabled, leaving A=2 and D=2(d-1-R).
+Here a is the numerator. The spent weight obeys the crucial inequality
 
-The first subtraction is legal because z is a positive denominator. The
-second is legal even when z=0. The temporary reset changes both low bits
-together and restores them before ordinary work resumes.
+```
+B = N·2^k > N·a ≥ floor(N·a/d) = Y,
+```
 
-## Loading and halting
+where k is the bit length of a. In particular the argument does not assume
+that Y≤N, or that a/d was supplied in lowest terms.
 
-The input puts F directly into C. Each C becomes two T. The fixed input
-factor 13 supplies the odd token, and every program operation preserves
-`P+T+2C=2F+1`. Counting raw fraction applications including restoration,
-startup costs `16F+32`: F copies at 16 applications each plus four advances
-at eight applications each. No preprocessing of F beyond the challenge's
-base conversion is required.
+## Shared erasure
 
-In 7/8 the pending weight is doubled first. Loading one unit sends control
-back to 5/6, but B is empty, so only the horizontal arrow can fire there.
-Each round trip consumes one P. Once P is empty, the horizontal arrow from
-7/8 returns to the reader. At 9/10 there is no unconditional exit. A zero
-digit can always use the load rule because there is a high separator still
-to read. With no guest digits left, that rule is disabled and execution
-halts. [test_reload.py](test_reload.py) checks the raw states, costs and
-rejection paths without batching.
+Success (R=0): mode 2 discards B first. Each X becomes one Y and one B
+and jumps to 0, consuming two T. Mode 0 cancels Y and B together, then
+falls through to 2 restoring T=5. This erases X without changing Y.
+All C is then converted to T, and mode 6 clears D. Loading P gives U=F.
+
+Failure (R>0): before discarding B, mode 2 instead takes the reset to 27
+with T=79. The borrowed separator immediately returns to 6 with T=2,
+leaving an extra P. Remaining R units reset via 31 (T=76), 27 (T=79),
+6 (T=2), as in carries. A=2 and C≥2 suffice. In mode 6 the paired erase
+now consumes all Y against the spent weight B. Each X then becomes Y+B
+and jumps to 4 with T=0. Mode 4 drops all B, including any surplus weight
+on the first trip (X=N>0). **T=0 disables a second X transfer**, so the
+fallback returns to 6 with T=2. This restores Y=N. Mode 6 clears D; C
+is unchanged since the real separator and loading P gives U=q.
+
+On both kinds of reset the jump consumes one R and borrows two C and one
+A. The separator returns both C and the A. The jump adds three D, guaranteeing
+that the separator can remove one D; the net gain is two D. In modes 31 and
+38 the separator cannot fire at T=76, but the new P guarantees the load can.
+In modes 27 and 34 the separator takes priority at T=79. Thus no temporary
+state can strand the machine. Even the final failed fraction, with no suffix,
+loads the extra P from rejection and reaches mode 22 with exactly T=25.
+
+Each reset, transfer, or load consumes a finite counter. Digits shrink U,
+and failed tests move to a strict suffix. Thus the only infinite executions
+are infinitely many successful guest steps, exactly as required.
