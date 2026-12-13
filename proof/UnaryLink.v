@@ -27,6 +27,22 @@ Ltac check_mode fs step :=
       destruct g; cbv beta iota
   end; solve [reflexivity | split; [reflexivity|cbv [controlled]; lia]].
 
+(* Enumerate the finite control register. All data counters stay symbolic. *)
+Ltac check_modes fs step :=
+  let s := fresh "s" in let m := fresh "m" in let H := fresh "range" in
+  let k := fresh "k" in let E := fresh "Eq" in
+  intro s; destruct s as [m p t c x y a b d r]; cbv [legal]; intro H;
+  lazymatch type of H with 0 <= m <= ?w =>
+    let count := eval vm_compute in (S (Z.to_nat w)) in
+    replace m with (Z.of_nat (Z.to_nat m)) by lia;
+    remember (Z.to_nat m) as k eqn:E; assert ((k<count)%nat) by lia; clear E H m;
+    let rec cases n := lazymatch n with
+      | O => lia
+      | S ?rest => destruct k as [|k];
+          [cbv [Z.of_nat Pos.of_succ_nat Pos.succ]; check_mode fs step|cases rest]
+      end in cases count
+  end.
+
 Section Bridge.
 Variable fs : list vector.
 Variable w : Z.
