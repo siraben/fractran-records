@@ -23,8 +23,13 @@ proof/SharedTheorem.vo: proof/SharedScan.vo proof/UnaryLink.vo
 test:
 	python3 proof/generate.py | diff -u proof/SharedMachine.v -
 	python3 -m unittest -v
+ifneq ($(wildcard test_evaluator.cjs),)
 	node test_evaluator.cjs
+endif
 check: test all
 	rocqchk -silent -Q proof Fractran Fractran.SharedTheorem
+ifneq ($(wildcard common/Makefile),)
+	$(MAKE) -C common check
+endif
 clean:
 	rm -f proof/*Machine.v.tmp proof/*.vo proof/*.glob proof/*.vos proof/*.vok proof/.*.aux .lia.cache .nia.cache
