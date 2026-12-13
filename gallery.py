@@ -87,7 +87,7 @@ def article(slug,data):
     fs = data['fractions']
     is_self = slug=='interpreter'
     buttons = ('<button id="digit">Next digit</button><button id="scan">Next scan</button>' if is_self
-               else '<button id="batch">100 steps</button>')
+               else '<button id="batch">100 steps</button><button id="observe">Next output</button>')
     listing = ''.join(f'<li><code>{f}</code></li>' for f in fs)
     source = f'{REPO}/blob/main/'
     body = f'''<main class="entry" data-slug="{slug}">
@@ -98,9 +98,10 @@ def article(slug,data):
 <p class="aside">Start at <code id="seed">{esc(data['seed'])}</code>.</p>
 <figure><div class="flow" id="diagram"></div>
 <figcaption>Start at A. Try each group left to right. A single arrow returns to A with the first integral product. A double arrow skips a failed group without multiplying. The last exit halts.</figcaption></figure>
-<div class="console"><div aria-live="polite"><div class="tag" id="position"></div><div id="value"></div><div id="operation"></div></div>
+<div class="console"><div aria-live="polite"><div class="tag" id="position"></div><div id="value"></div><div id="observation"></div><div id="operation"></div></div>
 <div class="buttons"><button id="back">← Back</button><button id="restart">Reset</button><button class="primary" id="step">Step →</button>{buttons}</div></div>
 <noscript>Enable JavaScript for the flowchart and controls. The listing and proof are below.</noscript>
+<p class="aside">{'Next scan first loads the guest [3/2, 1/5] at 5. Then it runs to a restart or halt. <a href="evaluate.html">Change the guest.</a>' if is_self else 'Next output stops at the next observation, halt or 50,000 steps. A pause is not a halt.'}</p>
 <h3 id="listing">The {count(data)}</h3><ol class="listing">{listing}</ol>
 <p class="aside"><a href="{source}{data['source']}">Program source ↗</a></p></section>
 <section id="proof">{data['article']}

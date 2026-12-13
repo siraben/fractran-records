@@ -16,9 +16,10 @@
 <p class="aside">Start at <code id="seed">3</code>.</p>
 <figure><div class="flow" id="diagram"></div>
 <figcaption>Start at A. Try each group left to right. A single arrow returns to A with the first integral product. A double arrow skips a failed group without multiplying. The last exit halts.</figcaption></figure>
-<div class="console"><div aria-live="polite"><div class="tag" id="position"></div><div id="value"></div><div id="operation"></div></div>
-<div class="buttons"><button id="back">← Back</button><button id="restart">Reset</button><button class="primary" id="step">Step →</button><button id="batch">100 steps</button></div></div>
+<div class="console"><div aria-live="polite"><div class="tag" id="position"></div><div id="value"></div><div id="observation"></div><div id="operation"></div></div>
+<div class="buttons"><button id="back">← Back</button><button id="restart">Reset</button><button class="primary" id="step">Step →</button><button id="batch">100 steps</button><button id="observe">Next output</button></div></div>
 <noscript>Enable JavaScript for the flowchart and controls. The listing and proof are below.</noscript>
+<p class="aside">Next output stops at the next observation, halt or 50,000 steps. A pause is not a halt.</p>
 <h3 id="listing">The 6 fractions</h3><ol class="listing"><li><code>6391462/3796875</code></li><li><code>1125/539</code></li><li><code>1/105</code></li><li><code>49/375</code></li><li><code>11/2</code></li><li><code>8859375/1</code></li></ol>
 <p class="aside"><a href="https://github.com/siraben/fractran-records/blob/main/programs/fibonacci/program.json">Program source ↗</a></p></section>
 <section id="proof"><h2>What counts as an output?</h2>

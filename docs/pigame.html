@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PIGAME · FRACTRAN Records</title>
+<link rel="stylesheet" href="vendor/katex/katex.min.css"><link rel="stylesheet" href="style.css">
+<script defer src="vendor/katex/katex.min.js"></script><script defer src="vendor/katex/auto-render.min.js"></script>
+<script defer src="flow.js"></script><script defer src="gallery.js"></script>
+</head><body>
+<header><a href="./" class="brand">FRACTRAN <span>/</span> Records</a>
+<nav aria-label="Main"><a href="./">Gallery</a><a href="evaluate.html">Evaluator</a><a href="https://github.com/siraben/fractran-records">GitHub</a></nav></header>
+<main class="entry" data-slug="pigame">
+<div class="hero"><div class="tag">22 fractions · <a href="./">All programs</a></div>
+<h1>PIGAME</h1><p class="intro">A shorter version of Conway’s Wallis product machine computes one decimal digit of pi per query.</p>
+<div class="actions"><a href="#run">Trace</a><a href="#listing">Listing</a><a href="#proof">Proof</a><a href="https://github.com/siraben/fractran-records/blob/main/programs/pigame/Proof.v">Rocq ↗</a></div></div>
+<section id="run"><h2>Follow the program</h2><p>Start at 2^n or 89 × 2^n. The next power of two is 2^d, where d is digit n of pi (digit 0 is the initial 3).</p>
+<p class="aside">Start at <code id="seed">1</code>.</p>
+<figure><div class="flow" id="diagram"></div>
+<figcaption>Start at A. Try each group left to right. A single arrow returns to A with the first integral product. A double arrow skips a failed group without multiplying. The last exit halts.</figcaption></figure>
+<div class="console"><div aria-live="polite"><div class="tag" id="position"></div><div id="value"></div><div id="observation"></div><div id="operation"></div></div>
+<div class="buttons"><button id="back">← Back</button><button id="restart">Reset</button><button class="primary" id="step">Step →</button><button id="batch">100 steps</button><button id="observe">Next output</button></div></div>
+<noscript>Enable JavaScript for the flowchart and controls. The listing and proof are below.</noscript>
+<p class="aside">Next output stops at the next observation, halt or 50,000 steps. A pause is not a halt.</p>
+<h3 id="listing">The 22 fractions</h3><ol class="listing"><li><code>5/23</code></li><li><code>19/29</code></li><li><code>69594328557/13596259609</code></li><li><code>46703886273/3577963055</code></li><li><code>136395342923/130625</code></li><li><code>8993/75</code></li><li><code>46703886273/3221157875</code></li><li><code>2488039186423/76261250</code></li><li><code>12901781/767125</code></li><li><code>1/14409901625</code></li><li><code>89/12867859375</code></li><li><code>1/60800000</code></li><li><code>1/59375</code></li><li><code>61009/420175</code></li><li><code>25/361</code></li><li><code>81/17</code></li><li><code>8408717260453125/89</code></li><li><code>11/218491</code></li><li><code>118750/13</code></li><li><code>1/16807</code></li><li><code>1/11</code></li><li><code>89/1</code></li></ol>
+<p class="aside"><a href="https://github.com/siraben/fractran-records/blob/main/programs/pigame/program.json">Program source ↗</a></p></section>
+<section id="proof"><h2>One digit, not a stream</h2>
+<p>For \(n\ge 0\), start this variant at \(2^n\). The first <em>subsequent</em> power of two is \(2^{d_n}\), where</p>
+\[
+ d_n=\lfloor 10^n\pi\rfloor\bmod 10.
+\]
+<p>Thus the units digit is query zero, and \(1=2^0\) is a possible answer. The machine never halts. Running on from an answer asks for digit \(d_n\), not digit \(n+1\). For example, from 1 it reaches 89 in one step and 8 in 1,850 steps. Starting directly at \(89\cdot2^n\) saves that first step.</p>
+
+<h3>A seed discrepancy in the original</h3>
+<p>John H. Conway’s <a href="https://doi.org/10.1007/978-1-4612-4808-8_2">FRACTRAN: A Simple Universal Programming Language for Arithmetic</a> (1987, <a href="https://gwern.net/doc/cs/computable/1987-conway.pdf">scan</a>) gives 40 fractions in Theorem 2, p. 5. The printed seed is \(2^n\), but fraction 38 is \(1/1024\), before the final \(89/1\). For \(n=10\), for instance, the very next state is 1, whereas digit ten is 5. Section 9, pp. 17–20, analyzes the core starting at \(89\cdot2^n\). Use that tagged seed with the original list. Its first answer from 89 takes 775 steps.</p>
+<p>Conway’s Figure 3 and §9 split the calculation into building a scale and even cutoff, forming the numerator and denominator of a truncated Wallis product, and dividing. The proof there drops the restart and suppresses a factor 97 used to mark the final division loop. We keep Conway’s Wallis product and the tagged interface, change the cutoff, and make the pure-power interface work for all indices too. The objective is fraction count, not the size of each fraction or the number of steps. There is no claim of minimality.</p>
+
+<h2>From forty fractions to twenty-two</h2>
+<p>A first reduction to 35 used a shared transfer loop and a divisor stored one short. It still spent two rows per tagged loop body: a tag cannot guard a fraction if it cancels out. Using two common restoration rows instead allows many loops to share guards and exits. Reversing the roles of the two products also lets one transfer serve scaling, product rotation and division. This gave 24 rows. Two further changes save one each:</p>
+<ul>
+<li>Count down by <em>half</em> a factor at a time. Both halves now use the same decrement-and-jump row.</li>
+<li>Keep five extra factors of 7 during setup. Its exit now uses the multiplier’s existing instruction for exchanging five 7s for two 13s.</li>
+</ul>
+<p>These changes increase the cost of a query. Even digit zero takes more than twice as many steps as in Conway’s program.</p>
+
+<h3>Control by intervals</h3>
+<p>Write the number as
+\[
+ c\,2^q 3^t 7^w 11^y 13^x 17^e.
+\]
+The control factor is 89 during expansion, 1 during untagged division or restart, and otherwise, after rows 1–2 run,</p>
+\[
+ c_m=5^m19^{6-m},\qquad 0\le m\le6.
+\]
+<p>Thus \(5^a19^{6-b}\) in a reduced denominator tests \(a\le m\le b\). To return to the same mode without cancelling the guard, emit \(23^a29^{6-b}\) instead. Rows 1–2 convert 23 to 5 and 29 to 19 before any other instruction runs. This interval technique follows <a href="https://codegolf.stackexchange.com/a/246682">benrg’s construction</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), with a different mode assignment, data layout and transitions here.</p>
+<p>The table gives the ordered rules after those conversions. A subtraction also tests that the units exist. A dash means no change; “off” means \(c=1\). In the last seven rows the mode column describes reachable uses, not additional tests: for example row 16 only needs a 17. Earlier rows protect the numbered modes.</p>
+<table>
+<thead><tr><th>Row</th><th>Mode</th><th>Next</th><th>Register changes</th></tr></thead>
+<tbody>
+<tr><td>3</td><td>0</td><td>0</td><td>\(e-2,\ x+1,\ t+2\)</td></tr>
+<tr><td>4</td><td>1</td><td>1</td><td>\(e-2,\ y+1,\ t+2\)</td></tr>
+<tr><td>5</td><td>4–5</td><td>same</td><td>\(y-1,\ w+5\)</td></tr>
+<tr><td>6</td><td>2–6</td><td>same</td><td>\(t-1,\ e+1\)</td></tr>
+<tr><td>7</td><td>3</td><td>1</td><td>\(x-1,\ e-2,\ y+1,\ t+2\)</td></tr>
+<tr><td>8</td><td>4</td><td>6</td><td>\(q-1,\ x-2,\ w+5\)</td></tr>
+<tr><td>9</td><td>3–4</td><td>\(m-1\)</td><td>\(e-1\)</td></tr>
+<tr><td>10</td><td>3</td><td>off</td><td>\(w-5\)</td></tr>
+<tr><td>11</td><td>6</td><td>89</td><td>\(w-7\)</td></tr>
+<tr><td>12</td><td>5</td><td>off</td><td>\(q-10\)</td></tr>
+<tr><td>13</td><td>5</td><td>off</td><td>—</td></tr>
+<tr><td>14</td><td>2–6</td><td>\(m-2\)</td><td>\(w-5,\ x+2\)</td></tr>
+<tr><td>15</td><td>0–4</td><td>\(m+2\)</td><td>—</td></tr>
+<tr><td>16</td><td>89</td><td>89</td><td>\(e-1,\ t+4\)</td></tr>
+<tr><td>17</td><td>89</td><td>6</td><td>\(y+4,\ t+7,\ w+5\)</td></tr>
+<tr><td>18</td><td>off</td><td>off</td><td>\(x-1,\ w-5,\ y+1\)</td></tr>
+<tr><td>19</td><td>off</td><td>5</td><td>\(x-1,\ q+1\)</td></tr>
+<tr><td>20</td><td>off</td><td>off</td><td>\(w-5\)</td></tr>
+<tr><td>21</td><td>off</td><td>off</td><td>\(y-1\)</td></tr>
+<tr><td>22</td><td>off</td><td>89</td><td>—</td></tr>
+</tbody></table>
+
+<h2>Scaling and precision</h2>
+<p>Only row 22 applies to a pure power of two. Start now with tag 89, \(q=n\) and the other registers empty. A visit to 89 transfers \(e\) to \(4e\) units of \(t\) and takes row 17. Mode 6 transfers \(t\) back to \(e\) by row 6. Together these replace \(e\) by \(4e+7\), add four to \(y\) and add five to \(w\).</p>
+<p>Suppose mode 6 has \(w=5, y=4z\) with \(x=t=0\). This holds initially for \(z=1\). Row 11 fails, so row 14 spends the reserve of five to enter mode 4 with \(x=2\). Row 5 transfers \(y\) to \(w=20z\).</p>
+<ul>
+<li>If \(q>0\), row 8 decrements it, clears \(x\) and returns to 6 with \(w=20z+5\). While \(w\ge7\), row 11 gives another visit to 89 at a net cost of two units of \(w\). Exactly \(10z\) visits restore the invariant with \(z\) replaced by \(10z\).</li>
+<li>If \(q=0\), row 9 spends one unit of \(e\) to start mode 3 with \(x=2, w=20\cdot10^n\).</li>
+</ul>
+<p>Let \(H=10+10^2+\cdots+10^n\), zero when \(n=0\). The first expansion gives \(e=7\) and there are \(H\) further expansions. Writing \(e=2E-1\) before row 9, each expansion changes \(E\) to \(4E+2\), starting at 4. Thus</p>
+\[
+ 3E+2=14\cdot4^H,\qquad e_{\text{entry}}=2E-2.
+\]
+<p>The cutoff \(E\) is even, and for \(n>0\) it is at least \(4\cdot4^H\ge4\cdot2^{10^n}\). Already \(E=4{,}893{,}354\) for digit one.</p>
+
+<h2>Alternating products</h2>
+<p>From now on count blocks \(W=w/5\). Consider mode 3 with</p>
+\[
+ (e,W,x)=(2s-2,a,b),\qquad q=y=t=0.
+\]
+<p>For \(s\ge2\), the next visit with the same empty registers implements</p>
+\[
+ (s,a,b)\longmapsto (s-1,b(s-1),as).
+\]
+<ol>
+<li>Row 7 consumes one \(x\) and the first pair of \(e\). Mode 1 consumes the remaining pairs. Each pair contributes one \(y\) and two \(t\). Row 15 returns to 3, where row 6 restores \(e\). Repeating to exhaustion gives \(y=b(s-1)\).</li>
+<li>Row 9 takes mode 3 to 2 with \(e=2s-3\). Each block of \(W\) takes row 14, giving two units of \(x\). Mode 0 consumes \(s-2\) pairs, leaving one unit of \(e\) and adding \(s-2\) more to \(x\). Rows 15 and 6 return and restore as before. Thus \(x=as\).</li>
+<li>With \(W=0\), row 15 takes mode 2 to 4. Row 5 transfers \(y\) to \(W\). Row 8 cannot fire because \(q=0\). Row 9 now takes mode 4 to 3 and removes the odd unit of \(e\).</li>
+</ol>
+<p>Two descents multiply the first accumulator by \(s(s-2)\) and the second by \((s-1)^2\). The last descent at 2 swaps the roles once more. At \(s=1\), \(e=0\) disables rows 7 and 9. Starting from \((E,4\cdot10^n,2)\), the registers just before row 10 are therefore</p>
+\[
+ x=N=4\cdot10^n E\big((E-2)!!\big)^2,\qquad
+ W=D=2\big((E-1)!!\big)^2.
+\]
+<p>Here \(j!!\) multiplies every other integer from \(j\) down to 1 or 2. In particular \(D>0\), so row 10 drops the mode and leaves \(D-1\) blocks.</p>
+
+<h3>Division with one block missing</h3>
+<p>Row 18 cancels \(x,W\) in pairs, counting them in \(y\). If \(x\) is still positive, row 19 takes one more unit: exactly \(D\) have been subtracted. It increments \(q\) and enters 5. Row 5 restores \(W=D-1\) from \(y\); rows 12–13 drop the mode, subtracting ten from \(q\) precisely when it has reached ten. The modulo test cannot touch the input.</p>
+<p>If \(x\) runs out, the dividend entering the last pairing was below \(D\). Rows 20–21 erase \(W,y\), exposing \(2^q\) with \(q=\lfloor N/D\rfloor\bmod10\). This includes exact multiples: a successful subtraction can leave zero. Every earlier state after restart contains a tag or an odd-prime register. For \(n=0\) the division is \(64/18\), giving 3.</p>
+
+<h2>From finite arithmetic to the digit of pi</h2>
+<p>Rocq checks the finite quotient and the cutoff formulas. The theorem <code>first_power</code> checks the ordered integer steps, including failed earlier fractions and the absence of intervening powers of two. The theorem <code>all_powers</code> identifies exactly the reachable power exponents as iterates of the finite digit function, starting with the input. Here is the remaining mathematical argument.</p>
+<p>Put \(\pi_E=N/(10^n D)\). For \(I_j=\int_0^{\pi/2}\sin^j u\,du\), integration by parts gives \(I_j=(j-1)I_{j-2}/j\) for \(j\ge2\), with \(I_0=\pi/2\), \(I_1=1\). Hence</p>
+\[
+ \frac{\pi_E}{\pi}=\frac{I_{E-1}}{I_E},\qquad
+ I_{E-1}>I_E>I_{E+1}=\frac{E}{E+1}I_{E-1}.
+\]
+<p>Thus \(0&lt;\pi_E-\pi&lt;\pi/E\). Small error alone does not guarantee the same digit: a decimal boundary might intervene.</p>
+<ul>
+<li>At \(n=0\), \(\pi_4=32/9\), with integer part 3.</li>
+<li>At \(n=1,2\), \(E\ge4\cdot2^{10}\), so the error is below \(0.001\). The bounds \(3.141&lt;\pi&lt;3.142\) put both numbers in \((3.14,3.15)\), enough for both digits.</li>
+<li>At \(n\ge3\), \(E\ge4\cdot2^{10^n}\), so
+\[
+ \pi_E-\pi&lt;2^{-10^n}&lt;10^{-3\cdot10^{n-1}}&lt;10^{-42n}.
+\]
+The middle inequality uses \(2^{10}>10^3\); the last follows at 3 and persists since its left exponent in absolute value grows tenfold. A boundary \(m/10^n\) between the two numbers would be strictly between 3 and 4. In lowest terms its denominator \(r\) satisfies \(2\le r\le10^n\). Mahler’s explicit bound gives distance from \(\pi\) greater than \(r^{-42}\ge10^{-42n}\), a contradiction.</li>
+</ul>
+<p>Consequently \(\lfloor N/D\rfloor=\lfloor10^n\pi\rfloor\). The external number-theoretic result is K. Mahler, “On the approximation of π”, <em>Indagationes Mathematicae</em> 15 (1953), 30–42, in the form quoted by Conway on p. 20 and by <a href="https://austms.org.au/wp-content/uploads/2019/08/Mahler.pdf">Borwein, Bugeaud and Coons</a>, p. 16. The numerical reference data in <code>test.py</code> are transcribed from Conway’s Theorem 2. The shorter listing, proof and tests here are new. The linked publications retain their own copyrights.</p>
+
+<aside class="scope"><h3>What Rocq checks</h3><p>For every n, Rocq proves that the first subsequent power of two from either seed has exponent equal to the integer part of the scaled finite Wallis product modulo 10. It verifies the cutoff, its growth bound and all subsequent power-of-two outputs. The comparison with pi is proved separately in the article.</p>
+<a href="https://github.com/siraben/fractran-records/blob/main/programs/pigame/Proof.v">Read the formal proof ↗</a></aside></section></main>
+<footer>Flowchart notation after <a href="https://www.cs.unc.edu/~stotts/COMP210-s23/madMath/Conway87.pdf#page=10">John Conway, §7 (1987)</a> · <a href="https://github.com/siraben/fractran-records">Source and proofs</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></footer>
+</body></html>
