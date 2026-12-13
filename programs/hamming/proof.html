@@ -1,50 +1,72 @@
-<h2>One binary digit per round</h2>
-<p>Let \(H(n)\) count the ones in the binary expansion of \(n\), with \(H(0)=0\).
-The input is \(2^n\), so the program gets \(n\) in unary as an exponent, not a list of its bits.
-Write \(n=2q+b\), where \(b\in\{0,1\}\). Removing the last bit gives
-\(H(n)=H(q)+b\). The program implements this identity by the following round:</p>
+<h2>Count the next one before finding it</h2>
+<p>The seed is \(2^n\): the program gets \(n\) in unary, not its binary digits.
+Write \(H(n)\) for the number of ones in its binary expansion. The answer is the
+exponent of 13 at halt. No denominator contains 13, so once a unit of output is
+written it stays written.</p>
+<p>The trick is to write a one whenever the remaining input is positive and no
+one has been counted in advance. The number must contain a one somewhere. A factor
+of \(9\) records that we have already counted it. Each halving either carries
+that marker past a zero bit or removes it upon reaching the promised one.</p>
+<p>Use two kinds of round boundary, with \(h\) the number of ones already matched
+to bits:</p>
 \[
-  2^{2q+b}13^h \;\longrightarrow\; 3^q13^{h+b}
-  \;\longrightarrow\; 2^q13^{h+b}.
+  U(n,h)=2^n13^h,\qquad M(n,h)=9\cdot2^n13^{h+1}\quad(n&gt;0).
 \]
-<p>Here \(h\) counts the ones already seen. Each arrow may stand for several steps.
-No denominator contains 13, so the growing answer never affects which fraction fires.</p>
+<p>On \(U(n,h)\) for positive \(n\), the last fraction \(65/2\) introduces
+\(5\cdot13\) in place of a 2. Then \(18/5\) restores the 2 and introduces the
+marker. This reaches \(M(n,h)\) in two steps. On \(U(0,h)=13^h\) no fraction
+applies; in particular input \(n=0\) halts immediately at 1.</p>
 
-<h3>Read the bit</h3>
-<p>At the start of a round neither 5 nor 7 divides the integer. This rules out
-all three leading fractions. The fourth, \(3/4\), consumes pairs of factors of 2,
-leaving \(2^b3^q13^h\) after exactly \(q\) steps. Only now can \(13/2\) win the
-priority test. It fires once if \(b=1\) and not at all if \(b=0\).</p>
-
-<h3>Restore the quotient</h3>
-<p>If \(q=0\) the integer is now a pure power of 13 and the program halts.
-Otherwise the last fraction, \(5/3\), sets aside one quotient unit as a factor of 5.
-The first three fractions have priority over the whole bit-reading phase:</p>
-<ul>
-  <li>While a factor of 3 remains, \(14/15\) replaces \(5\cdot3\) by \(7\cdot2\).
-  The next step must use \(5/7\), restoring the marker. Together these steps turn
-  one factor of 3 into a factor of 2.</li>
-  <li>With no 3 left, \(2/5\) turns the marker itself into the last factor of 2.</li>
-</ul>
-<p>Thus the restoration costs \(1+2(q-1)+1=2q\) steps for positive \(q\),
-and zero steps when \(q=0\). Throughout the transfer the marker prevents any
-newly created factors of 2 from being processed too soon.</p>
-
-<h3>Termination and exact cost</h3>
-<p>At round boundaries the quantity \(h+H(n)\) is invariant, and a positive
-input exponent strictly decreases to \(q=\lfloor n/2\rfloor\). Starting with \(h=0\),
-the final integer is therefore \(13^{H(n)}\). For \(n=0\) the seed is 1 and no
-fraction applies. The cost of one round is \(3q+b\), exactly the decrease in
-\(3n-2H(n)\), since</p>
+<h3>Copy one less than the input</h3>
+<p>Suppress the factor \(13^{h+1}\) throughout this round. In \(2n+1\) steps
+we turn \(9\cdot 2^n\) into \(5^{n-1}\). The first \(7/6\)
+replaces a 2 and one of the two threes by a 7, leaving \(21\cdot2^{n-1}\).
+While any twos remain, the following pair is forced, for \(x&gt;0\):</p>
 \[
-  3(2q+b)-2(H(q)+b) - (3q-2H(q)) = 3q+b.
+  21\cdot2^x5^j
+  \;\xrightarrow{\;7/6\;}\;49\cdot2^{x-1}5^j
+  \;\xrightarrow{\;15/7\;}\;21\cdot2^{x-1}5^{j+1}.
 \]
-<p>The potential ends at zero, giving \(3n-2H(n)\) successful steps in total.
-For example, starting at \(8192=2^{13}\), the successive pairs of exponents
-\((n,h)\) are \((13,0),(6,1),(3,1),(1,2),(0,3)\). This takes 33 steps and ends at
-\(13^3=2197\).</p>
+<p>There is at most one factor of 3 in these
+states, so \(1/45\) cannot interrupt. The priority of \(7/6\) over \(15/7\)
+keeps a 7 in reserve until the last 2 is gone. Now \(15/7\) turns
+\(21\cdot5^{n-1}\) into \(9\cdot5^n\). The first fraction, \(1/45\), finally
+wins and removes both the marker and one factor of 5.</p>
 
-<h2>Saving one fraction</h2>
+<h3>Halve and recover the marker</h3>
+<p>With at least two fives left and no marker, \(18/5\) followed by \(1/45\)
+turns two fives into one 2. A single leftover 5 instead becomes \(9\cdot2\):
+there is no second 5 to cancel the marker. Since the copy held \(n-1\), this
+leftover occurs precisely when \(n\) was even.</p>
+<table>
+  <thead><tr><th>Start</th><th>After copying, ignoring 13</th><th>Next boundary</th></tr></thead>
+  <tbody>
+    <tr><td>\(M(2q+1,h)\)</td><td>\(5^{2q}\)</td><td>\(U(q,h+1)\)</td></tr>
+    <tr><td>\(M(2q,h),\ q&gt;0\)</td><td>\(5^{2q-1}\)</td><td>\(M(q,h)\)</td></tr>
+  </tbody>
+</table>
+<p>For odd input the one counted in advance matches the bit just removed. For
+even input it remains outstanding. Thus \(h+H(n)\) is invariant across all
+boundaries, by \(H(2q+b)=H(q)+b\) for \(b\in\{0,1\}\). Each marked round
+strictly decreases the input exponent, so the run from \(U(n,0)\) ends at
+\(13^{H(n)}\).</p>
+
+<h3>Exact cost</h3>
+<p>Each marked round costs \((2n+1)+(n-1)=3n\) steps. The two-step entry
+occurs once per one bit. The positive exponents visited by successive halvings
+sum to \(2n-H(n)\): each set bit \(2^j\) contributes
+\(2^j+2^{j-1}+\cdots+1=2^{j+1}-1\). The total is therefore</p>
+\[
+  3(2n-H(n))+2H(n)=6n-H(n).
+\]
+<p>For \(n=13=(1101)_2\), the boundaries are</p>
+\[
+  U(13,0)\to M(13,0)\to U(6,1)\to M(6,1)\to M(3,1)
+  \to U(1,2)\to M(1,2)\to U(0,3).
+\]
+<p>The run takes 75 steps from 8192 to \(13^3=2197\).</p>
+
+<h2>From seven fractions to five</h2>
 <p>The comparison is with the seven-fraction program in
 <a href="https://en.wikipedia.org/wiki/FRACTRAN#Other_examples">Wikipedia contributors, “FRACTRAN”, Other examples</a>
 (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), which cites
@@ -59,9 +81,149 @@ Its listing for the same input and output is</p>
 and the final two instructions restart division after copying the quotient.</p>
 <p>Moving the marker to the copy phase lets division run without a marker.
 An even remainder needs no instruction, and a single quotient unit both starts
-the copy and supplies its final output unit. Simply copying with \(2/3\) after
-\(3/4,13/2\) instead would fail: from \(2^4\) those three fractions reach \(3^2\),
-then count each returned 2 separately and halt at \(13^2\) instead of 13.</p>
-<p>The comparison concerns listing length, not a lower bound. The Rocq proof
-checks the six fractions and their exact running time, not the historical listing
-or minimality.</p>
+the copy and supplies its final unit. This gave a six-fraction intermediate listing:</p>
+\[
+  \left(\frac{14}{15},\frac57,\frac25,\frac34,\frac{13}{2},\frac53\right).
+\]
+<p>The middle block \(3/4,13/2\) reads one bit. Then \(5/3\) reserves a quotient
+unit, \(14/15,5/7\) copy the rest one by one, and \(2/5\) releases the reserve.
+This is faster at \(3n-2H(n)\) steps. The five-fraction improvement trades speed
+for length: instead of a separate bit test, the same \(1/45\) ends the copy and
+cancels a marker on every pair of fives. The last uncancelled marker encodes the bit.</p>
+<h3>Could we just shorten the six-rule copy phase?</h3>
+<p>Not in the following family, even with arbitrarily large numerators and denominators.
+Fix a consecutive division block \(3/4,13/2\). Call primes other than 2, 3 and 13
+<em>markers</em>. Require the following of the other fractions, in lowest terms:</p>
+<ul>
+  <li>Those above the block each require a marker. Those below have no such restriction.</li>
+  <li>They leave the output alone, never consume a 2 and never produce a 3.</li>
+  <li>They must restore \(3^q\) to \(2^q\) for every positive \(q\) without the division
+  block intervening. This is precisely the copy task for even inputs.</li>
+</ul>
+<p>At least one fraction must be below the block to start the copy. Once a 2 appears,
+no lower fraction can fire: either an upper fraction fires or the division block wins.
+We need arbitrarily many upper steps after the last lower step, since that last lower
+step starts with no 2 and can produce only a fixed number.</p>
+<p>One upper fraction cannot suffice. It was disabled just before the last lower
+step, so some required exponent was below its threshold. That step increases it by
+at most a constant. Repeating the upper fraction can only deplete this exponent.</p>
+<p>That leaves two upper fractions and one lower fraction \(L\). A single use of
+\(L\) cannot suffice for arbitrarily large \(q\): the last upper fraction used must
+produce no markers, and the other consumes a marker neither can produce. Thus the
+other fires only boundedly often, leaving boundedly many markers for the last one.
+In particular \(L\) cannot produce a 2.</p>
+<p>Consider \(q=1\). The first denominator must divide 3 and cannot be 1, since the
+program must halt. Thus \(L=C/3\) for a nonempty marker product \(C\).
+After this step only upper fractions not requiring 3 can fire. If neither upper
+fraction required 3, this whole one-unit copy would repeat unchanged in the presence
+of extra threes, producing a 2 too soon. So just one upper fraction can fire on \(C\),
+and it must be \(2/C\) to finish the one-unit copy.</p>
+<p>After the first \(L\) that same \(2/C\) is enabled for every \(q\). The other
+upper fraction must therefore preempt it for large \(q\) and must not produce any 2,
+or again only one \(L\) could fire. But now \(2/C\) must fire \(q\) times, using up
+all the copies of \(C\) that at most \(q\) uses of \(L\) can supply. The preempting
+fraction consumes at least one marker and cannot replenish that same prime. This is
+impossible. Hence this family needs at least four copy fractions, as in the intermediate listing.</p>
+
+<h2>Finding the five-rule program</h2>
+<p>The optional <a href="https://github.com/siraben/fractran-records/blob/main/programs/hamming/search.cpp">counter-machine search</a>
+allows arbitrary order, scratch primes, and even temporary consumption of the output.
+Write \(\Omega(m)\) for the number of prime factors with multiplicity, so
+\(\Omega(4)=2\). Limiting both sides of each reduced fraction to two prime factors
+ruled out five rules in that class. Allowing three factors on one side made the
+new control mechanism possible: both 45 and 18 have three factors.</p>
+<p>Even allowing up to <strong>four prime factors per side</strong>, the search
+and a final check by hand rule out four or fewer rules, with no restriction on
+the choice of primes. Thus there is computational evidence of minimality in this
+class. This is not a global lower bound. Rocq checks the five-rule listing and
+its running time, not the search, the comparisons or the lower bounds.</p>
+<h3>Enumeration</h3>
+<p>All powers of 13 must halt, so no denominator can consist of thirteens alone
+(including 1). The first step from 2 requires denominator 2. Every scratch prime
+introduced must be removed. Thus the other four denominators give room for at most
+eight distinct scratch primes in the default search, regardless of their numerical sizes.</p>
+<p>The search simulates \(n=1,\ldots,16\), introducing rules only on first use.
+At each step it tries both the current winner and every insertion that would win
+now without changing any earlier step. For each denominator, the earliest allowed
+position is just after the last in listing order of all earlier winners at states
+where that denominator was enabled. It assigns scratch primes in order of first
+appearance, breaking simultaneous introductions by multiplicity. A solution must
+follow some such branch: unused rules can be omitted, and renaming scratch primes
+does not change a divisibility test. The last new rule must leave the listing able
+to remove every scratch prime, produce 13, and finish with a rule producing nothing
+except possibly factors of 13.</p>
+<p>A repeated state rules out termination. More generally, if a segment ends
+componentwise above its start and every growing exponent stayed at least as large
+as the denominator bound throughout, the same segment repeats with a fixed offset.
+Even the guards of as-yet unseen rules have the same truth values in each repetition.</p>
+
+<h3>Long runs</h3>
+<p>A step limit alone never counts as a refutation. On a complete listing the
+search tries three more checks:</p>
+<ol>
+  <li>Find a linear combination of exponents with integer coefficients in \([-2,2]\) by default
+  that cannot decrease under any rule and already exceeds its target value.</li>
+  <li>Exhibit a wrong halt or repeating segment on another input.</li>
+  <li>Clip each exponent at a cap at least as large as every guard. The top
+  value represents every exponent at or above the cap. Subtraction from it branches
+  to all possible clipped successors. If even this overestimate of reachability
+  from all seeds misses the clipped pure output at the cap, the listing cannot work.</li>
+</ol>
+<p>With the default bound of 256 steps per input the search visited 142,711,878
+five-rule nodes. The three checks disposed of 143,315, 205 and 305 branches
+respectively. No branch passed all inputs or remained unresolved.</p>
+
+<h3>Why small examples are not enough</h3>
+<p>Allowing a third denominator factor yields a tempting five-fraction program:</p>
+\[
+  \left(\frac{3}{52},\frac{13}{4},\frac{13}{9},\frac{13}{3},\frac{13}{2}\right).
+\]
+<p>It uses 13 as a temporary carry: \(13/4\) followed by \(3/52\) turns four twos
+into one three. For \(n=4q+r\) with \(0\le r&lt;4\), it counts the low two bits
+correctly but adds \(\lceil q/2\rceil\) instead of \(H(q)\). It works through 15,
+then returns \(13^2\) instead of 13 at 16.</p>
+
+<h3>Reproduction and wider operands</h3>
+<p>Run from the repository root with a C++17 compiler supporting unsigned 128-bit
+integers. Add the indicated flags to the compile command for the other searches.
+The node column counts first-use branches at the maximum listing length, not
+prime assignments. Unresolved counts include shorter branches as well.</p>
+<pre><code>g++ -O3 -std=c++17 programs/hamming/search.cpp -o search
+./search</code></pre>
+<table>
+  <thead><tr><th>Flags</th><th>Nodes</th><th>Unresolved</th></tr></thead>
+  <tbody>
+    <tr><td>Default</td><td>142,711,878</td><td>0</td></tr>
+    <tr><td><code>-DRULES=4 -DSIDE=3 -DWORK=2 -DSTEPS=512</code></td><td>10,440,841</td><td>0</td></tr>
+    <tr><td><code>-DSIDE=3 -DWORK=2 -DDEGREE=4</code></td><td>122,836,956</td><td>1,923</td></tr>
+    <tr><td><code>-DSIDE=3 -DWORK=3 -DDEGREE=4</code></td><td>3,026,559,740</td><td>17,569</td></tr>
+    <tr><td><code>-DRULES=4 -DSIDE=4 -DWORK=2 -DSTEPS=4096 -DCOEFF=6</code></td><td>397,269,858</td><td>3</td></tr>
+  </tbody>
+</table>
+<p><code>SIDE</code> bounds each operand's prime-factor count, <code>DEGREE</code>
+bounds their sum per fraction, and <code>WORK</code> limits distinct scratch primes.
+Rows with unresolved branches are partial searches. Add <code>-DINPUTS=15</code>
+to the third row to see the near miss. Only the fourth row had survivors through
+16: six listings including this one. To read its signed exponent vectors, assign
+the coordinates to \((2,13,5,3,7)\) in that order. For a quick positive control,
+<code>-DCONTROL</code> alone restricts the search to the five listed rules and
+recovers their order.</p>
+<h3>Closing the four-rule cases</h3>
+<p>The last row increases the linear coefficient bound to 6. The search prints
+all three unresolved listings, which differ only in order. They have just one rule
+whose numerator has no prime other than 13, and that numerator is \(13^2\).
+Consequently no final step can reach 13, as required already for \(n=1\).</p>
+<p>For four rules, two scratch primes suffice without loss of generality.
+View each prime's exponent changes across the rules as a row vector. The firing
+counts for \(n=1,2\) annihilate every scratch row and are independent: their
+net input/output changes are \((-1,1)\) and \((-2,1)\). So the scratch rows span at
+most two dimensions. After dropping unused rules and primes, some linear functional
+is strictly positive on all scratch rows: sum the firing-count vectors of execution
+prefixes witnessing a positive exponent for each scratch prime. Evaluating any row
+on any such prefix gives a nonnegative scratch exponent. Normalize the rows to functional
+value 1. They lie on a line or a point, so at most two endpoints generate all the
+rows by nonnegative combinations. Retain just those scratch primes. Testing a
+candidate step means testing nonnegativity of the resulting exponents, and the
+retained tests imply all the dropped ones. This projection preserves priority and
+can only reduce operand sizes. With five rules this argument allows a
+three-dimensional scratch space, where two endpoints need not suffice.</p>

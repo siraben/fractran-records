@@ -32,7 +32,7 @@ class HammingWeight(unittest.TestCase):
 
     def test_example(self):
         self.assertEqual(int(CARD['seed']), 2**13)
-        self.assertEqual(execute(PROGRAM, int(CARD['seed']), 33), (13**3, 33))
+        self.assertEqual(execute(PROGRAM, int(CARD['seed']), 75), (13**3, 75))
 
     def test_binary_weight_and_steps(self):
         cases = set(range(257))
@@ -40,8 +40,15 @@ class HammingWeight(unittest.TestCase):
         for n in sorted(cases):
             with self.subTest(n=n):
                 h = n.bit_count()
-                expected = 13**h, 3*n - 2*h
-                self.assertEqual(execute(PROGRAM, 2**n, 3*n), expected)
+                expected = 13**h, 6*n - h
+                self.assertEqual(execute(PROGRAM, 2**n, 6*n), expected)
+
+    def test_five_rule_near_miss(self):
+        # Uses the output as a carry. Four groups of four break the shortcut.
+        trial = [(3, 52), (13, 4), (13, 9), (13, 3), (13, 2)]
+        for n in range(16):
+            self.assertEqual(execute(trial, 2**n, 32)[0], 13**n.bit_count())
+        self.assertEqual(execute(trial, 2**16, 32)[0], 13**2)
 
     def test_baseline(self):
         for n in range(129):

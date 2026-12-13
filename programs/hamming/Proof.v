@@ -4,12 +4,12 @@ Import ListNotations.
 Open Scope Z_scope.
 
 Definition hamming : program :=
-  [(14,15); (5,7); (2,5); (3,4); (13,2); (5,3)]%positive.
+  [(1,45); (7,6); (15,7); (18,5); (65,2)]%positive.
 Definition step := guest hamming.
 
-(* x is the current input, q the quotient so far, h the output so far. *)
+(* x is the current input, q the copy register, h the output so far. *)
 Definition power (p : Z) (e : nat) := p ^ Z.of_nat e.
-Definition R x q h := power 2 x * power 3 q * power 13 h.
+Definition R x q h := power 2 x * power 5 q * power 13 h.
 
 Lemma power_zero p : power p 0 = 1.
 Proof. reflexivity. Qed.
@@ -53,29 +53,32 @@ Ltac skip p :=
 Ltac expose := unfold step, hamming; cbn [guest]; unfold R; rewrite ?power_zero.
 Ltac take := apply hit; [discriminate | rewrite ?power_succ, ?power_zero; ring].
 
-Lemma pair_step x q h : step (R (S (S x)) q h) = Some (R x (S q) h).
-Proof. expose. skip 5. skip 7. skip 5. take. Qed.
+Lemma emit x h : step (R (S x) 0 h) = Some (R x 1 (S h)).
+Proof. expose. skip 3. skip 3. skip 7. skip 5. take. Qed.
 
-Lemma bit_step q h : step (R 1 q h) = Some (R 0 q (S h)).
-Proof.
-  expose. skip 5. skip 7. skip 5. rewrite power_succ, power_zero.
-  skip_using 4 6 (power 3 q * power 13 h). take.
-Qed.
+Lemma expand x q h : step (R x (S q) h) = Some (9 * R (S x) q h).
+Proof. expose. skip 3. skip 3. skip 7. take. Qed.
 
-Lemma start_step q h : step (R 0 (S q) h) = Some (5 * R 0 q h).
-Proof. expose. skip 5. skip 7. skip 5. skip 4. skip 2. take. Qed.
-
-Lemma move_step x q h : step (5 * R x (S q) h) = Some (7 * R (S x) q h).
+Lemma cancel x q h : step (9 * R x (S q) h) = Some (R x q h).
 Proof. expose. take. Qed.
 
-Lemma reset_step x q h : step (7 * R x q h) = Some (5 * R x q h).
+Lemma start_copy x h : step (9 * R (S x) 0 h) = Some (21 * R x 0 h).
 Proof. expose. skip 5. take. Qed.
 
-Lemma release_step x h : step (5 * R x 0 h) = Some (R (S x) 0 h).
-Proof. expose. skip 3. skip 7. take. Qed.
+(* A single factor of 3 does not suffice for the first denominator, 45. *)
+Lemma push x q h : step (21 * R (S x) q h) = Some (49 * R x q h).
+Proof. expose. skip_using 9 21 (power 2 (S x) * power 5 q * power 13 h). take. Qed.
+
+Lemma pop x q h : step (49 * R x q h) = Some (21 * R x (S q) h).
+Proof. expose. skip 3. skip 3. take. Qed.
+
+Lemma end_copy q h : step (21 * R 0 q h) = Some (9 * R 0 (S q) h).
+Proof.
+  expose. skip_using 9 21 (power 5 q * power 13 h). skip 2. take.
+Qed.
 
 Lemma halt h : step (R 0 0 h) = None.
-Proof. expose. skip 5. skip 7. skip 5. skip 4. skip 2. skip 3. reflexivity. Qed.
+Proof. expose. skip 3. skip 3. skip 7. skip 5. skip 2. reflexivity. Qed.
 
 (* Exactly k successful steps; a premature halt yields None. *)
 Fixpoint after (k : nat) (z : Z) : option Z :=
@@ -92,37 +95,49 @@ Proof.
 Qed.
 
 Open Scope nat_scope.
-Lemma compress k b q h : after k (R (2*k+b) q h) = Some (R b (q+k) h).
+(* At 21 the first transfer step is complete and one factor of 7
+   remains pending. Each further pair moves one 2 to the 5 register. *)
+Lemma pending x q h :
+  after (2*x+2) (21 * R x q h)%Z = Some (R 0 (x+q) h).
 Proof.
-  revert q. induction k; intros q.
-  - replace (q+0) with q by lia. reflexivity.
-  - replace (2*S k+b) with (S (S (2*k+b))) by lia.
-    cbn [after]. rewrite pair_step, IHk. f_equal. f_equal. lia.
+  revert q. induction x; intros q.
+  - cbn [Nat.mul Nat.add after]. now rewrite end_copy, cancel.
+  - replace (2*S x+2) with (S (S (2*x+2))) by lia.
+    cbn [after]. rewrite push, pop, IHx. replace (x+S q) with (S x+q) by lia.
+    reflexivity.
+Qed.
+Lemma copy x h : after (2*S x+1) (9 * R (S x) 0 h)%Z = Some (R 0 x h).
+Proof.
+  replace (2*S x+1) with (S (2*x+2)) by lia.
+  cbn [after]. now rewrite start_copy, pending, Nat.add_0_r.
 Qed.
 
-(* The 5 marker holds one unit in reserve, returned on the last step. *)
-Lemma marked q x h :
-  after (2*q+1) (5 * R x q h)%Z = Some (R (S (x+q)) 0 h).
+Lemma halve k x b h : after (2*k) (R x (2*k+b) h) = Some (R (x+k) b h).
 Proof.
-  revert x. induction q; intros x.
-  - rewrite Nat.add_0_r. cbn [Nat.mul Nat.add after]. now rewrite release_step.
-  - replace (2*S q+1) with (S (S (2*q+1))) by lia.
-    cbn [after]. rewrite move_step, reset_step, IHq.
-    replace (S x+q) with (x+S q) by lia. reflexivity.
+  revert x. induction k; intros x.
+  - rewrite Nat.add_0_r. reflexivity.
+  - replace (2*S k) with (S (S (2*k))) by lia.
+    cbn [after Nat.add]. rewrite expand, cancel, IHk.
+    replace (S x+k) with (x+S k) by lia. reflexivity.
 Qed.
-Lemma restore q h : after (2*q) (R 0 q h) = Some (R q 0 h).
+
+(* The marked state already includes one provisional output unit. *)
+Definition marked n h := (9 * R n 0 (S h))%Z.
+Lemma enter n h : after 2 (R (S n) 0 h) = Some (marked (S n) h).
+Proof. cbn [after]. now rewrite emit, expand. Qed.
+Lemma odd_round q h :
+  after (3*S (2*q)) (marked (S (2*q)) h) = Some (R q 0 (S h)).
 Proof.
-  destruct q; [reflexivity|]. replace (2*S q) with (S (2*q+1)) by lia.
-  cbn [after]. rewrite start_step. apply marked.
+  unfold marked. replace (3*S (2*q)) with (2*S (2*q)+1 + 2*q) by lia.
+  eapply chain; [apply copy|]. rewrite <- (Nat.add_0_r (2*q)) at 2. apply halve.
 Qed.
-Lemma round q b h : b <= 1 ->
-  after (3*q+b) (R (2*q+b) 0 h) = Some (R q 0 (h+b)).
+Lemma even_round q h :
+  after (3*(2*S q)) (marked (2*S q) h) = Some (marked (S q) h).
 Proof.
-  intros B. replace (3*q+b) with (q+(b+2*q)) by lia.
-  eapply chain; [apply compress|]. eapply chain; [|apply restore].
-  destruct b as [|[|b]]; [rewrite Nat.add_0_r|rewrite Nat.add_1_r|lia].
-  - reflexivity.
-  - cbn [after]. now rewrite bit_step.
+  unfold marked. replace (2*S q) with (S (2*q+1)) by lia.
+  replace (3*S (2*q+1)) with (2*S (2*q+1)+1 + (2*q + 1)) by lia.
+  eapply chain; [apply copy|]. eapply chain; [apply halve|].
+  cbn [after Nat.add]. now rewrite expand.
 Qed.
 
 (* Count the low one bits (xI) and the leading one (xH). *)
@@ -135,28 +150,49 @@ Fixpoint ones (p : positive) : nat :=
 Definition weight (n : N) := match n with N0 => 0 | Npos p => ones p end.
 
 Definition computes n w := forall h, exists k,
-  k+2*w = 3*n /\ after k (R n 0 h) = Some (R 0 0 (h+w)).
-Lemma prepend q b w : b <= 1 -> computes q w -> computes (2*q+b) (b+w).
+  k+w = 6*n /\ after k (R n 0 h) = Some (R 0 0 (h+w)).
+Definition prepaid n w := forall h, exists k,
+  k+2+w = 6*n /\ after k (marked n h) = Some (R 0 0 (h+w)).
+Lemma unmark n w : prepaid (S n) w -> computes (S n) w.
 Proof.
-  intros B IH h. destruct (IH (h+b)) as (k & T & E).
-  exists (3*q+b+k). split; [lia|]. rewrite Nat.add_assoc.
-  eapply chain; [now apply round|exact E].
+  intros H h. destruct (H h) as (k & T & E).
+  exists (2+k). split; [lia|]. eapply chain; [apply enter|exact E].
+Qed.
+Lemma odd_case q w : computes q w -> prepaid (S (2*q)) (S w).
+Proof.
+  intros H h. destruct (H (S h)) as (k & T & E).
+  exists (3*S (2*q)+k). split; [lia|]. replace (h+S w) with (S h+w) by lia.
+  eapply chain; [apply odd_round|exact E].
+Qed.
+Lemma even_case q w : prepaid (S q) w -> prepaid (2*S q) w.
+Proof.
+  intros H h. destruct (H h) as (k & T & E).
+  exists (3*(2*S q)+k). split; [lia|]. eapply chain; [apply even_round|exact E].
 Qed.
 Lemma computes_zero : computes 0 0.
 Proof. intros h. exists 0. rewrite !Nat.add_0_r. split; reflexivity. Qed.
-Lemma computes_positive p : computes (Pos.to_nat p) (ones p).
+Lemma prepaid_positive p : prepaid (Pos.to_nat p) (ones p).
 Proof.
   induction p; cbn [ones].
-  - rewrite Pos2Nat.inj_xI, <- Nat.add_1_r. apply (prepend _ 1); [lia|assumption].
-  - rewrite Pos2Nat.inj_xO. rewrite <- (Nat.add_0_r (2*Pos.to_nat p)).
-    apply (prepend _ 0); [lia|assumption].
-  - apply (prepend 0 1 0); [lia|exact computes_zero].
+  - rewrite Pos2Nat.inj_xI. apply odd_case. destruct (Pos.to_nat p) eqn:E.
+    + pose proof (Pos2Nat.is_pos p). lia.
+    + now apply unmark.
+  - rewrite Pos2Nat.inj_xO. destruct (Pos.to_nat p) eqn:E.
+    + pose proof (Pos2Nat.is_pos p). lia.
+    + now apply even_case.
+  - exact (odd_case 0 0 computes_zero).
+Qed.
+Lemma computes_positive p : computes (Pos.to_nat p) (ones p).
+Proof.
+  pose proof (prepaid_positive p) as H. destruct (Pos.to_nat p) eqn:E.
+  - pose proof (Pos2Nat.is_pos p). lia.
+  - now apply unmark.
 Qed.
 
 Theorem hamming_correct (n : N) :
   let input := (2 ^ Z.of_N n)%Z in
   let output := (13 ^ Z.of_nat (weight n))%Z in
-  after (3*N.to_nat n - 2*weight n) input = Some output /\
+  after (6*N.to_nat n - weight n) input = Some output /\
   guest hamming output = None.
 Proof.
   assert (H : computes (N.to_nat n) (weight n)).
@@ -166,6 +202,6 @@ Proof.
   rewrite !power_zero in E, F.
   rewrite !Z.mul_1_r, !Z.mul_1_l in E. rewrite !Z.mul_1_l in F.
   unfold power in E. rewrite N_nat_Z in E.
-  replace (3*N.to_nat n - 2*weight n) with k by lia. split; assumption.
+  replace (6*N.to_nat n - weight n) with k by lia. split; assumption.
 Qed.
 Print Assumptions hamming_correct.
