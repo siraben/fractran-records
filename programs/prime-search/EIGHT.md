@@ -84,3 +84,40 @@ The same `22121` works in two different regions of the plane; the two
 possible next-divisor paths need not represent a single fixed logical
 transition. The earlier [fixed-word exclusion](README.md) does not cover
 this machine.
+
+[The reconstruction script](synthesize.py) starts with the selected five
+control jumps, **not** with the data columns or entry rules. Run
+`python3 programs/prime-search/synthesize.py`. Searching data changes in
+−3…3 with those cycle sums and only D consumed by row 5 gives 216 cores.
+The script uses linear conservation to propose next-trial and next-candidate
+entries with X+Y ≤ 5. It screens them on small division problems (n ≤ 13,
+d ≤ 8, step cap 40n), giving 27 programs. Of the 1,296 listings after
+prime assignment, the one above minimizes the maximum side. This is a
+reconstruction of the successful branch, not a repeat of the wider control
+search or a claim that all 27 programs work indefinitely.
+
+If an integer last row is undesirable, replace it by `10367643/5`.
+This consumes one B and makes two F, four D and one Y, entering P(2)
+instead of P(1); n ≥ 2, so the same proof applies.
+
+## Trying for seven
+
+Keeping these five rows and adding just two cannot implement these trial
+checkpoints. Project onto `(A+F-X, 3B+D-X+2Y)`; the core has no effect.
+A failed trial requires a net change `(1,0)`, and going from the successful
+trial at prime p to the first trial at p+1 requires `(2-p,3)`. Two further
+rows would have to span the plane. In their basis `(1,0)` has nonnegative
+coordinates, at least one positive, because the coordinates count rule
+applications. But `(2-p,3) = (2,3) - p(1,0)` would then have a negative
+coordinate for large p. This obstruction applies even if the two extra
+rules are interleaved arbitrarily with the core.
+
+I also tried absorbing the erase and divisor-advance operations into a new
+**six**-rule core with one extra rule for candidate growth. An exploratory
+screen tested 77,802,768 ordered two-counter walks with jumps in −3…3,
+five consuming jumps and one nonnegative jump (up to axis symmetry and
+some priority pruning). It looked for independent return counts from
+small starts, then tried bounded data changes matching unit transfer
+cycles and a reset from A alone. No seven-rule solution emerged. This
+was heuristic: bounded paths, required intermediate states and particular
+transfer scales can all miss solutions. Seven or fewer remains open here.
