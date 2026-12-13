@@ -35,7 +35,9 @@ Definition shared_next (s:state) : option state :=
       None
     | 6 =>
       if ((1 <=? y) && (true))%bool then Some (St 6 p t c x (y-1) a b d r) (* 7 *) else
+      if ((4 <=? t) && (true))%bool then Some (St 6 (p+2) (t-4) (c+1) x y a b d r) (* 10 *) else
       if ((2 <=? t) && (true))%bool then Some (St 1 p (t-2) (c+1) x y a b d r) (* 11 *) else
+      if ((1 <=? x) && (true))%bool then Some (St 6 p t c (x-1) y a (b+1) d r) (* 12 *) else
       if ((1 <=? p) && (true))%bool then Some (St 5 (p-1) (t+1) c x y a b d r) (* 13 *) else
       None
     | 7 =>
@@ -52,20 +54,20 @@ Import ListNotations.
 Definition shared_published : list (positive*positive) := [
   (2%positive, 3%positive);
   (7%positive, 5%positive);
-  (5637357%positive, 47412547%positive);
-  (390625%positive, 98001617%positive);
-  (47265625%positive, 74942413%positive);
-  (3984375%positive, 47765494%positive);
+  (5637357%positive, 62001023%positive);
+  (390625%positive, 74942413%positive);
+  (47265625%positive, 98001617%positive);
+  (3046875%positive, 47765494%positive);
   (18225%positive, 90944%positive);
-  (26679375%positive, 32692016%positive);
-  (69328125%positive, 883568%positive);
-  (142549875%positive, 160699616%positive);
-  (203125%positive, 27104%positive);
-  (698625%positive, 186592%positive);
+  (20401875%positive, 32692016%positive);
+  (53015625%positive, 883568%positive);
+  (37282275%positive, 22957088%positive);
+  (265625%positive, 27104%positive);
+  (139725%positive, 20384%positive);
   (1485%positive, 304%positive);
   (375%positive, 2401%positive)].
 
-(* Signed exponents in prime order 2,3,7,5,19,11,13,17,29,41,23,37,31. *)
+(* Signed exponents in prime order 2,3,7,5,19,11,17,13,29,41,23,37,31. *)
 Definition shared_listing : list vector := [
   V 1 (-1) 0 0 0 0 0 0 0 0 0 0 0;
   V 0 0 1 (-1) 0 0 0 0 0 0 0 0 0;
@@ -76,8 +78,8 @@ Definition shared_listing : list vector := [
   V (-6) 6 (-2) 2 0 0 0 0 (-1) 0 0 0 0;
   V (-4) 4 (-4) 4 0 0 0 1 0 0 (-1) (-1) 1;
   V (-4) 2 (-4) 6 0 0 0 1 1 0 (-1) 0 0;
-  V (-5) 5 (-3) 3 2 (-4) 1 0 0 0 0 0 0;
+  V (-5) 5 (-2) 2 2 (-4) 1 0 0 0 0 0 0;
   V (-5) 0 (-1) 6 0 (-2) 1 0 0 0 0 0 0;
-  V (-5) 5 (-3) 3 0 0 0 (-1) 0 0 1 0 0;
+  V (-5) 5 (-2) 2 0 0 0 (-1) 0 0 1 0 0;
   V (-4) 3 0 1 (-1) 1 0 0 0 0 0 0 0;
   V 0 1 (-4) 3 0 0 0 0 0 0 0 0 0].

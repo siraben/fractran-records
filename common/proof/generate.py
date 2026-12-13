@@ -7,7 +7,7 @@ sys.path.insert(0, str(root))
 from program import code, control, primes, width
 
 # Prime 41 is an unused coordinate in the generic vector lemmas.
-fields = dict(zip([19,11,13,17,29,41,23,37,31], 'ptcxyabdr'))
+fields = dict(zip([19,11,17,13,29,41,23,37,31], 'ptcxyabdr'))
 assert control == (2,3,7,5) and width == 8 and len(code) == 14
 assert set(primes.values()) == set(fields)-{41}
 assert code[:2] == [{2:1,3:-1},{7:1,5:-1}]
@@ -40,7 +40,7 @@ block = (root/'README.md').read_text().split('## The program')[1].split('```')[1
 pairs = [tuple(map(int, text.split('/'))) for text in block.split(',')]
 print('Import ListNotations.\nDefinition shared_published : list (positive*positive) := [')
 print(';\n'.join(f'  ({a}%positive, {b}%positive)' for a,b in pairs) + '].')
-print('\n(* Signed exponents in prime order 2,3,7,5,19,11,13,17,29,41,23,37,31. *)')
+print('\n(* Signed exponents in prime order 2,3,7,5,19,11,17,13,29,41,23,37,31. *)')
 print('Definition shared_listing : list vector := [')
 for i,row in enumerate(code):
     values = [row.get(prime,0) for prime in (*control,*fields)]

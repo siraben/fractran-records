@@ -5,7 +5,7 @@ CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
 from math import prod, lcm
 
 control = (2, 3, 7, 5)
-primes = dict(P=19, T=11, C=13, X=17, Y=29, B=23, D=37, R=31)
+primes = dict(P=19, T=11, C=17, X=13, Y=29, B=23, D=37, R=31)
 width = 8
 start = 0
 reader = 5
@@ -17,9 +17,10 @@ rules = [
     (6,6, 0,'Y-1'),
     (4,4, 0,'B-1 X+1 D-1 R+1'),
     (4,4,-2,'B-1 X+1 Y+1'),
-    (5,5, 0,'T-4 C+1 P+2'),
+    # In mode 6, T=2: the separator beats the buffer transfer.
+    (5,6, 0,'T-4 C+1 P+2'),
     (5,7,-5,'T-2 C+1'),
-    (5,5, 0,'X-1 B+1'),
+    (5,6, 0,'X-1 B+1'),
     (4,8,-1,'P-1 T+1'),
     (0,4, 1,''),
 ]

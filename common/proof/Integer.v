@@ -5,7 +5,7 @@ Import ListNotations.
 (* Interpret every exponent vector as a rational number in lowest terms. *)
 Definition digits v : list (Z*Z) := match v with
   V i j k l p t c x y a b d r =>
-    [(2,i);(3,j);(7,k);(5,l);(19,p);(11,t);(13,c);(17,x);(29,y);
+    [(2,i);(3,j);(7,k);(5,l);(19,p);(11,t);(17,c);(13,x);(29,y);
      (41,a);(23,b);(37,d);(31,r)] end.
 Fixpoint prod (sign:Z) (xs:list (Z*Z)) : Z :=
   match xs with

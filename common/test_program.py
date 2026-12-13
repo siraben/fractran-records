@@ -13,7 +13,7 @@ def literal(program,n):
     """Execute only integer multiplication and divisibility, without batching."""
     listing = [tuple(map(int,f.split('/'))) for f in fractions()]
     f,d = encode(program)
-    x = 7**8 * 11 * 13**f * 29**n * 37**(d-1)
+    x = 7**8 * 11 * 17**f * 29**n * 37**(d-1)
     anchor = None
     for step in range(500000):
         if x == anchor:
@@ -39,7 +39,7 @@ class Interpreter(unittest.TestCase):
             self.assertEqual(gcd(*map(int,f.split('/'))),1)
 
     def test_prime_search(self):
-        self.assertEqual(measure(code),(160699616,159,759461825))
+        self.assertEqual(measure(code),(98001617,156,506850065))
         self.assertEqual(measure(rename(code,optimize(code))),measure(code))
         # Check pruning independently on a smaller instance.
         small = code[:2] + [code[3]]

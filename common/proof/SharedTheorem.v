@@ -7,7 +7,7 @@ Proof. vm_compute. reflexivity. Qed.
 Theorem fourteen : length shared_published = 14%nat.
 Proof. reflexivity. Qed.
 
-Definition shared_seed d f n := 7^8 * 11 * 13^f * 29^n * 37^(d-1).
+Definition shared_seed d f n := 7^8 * 11 * 17^f * 29^n * 37^(d-1).
 Lemma shared_input d f n : 0<d -> 0<=f -> 0<n -> value (packed 8 (start14 d f n)) = shared_seed d f n.
 Proof.
   intros. cbv [value top packed start14 digits prod shared_seed].
