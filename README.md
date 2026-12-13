@@ -87,9 +87,9 @@ subtract 12 in modes 38–41. Mode 0 has **no** fallback.
   digit leaving 30/31 also reaches 26/27 via 32/33, 34/35, 36/37, 38/39.
 * From 13 the next working mode is 25, either directly or by steps of two.
   From 9, 10 and 12 the paths feed the odd, even and even readers respectively.
-  In particular 9 and 10 always transfer to 21 and 22: after the denominator
-  there is still a numerator, and after success P has been restored. This
-  skips the cleanup modes. At 21 or 22 another transfer can skip ahead to
+  Mode 9 transfers to 21 because the numerator is still unread. On success,
+  10 transfers to 22 if any suffix remains; otherwise it falls through 12,
+  where D and X have already been cleared. At 21 or 22 another transfer can skip ahead to
   33 or 34; otherwise the intervening additions have B=0. At 12 the path
   leads through 24 with B=0. All these routes preserve the pending digits
   as P+T until the reader receives them in T.
@@ -123,9 +123,11 @@ this invariant. With no program, mode 0 halts instead.
    to 0. There the remaining R is drained into D and Y is discarded. With
    P=0 the machine halts. Otherwise the transfer to 12 clears the way for
    D to be erased and X moved back to Y: try the next fraction on the same N.
-   If R=0, mode 10 restores C into P, erases X and D, and starts the even
-   reader with Y unchanged. Since T=0, P was restored to F. The next scan
-   therefore starts on the exact new guest state, at the first fraction.
+   If R=0, mode 10 restores C directly into T, erases X and D, and starts
+   the even reader with Y unchanged. The remaining P drains into T on the
+   way to 30, restoring T=F. The next scan therefore starts on the exact new
+   guest state, at the first fraction. See [CONTROL.md](CONTROL.md) for the
+   load and reload costs and the constraints on sharing more instructions.
 
 Every transfer loop consumes a finite register, each digit reduces the
 unread integer by division by three, and a failed test advances to the next
