@@ -14,6 +14,11 @@ fraction would increase N. So cancelling one B against each Y always works.
 On success the same cancellation rule discards the old state without touching
 the new quotient. See [CONTROL.md](CONTROL.md) for the proof and mode graph.
 
+**Alternative encoding:** [17 fractions with unary fields](UNARY.md) also
+halts normally. It uses run lengths rather than positional binary fields;
+its challenge eligibility is unclear and the Rocq theorem below does not
+cover it.
+
 ## Input
 
 Reverse the list of positive fractions, write each numerator then denominator

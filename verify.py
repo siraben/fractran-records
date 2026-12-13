@@ -5,7 +5,7 @@ from accelerator import dispatch, run
 from program import rules, primes, width, start, reader, mode
 
 
-def compile_rules():
+def compile_rules(rules=rules, primes=primes, width=width):
     yield {2:1, 3:-1}
     yield {5:1, 7:-1}
     for lo, hi, jump, ops in rules:
@@ -22,7 +22,7 @@ code = list(compile_rules())
 table = dispatch(code, width, primes.values())
 
 
-def fractions():
+def fractions(code=code):
     for row in code:
         yield '/'.join(str(prod(p**(s*v) for p,v in row.items() if s*v>0)) for s in (1,-1))
 
