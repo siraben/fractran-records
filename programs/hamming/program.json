@@ -1,0 +1,9 @@
+{
+  "title": "Hamming weight",
+  "summary": "Count the ones in a binary expansion by halving an exponent and saving each remainder.",
+  "fractions": ["14/15", "5/7", "2/5", "3/4", "13/2", "5/3"],
+  "seed": "8192",
+  "output": "Start at 2^n. The final integer is 13^h, where h is the number of ones in the binary expansion of n.",
+  "example": "13 = 1101₂ → 3 ones",
+  "formal": "For every natural number n including zero, the listed fractions take 2^n to 13^h in exactly 3n − 2h successful steps and then halt, where h counts the ones in n's binary representation."
+}

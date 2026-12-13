@@ -1,0 +1,67 @@
+<h2>One binary digit per round</h2>
+<p>Let \(H(n)\) count the ones in the binary expansion of \(n\), with \(H(0)=0\).
+The input is \(2^n\), so the program gets \(n\) in unary as an exponent, not a list of its bits.
+Write \(n=2q+b\), where \(b\in\{0,1\}\). Removing the last bit gives
+\(H(n)=H(q)+b\). The program implements this identity by the following round:</p>
+\[
+  2^{2q+b}13^h \;\longrightarrow\; 3^q13^{h+b}
+  \;\longrightarrow\; 2^q13^{h+b}.
+\]
+<p>Here \(h\) counts the ones already seen. Each arrow may stand for several steps.
+No denominator contains 13, so the growing answer never affects which fraction fires.</p>
+
+<h3>Read the bit</h3>
+<p>At the start of a round neither 5 nor 7 divides the integer. This rules out
+all three leading fractions. The fourth, \(3/4\), consumes pairs of factors of 2,
+leaving \(2^b3^q13^h\) after exactly \(q\) steps. Only now can \(13/2\) win the
+priority test. It fires once if \(b=1\) and not at all if \(b=0\).</p>
+
+<h3>Restore the quotient</h3>
+<p>If \(q=0\) the integer is now a pure power of 13 and the program halts.
+Otherwise the last fraction, \(5/3\), sets aside one quotient unit as a factor of 5.
+The first three fractions have priority over the whole bit-reading phase:</p>
+<ul>
+  <li>While a factor of 3 remains, \(14/15\) replaces \(5\cdot3\) by \(7\cdot2\).
+  The next step must use \(5/7\), restoring the marker. Together these steps turn
+  one factor of 3 into a factor of 2.</li>
+  <li>With no 3 left, \(2/5\) turns the marker itself into the last factor of 2.</li>
+</ul>
+<p>Thus the restoration costs \(1+2(q-1)+1=2q\) steps for positive \(q\),
+and zero steps when \(q=0\). Throughout the transfer the marker prevents any
+newly created factors of 2 from being processed too soon.</p>
+
+<h3>Termination and exact cost</h3>
+<p>At round boundaries the quantity \(h+H(n)\) is invariant, and a positive
+input exponent strictly decreases to \(q=\lfloor n/2\rfloor\). Starting with \(h=0\),
+the final integer is therefore \(13^{H(n)}\). For \(n=0\) the seed is 1 and no
+fraction applies. The cost of one round is \(3q+b\), exactly the decrease in
+\(3n-2H(n)\), since</p>
+\[
+  3(2q+b)-2(H(q)+b) - (3q-2H(q)) = 3q+b.
+\]
+<p>The potential ends at zero, giving \(3n-2H(n)\) successful steps in total.
+For example, starting at \(8192=2^{13}\), the successive pairs of exponents
+\((n,h)\) are \((13,0),(6,1),(3,1),(1,2),(0,3)\). This takes 33 steps and ends at
+\(13^3=2197\).</p>
+
+<h2>Saving one fraction</h2>
+<p>The comparison is with the seven-fraction program in
+<a href="https://en.wikipedia.org/wiki/FRACTRAN#Other_examples">Wikipedia contributors, “FRACTRAN”, Other examples</a>
+(<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), which cites
+<a href="https://golem.ph.utexas.edu/category/2006/10/puzzle_4.html">John Baez, “Puzzle #4”</a>.
+Its listing for the same input and output is</p>
+\[
+  \left(\frac{33}{20},\frac{5}{11},\frac{13}{10},\frac15,
+         \frac23,\frac{10}{7},\frac72\right).
+\]
+<p>That program marks the division phase: the first two instructions alternate
+5 and 11 as they remove pairs. Two different exits handle odd and even remainders,
+and the final two instructions restart division after copying the quotient.</p>
+<p>Moving the marker to the copy phase lets division run without a marker.
+An even remainder needs no instruction, and a single quotient unit both starts
+the copy and supplies its final output unit. Simply copying with \(2/3\) after
+\(3/4,13/2\) instead would fail: from \(2^4\) those three fractions reach \(3^2\),
+then count each returned 2 separately and halt at \(13^2\) instead of 13.</p>
+<p>The comparison concerns listing length, not a lower bound. The Rocq proof
+checks the six fractions and their exact running time, not the historical listing
+or minimality.</p>
