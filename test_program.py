@@ -7,7 +7,7 @@ from program import primes
 def literal(program, n):
     """Run the printed fractions on one integer, with no batching or factoring."""
     code = [tuple(map(int, f.split('/'))) for f in fractions()]
-    x = 13**encode(program) * 37**n * 2**9 * 5**3 * 19**2
+    x = 11**encode(program) * 37**n * 2 * 5**14 * 13 * 19**2
     seen = set()
     for _ in range(500_000):
         if x in seen:
@@ -39,17 +39,19 @@ class Interpreter(unittest.TestCase):
 
     def test_paired_separator(self):
         # Single-step complete guest scans, without cycle acceleration.
-        self.assertEqual(len(list(fractions())), 21)
+        self.assertEqual(len(list(fractions())), 20)
         for a in range(1, 6):
             for d in range(1, 6):
                 f = encode([(a,d)])
                 for n in (1, 2, 7, 12):
                     mode = 9
                     x = dict.fromkeys(primes, 0)
-                    x.update(T=f, Y=n, A=2)
+                    x.update(T=2*f+1, Y=n, A=2)
                     field = 0
-                    for _ in range(10000):
-                        self.assertEqual((x['A']%2, x['D']%2), (field, field))
+                    for _ in range(20000):
+                        parity = field ^ (mode in (13,15))
+                        self.assertEqual((x['A']%2, x['D']%2), (parity, parity))
+                        self.assertEqual(x['T']+x['P']+2*x['C'], 2*f+1)
                         if mode == 0:
                             self.assertEqual(x['D'], 2*d-1)
                         if mode == 1:

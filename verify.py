@@ -2,7 +2,7 @@
 from itertools import product
 from math import prod
 from accelerator import dispatch, run
-from program import rules, primes, width, start, reader
+from program import rules, primes, width, start, reader, mode
 
 
 def compile_rules():
@@ -51,7 +51,7 @@ def reference(program, n):
 
 
 def simulate(program,n, checkpoints=None, limit=20000):
-    initial = dict(start, T=encode(program), Y=n)
+    initial = dict(start, C=encode(program), Y=n)
     state = [initial.get(k, 0) for k in primes]
 
     def observe(values):
@@ -61,7 +61,7 @@ def simulate(program,n, checkpoints=None, limit=20000):
             return len(checkpoints)==10
 
     try:
-        return run(table, reader, state, limit, observe if checkpoints is not None else None, reader)
+        return run(table, mode, state, limit, observe if checkpoints is not None else None, reader)
     except TimeoutError as exc:
         raise TimeoutError((program,n)) from exc
 
