@@ -60,6 +60,22 @@ def prepare():
 fast = list(prepare())
 
 
+def returns_immediately(m, jump):
+    """Prove the next rule undoes only the mode change, for any data."""
+    after = {2:m+jump, 5:width-m-jump}
+    for need,change,_ in fast:
+        if any(p in after and after[p]<v for p,v in need):
+            continue
+        return (all(p in after for p,_ in need) and
+                dict(change) == {2:-jump, 5:jump})
+    return False
+
+
+round_trips = {(i,m) for i,(_,change,stationary) in enumerate(fast)
+               if not stationary for m in range(width+1)
+               if returns_immediately(m,dict(change)[2])}
+
+
 def simulate(program,n):
     state = [0]*42
     state[2],state[5] = mode,width-mode
@@ -74,7 +90,9 @@ def simulate(program,n):
         for i,(need,change,stationary) in enumerate(fast):
             if all(state[p]>=v for p,v in need):
                 count = 1
-                if stationary:
+                if stationary or (i,state[2]) in round_trips:
+                    # Batch complete round trips except for the last outward
+                    # jump. All guards below are evaluated at the source mode.
                     count = min((state[p]//v for p,v in need if p not in (2,5)),default=1)
                     # Stop before a higher-priority guard could become true.
                     if count > 1:
@@ -82,12 +100,12 @@ def simulate(program,n):
                         for earlier,_,_ in fast[:i]:
                             for p,v in earlier:
                                 if state[p] < v:
-                                    gain = gains.get(p,0)
+                                    gain = 0 if p in (2,5) else gains.get(p,0)
                                     if gain > 0:
                                         count = min(count,(v-state[p]+gain-1)//gain)
                                     break
                 for p,v in change:
-                    state[p] += v*count
+                    state[p] += v*(1 if p in (2,5) else count)
                 break
         else:
             return True
