@@ -1,0 +1,64 @@
+<h2>One subtraction per round</h2>
+<p>Start at \(2^a3^b\), with \(a,b\ge 0\). The answer is the <em>entire</em> halted integer \(5^{\gcd(a,b)}\), with \(\gcd(0,0)=0\). The objective is the number of fractions, not the number of steps. The global minimum lies between <strong>four and eight</strong> inclusive. Eight is optimal under the comparison and reload conditions below; the global question for four through seven remains open.</p>
+<p>Put \(m=\min(a,b)\) and \(d=|a-b|\). Without a control factor, row 5 repeatedly trades a pair \(2\cdot3\) for a 7. Rows 6 and 7 then trade each remaining 2 or 3 for a 5. Thus the state is \(7^m5^d\) after \(m+d\) steps. If \(m=0\), nothing applies: the answer is already there. In particular the input 1 halts immediately.</p>
+<p>Otherwise row 8 trades one 7 for the control factor 11. The first four rows now outrank the comparison:</p>
+<table><thead><tr><th>Rows</th><th>Effect</th><th>Repetitions</th></tr></thead><tbody>
+<tr><td>1, 3</td><td>Trade a 7 for a 2, cycling \(11\to13\to11\).</td><td>\(m-1\)</td></tr>
+<tr><td>2, 3</td><td>Trade a 5 for a 3 on the same cycle.</td><td>\(d\)</td></tr>
+<tr><td>4</td><td>Trade 11 for the missing 2.</td><td>1</td></tr>
+</tbody></table>
+<p>The next input is exactly \(2^m3^d\). Since \(\gcd(m,d)=\gcd(a,b)\) and \(m+d=\max(a,b)&lt;a+b\) for two positive arguments, induction proves termination and correctness. The cost of a positive round is \(3\max(a,b)\) steps; the final axis costs \(a+b\) steps at that axis. For instance \((6,4)\to(4,2)\to(2,2)\to(2,0)\) takes \(18+12+6+2=38\) steps including the conversion to 25.</p>
+
+<h2 id="reference">From ten fractions to eight</h2>
+<p>Our reference is a separate construction for this entry, not a published record. It uses the same inputs and halt condition. In priority order it is:</p>
+<pre><code>26/77  39/187  11/13  6/11  7/6  17/2  17/3  11/119  5/7  5/17</code></pre>
+<p>Here the comparison makes \(7^m17^d\). If both exponents are positive, row 8 consumes one of each to make 11. The first three rows copy the remaining 7s and 17s into 2s and 3s. Row 4 releases both reserved units as 6. If either exponent is zero, the last two rows instead turn the sole remaining register into output. The shorter program puts the difference directly in the output register, reserves only a unit of the minimum, and lets equality go through one more round on an axis. Neither final conversion row is needed.</p>
+<p>Both listings are original here. For the underlying language see J. H. Conway, <a href="https://doi.org/10.1007/978-1-4612-4808-8_2">FRACTRAN: A Simple Universal Programming Language for Arithmetic</a> (1987).</p>
+
+<h2>Global obstruction: three primes cannot suffice</h2>
+<p>Write a fraction as its vector of signed prime exponents. A row fires exactly when adding its vector leaves every coordinate nonnegative, by unique factorization. The first such row wins. This works for arbitrary positive rationals, reduced or not. Write \(X,Y,O\) for the coordinates of 2, 3 and 5.</p>
+<p>Suppose all rows use only these three primes. A correct program cannot be empty. Its first row must decrease at least one input coordinate: otherwise it would apply at some arbitrarily large \(5^g\), which must be a halted answer on input \((g,0)\). By symmetry suppose it decreases \(Y\), so its vector is \((p,-r,s)\) with \(r&gt;0\). Fix \(K\ge1\) bounding every absolute row entry.</p>
+<h3>Keeping one coordinate small</h3>
+<p>We exhibit a family of runs in which two coordinates start arbitrarily large and the third stays bounded while both large ones remain at least \(K\).</p>
+<ul>
+<li>If \(s\le0\), use the inputs \((a,b)\) themselves. The small coordinate is \(O\). At \(O\ge K\) the first row applies and cannot increase it. Below \(K\) one step adds at most \(K\). Thus \(O\le2K\).</li>
+<li>If \(s&gt;0\), use inputs \((a,rb)\), with \(a\) and \(a+pb\) large. The first row fires \(b\) times, reaching \((a+pb,0,sb)\). Now \(Y\) is small. With \(X,O\ge K\), whenever \(Y\ge K\) the first row decreases it, so \(Y\le2K\).</li>
+</ul>
+<p>In either case write the input as \((a,Rb)\) and the prepared state, ordered large, large, small, as \((a+Pb,Qb,0)\). Here \((P,Q,R)=(0,1,1)\) or \((p,s,r)\). While both large coordinates exceed the threshold, the small value alone determines the next instruction. Halting there is impossible since \(X&gt;0\). Any fixed finite number of steps can therefore be followed uniformly by choosing \(a,b,a+Pb\) sufficiently large. After each step the state has the form</p>
+\[
+(a+Pb+i,\ Qb+j,\ w),\qquad 0\le w\le 2K,
+\]
+<p>with offsets independent of the input parameters.</p>
+<h3>A forced collision</h3>
+<p>There are only \((2K+1)Q\) keys \((w,j\bmod Q)\). Two distinct times have the same key, say with offsets \((i,j)\) and \((i',j')\). Set</p>
+\[
+\delta_b=(j-j')/Q,\qquad \delta_a=i-i'-P\delta_b.
+\]
+<p>The earlier state on parameters \((a,b)\) equals the later state on \((a+\delta_a,b+\delta_b)\). Choose \(a=cRb\) for a fixed integer \(c\) large enough that \(cR+P&gt;0\), and choose \(b\) large enough for both paths. The first gcd is \(Rb\). By determinism this also divides both shifted input coordinates. Thus it divides the constants \(\delta_a\) and \(R\delta_b\), forcing both to vanish for large \(b\). But then the very same run revisits a state, contradicting termination. This excludes <em>every</em> three-prime listing, regardless of length.</p>
+
+<h2>From scratch space to fraction count</h2>
+<p>Let \(k\) be the rational rank of the row vectors projected onto all scratch coordinates, those other than \(X,Y,O\). The row span contains each net change of a complete run. In particular the inputs \((1,0),(0,1),(1,1)\) give</p>
+\[
+(-1,0,1),\qquad (0,-1,1),\qquad (-1,-1,1)
+\]
+<p>with zero scratch components. These are independent and lie in the kernel of the scratch projection. Rank and nullity therefore require at least \(3+k\) rows. The preceding obstruction gives \(k\ge1\), hence the global lower bound of four. This argument places no limit on prime sizes, exponents, ordering or the number of scratch primes.</p>
+<p>There is a further restriction on any four-row candidate: <strong>some row must consume 5</strong>. Indeed \(k=1\) would make all reachable scratch states multiples of one nonnegative primitive integer vector (some scratch must actually occur, or discard the unusable rows). Each row's scratch change is an integer multiple of it, so one counter \(T\) suffices. If no row consumes 5, ignore \(O\) for instruction selection. Apply the same small-coordinate argument to \(X,Y,T\): if the first row decreases an input, use the two cases above with \(T\) in place of \(O\); otherwise it must decrease \(T\) and the first case applies directly. Equal projected states now imply that the two gcds differ by a <em>constant</em>, rather than necessarily agreeing: output accumulated to either time is affine in \(b\) with identical slope, since only the initial sweep depends on \(b\). For a nonzero shift choose \(c\) also satisfying \(\delta_a-cR\delta_b\ne0\). The shifted gcd divides this fixed nonzero integer, whereas \(Rb\) grows without bound. A zero shift repeats the projected control state forever. This refinement is a mathematical argument, not a separate Rocq theorem.</p>
+
+<h2>Eight is sharp for this comparison and reload scheme</h2>
+<p>Consider listings with the following ordered blocks, allowing arbitrary extra primes and arbitrary row sizes in the first block:</p>
+<ol>
+<li>A high-priority block \(H\), inactive throughout each comparison.</li>
+<li>The three comparison rows \(7/6,5/2,5/3\) as above.</li>
+<li>One trigger \(U/7\) with positive integer \(U\) coprime to 7, supplying at least one marker (a prime outside 2, 3, 5, 7) or a factor of 3 or 5.</li>
+</ol>
+<p>Require that after this trigger, for every \(m&gt;0,d\ge0\), a word using only \(H\) takes \(U7^{m-1}5^d\) to exactly \(2^m3^d\). The displayed program qualifies with \(U=11\). We do not assume its particular marker cycle, or even that the high rows transfer units monotonically.</p>
+<p>Call the sum \(Y+O\) one resource, and each marker exponent another. Every high row must decrease some resource. Otherwise, if no marker is consumed, it must consume both 3 and 5: comparison visits \(2^x3^y7^t\) for arbitrary nonnegative \(x,y,t\) and also \(2^x5^o7^t\) for arbitrary \(x,o,t\). Missing either requirement would let it interrupt one of those comparisons. Consuming both decreases \(Y+O\).</p>
+<p>Write \(U_X,U_Y\) for the corresponding exponents in the trigger numerator and \(U_j\) for its resource values. Choose \(i\) with \(U_i&gt;0\). Project each high row onto its changes in \((X,Y,\text{resource }i)\). The projected sums of reload words are</p>
+\[
+(m-U_X,\ d-U_Y,\ -U_i).
+\]
+<p>These span three dimensions: vary \(m\) and \(d\) separately and use the nonzero last coordinate. If there were at most three high rows, these words' count vectors would span the entire space of high-row counts. For each resource \(j\), the linear expression \(U_i\Delta_j-U_j\Delta_i\) vanishes on every complete word, since the total change of each resource is minus its trigger value. It would therefore vanish on every single high row.</p>
+<p>Each high row decreases some resource, so this proportionality would force it to decrease resource \(i\) by at least one. Every reload would then use at most \(U_i\) steps. A fixed finite block cannot produce unbounded \(m-U_X\) in that many steps. Hence \(|H|\ge4\), for at least \(4+3+1=8\) fractions. This does not exclude interleaved comparisons, different encodings of intermediate states, or other algorithms.</p>
+
+<h2>Verification scope</h2>
+<p><code>gcd_correct</code> uses ordinary integer division with the literal eight fractions. <code>scratch_required</code> and <code>global_lower_bound</code> use signed exponent semantics; the unique-factorization correspondence to ordinary fractions is explained above, not formalized here. <code>comparison_lower_bound</code> checks the resource and word-balance argument; the interpretation of these hypotheses for the ordered blocks is given above. The Python test checks both listings against integer gcd, compares the JSON fractions with the Rocq literal, and checks the shorter program's step counts. Neither testing nor the restricted theorem proves unrestricted optimality.</p>
