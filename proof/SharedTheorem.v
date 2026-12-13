@@ -1,13 +1,7 @@
 From Fractran Require Export SharedScan UnaryLink.
 
-Lemma shared_modes s : legal 14 s -> agrees shared_listing 14 shared_next s.
-Proof.
-  destruct s as [m p t c x y a b d r]. cbv [legal]. intros H.
-  replace m with (Z.of_nat (Z.to_nat m)) by lia.
-  remember (Z.to_nat m) as k. assert (k<=14)%nat by lia. clear Heqk H m.
-  do 15 (destruct k as [|k]; [cbv [Z.of_nat Pos.of_succ_nat Pos.succ];
-    check_mode shared_listing shared_next|]). lia.
-Qed.
+Lemma shared_modes : forall s, legal 14 s -> agrees shared_listing 14 shared_next s.
+Proof. check_modes shared_listing shared_next. Qed.
 
 (* Place the abstract coordinates on the compact prime basis. *)
 Definition perm v := match v with

@@ -22,8 +22,8 @@ proof/DirectScan.vo: proof/DirectPaths.vo proof/Scan.vo
 proof/DirectTheorem.vo: proof/DirectScan.vo proof/UnaryLink.vo
 
 proof/SharedMachine.vo: proof/Semantics.vo
-proof/SharedPaths.vo: proof/SharedMachine.vo proof/UnaryTape.vo
-proof/SharedScan.vo: proof/SharedPaths.vo
+proof/SharedPaths.vo: proof/SharedMachine.vo proof/Loops.vo
+proof/SharedScan.vo: proof/SharedPaths.vo proof/Scan.vo
 proof/SharedTheorem.vo: proof/SharedScan.vo proof/UnaryLink.vo
 
 test:
