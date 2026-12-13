@@ -1,7 +1,8 @@
 # Searching for an eight-fraction Kilminster variant
 
-**No eight-fraction generator found.** This is a bounded exclusion for one
-family of simulations, not a lower bound for generating primes in general.
+**Update: [eight fractions suffice](EIGHT.md).** A separate search found a
+program outside the fixed-word family. The original search below is a
+bounded exclusion for that family, not a general lower bound.
 The target is the ordinary run from 10, observing every positive power of
 10 after the seed, with no decoding or filtering.
 
