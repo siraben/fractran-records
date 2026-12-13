@@ -1,0 +1,68 @@
+<h2>What counts as an output?</h2>
+<p>Start at \(3\). Observe the state at time zero and after each multiplication,
+keeping exactly the integers of the form \(2^a3^b\) for \(a,b\ge 0\).
+The output is the pair \((a,b)\), not the integer itself. With
+\(F_0=0\), \(F_1=1\) and \(F_{n+2}=F_n+F_{n+1}\), the first few outputs are:</p>
+<table>
+<thead><tr><th>Step</th><th>Integer</th><th>Exponents</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>3</td><td>\((0,1)\)</td></tr>
+<tr><td>9</td><td>6</td><td>\((1,1)\)</td></tr>
+<tr><td>21</td><td>18</td><td>\((1,2)\)</td></tr>
+<tr><td>38</td><td>108</td><td>\((2,3)\)</td></tr>
+</tbody>
+</table>
+
+<h2>From eleven fractions to seven</h2>
+<p>The comparison is with the eleven-fraction generator in
+<a href="https://fr.wikipedia.org/w/index.php?title=FRACTRAN&amp;oldid=236722987#Suite_de_Fibonacci">French Wikipedia, “FRACTRAN”, § Suite de Fibonacci</a>
+(Wikipedia contributors, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>).
+It uses the same seed, observation rule and recurrence. This is an infinite
+stream, not a program taking an index and halting at a power of two.</p>
+<p>Both programs use powers of \(5\) to store a partial sum. The reference uses
+five rows for entering, running and leaving the first transfer, including a
+separate entry for \(a=0\). Here rows 6 and 7 suffice: the transfer needs no
+control factor because every later phase has a higher-priority rule. This
+saves three fractions. The remaining two loops share a single reset rule
+instead of having one each, saving a fourth. The objective is listing length,
+not execution time or fraction size; no minimality claim is made.</p>
+
+<h2>One complete round</h2>
+<p>Write \(D(x,y,z)=2^x3^y5^z\). Outside the reset steps the state is
+\(7^mD(x,y,z)\), with \(m\in\{0,1,2\}\). Row 1 converts \(11\) to \(7\)
+until no factor of \(11\) remains. This lets a row test a power of \(7\) by
+consuming it and returning the same power of \(11\), without cancellation
+in the fraction. All fractions are reduced, so the first denominator dividing
+the current state wins.</p>
+<ol>
+<li><p><strong>Store.</strong> Starting at \(D(a,b,0)\), none of rows 1–5 applies.
+Row 6 replaces each \(2\) by \(5\). After \(a\) such steps row 7 multiplies by
+\(49\), reaching \(49D(0,b,a)\). This also works when \(a=0\).</p></li>
+<li><p><strong>Copy.</strong> At \(m=2\), row 2 wins whenever \(y&gt;0\), since
+\(147=3\cdot 7^2\). Its numerator \(1210=2\cdot5\cdot11^2\) gives one unit
+to each of \(x,z\) and forces two resets. After \(j\) copies the state is
+\[49D(j,b-j,a+j),\qquad 0\le j\le b.\]
+At \(j=b\), row 3 takes precedence over row 4 even if there are factors of
+\(5\). It replaces \(49\) by \(11\); one reset gives \(7D(b,0,a+b)\).</p></li>
+<li><p><strong>Return.</strong> Now rows 2 and 3 lack a second \(7\), even as
+factors of \(3\) reappear. Row 4 replaces \(5\cdot7\) by \(3\cdot11\),
+forcing one reset. After \(k\) returns the state is
+\[7D(b,k,a+b-k),\qquad 0\le k\le a+b.\]
+When no \(5\) remains, row 5 removes the last \(7\), exposing \(2^b3^{a+b}\).</p></li>
+</ol>
+<p>Every intermediate state carries at least one factor of \(5\), \(7\) or
+\(11\), so this is the <em>next</em> observation. The three phases take
+\[(a+1)+(3b+2)+(2(a+b)+1)=3a+5b+4\]
+steps. For example the entire first round is</p>
+<pre>3 → 147 → 1210 → 770 → 490 → 110 → 70 → 66 → 42 → 6</pre>
+
+<h2>All observations</h2>
+<p>Define \(t_0=0\) and \(t_{n+1}=t_n+3F_n+5F_{n+1}+4\).
+Applying the round result inductively gives \((F_n,F_{n+1})\) at \(t_n\).
+The times grow by at least four, so these rounds cover every finite time.
+There are no other outputs and no halt.</p>
+<p>In Rocq, <code>round</code> proves the exact first return for arbitrary
+nonnegative input exponents. <code>never_stops</code> and
+<code>fibonacci_outputs</code> prove the infinite-run and exact-time claims
+using the ordered integer step function <code>guest</code>. The reference
+program and size comparison are not part of the formalization.</p>
