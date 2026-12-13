@@ -1,4 +1,5 @@
 import unittest
+from pathlib import Path
 from verify import encode, fractions, simulate, table
 from program import primes
 
@@ -6,7 +7,7 @@ from program import primes
 def literal(program, n):
     """Run the printed fractions on one integer, with no batching or factoring."""
     code = [tuple(map(int, f.split('/'))) for f in fractions()]
-    x = 31**encode(program) * 17**n * 5**41 * 19**2
+    x = 13**encode(program) * 37**n * 2**9 * 5**3 * 19**2
     seen = set()
     for _ in range(500_000):
         if x in seen:
@@ -22,6 +23,11 @@ def literal(program, n):
 
 
 class Interpreter(unittest.TestCase):
+    def test_listing(self):
+        text = Path(__file__).with_name('README.md').read_text()
+        listing = text.split('## The program')[1].split('```')[1]
+        self.assertEqual(listing.replace(',', ' ').split(), list(fractions()))
+
     def test_literal(self):
         self.assertEqual(encode([(1,1)]), int('2121',3))
         for program,n,halts in [([],1,True), ([(1,1)],1,False),
@@ -33,20 +39,20 @@ class Interpreter(unittest.TestCase):
 
     def test_paired_separator(self):
         # Single-step complete guest scans, without cycle acceleration.
-        self.assertEqual(len(list(fractions())), 22)
+        self.assertEqual(len(list(fractions())), 21)
         for a in range(1, 6):
             for d in range(1, 6):
                 f = encode([(a,d)])
                 for n in (1, 2, 7, 12):
-                    mode = 30
+                    mode = 9
                     x = dict.fromkeys(primes, 0)
                     x.update(T=f, Y=n, A=2)
                     field = 0
                     for _ in range(10000):
                         self.assertEqual((x['A']%2, x['D']%2), (field, field))
-                        if mode == 9:
+                        if mode == 0:
                             self.assertEqual(x['D'], 2*d-1)
-                        if mode == 10:
+                        if mode == 1:
                             q, r = divmod(n*a, d)
                             self.assertEqual((x['Y'], x['R'], x['D'], x['A']),
                                              (q, r, 2*(d-1-r), 2))
@@ -57,7 +63,7 @@ class Interpreter(unittest.TestCase):
                                 for i,v in change.items():
                                     vals[i] += v
                                 x = dict(zip(primes, vals))
-                                if dest != mode and dest in (9,10):
+                                if dest != mode and dest in (0,1):
                                     field ^= 1
                                 mode = dest
                                 break

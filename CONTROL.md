@@ -1,98 +1,96 @@
-# Can the loader do more of the work?
+# How 21 fractions suffice
 
-Use one-based fraction numbers (including the two restorers). The 22 rows
-are not 22 independent operations:
+Numbers below are one-based, counting `2/3` and `5/7` as fractions 1 and 2.
+The [factored listing](program.py) is in execution priority order.
 
 | Fractions | Modes | Work |
 |---|---|---|
-| 1–2 | all | Reconstitute the two sides of the mode |
-| 3–6 | 9/10, 10, 0–13, 0 | Discard weight; reject; reset remainder; discard quotient |
-| 7–9 | 24, 25 | Double weight while adding to divisor or product, with carry |
-| 10–13 | 30/31 | Reverse weight, extract ternary digit, dispatch separators and set bits |
-| 14 | 28/29 | Double weight for a zero bit |
-| 15–19 | 9, 10, 10, 10–12, 12 | Seed multiplier; rewind; discard old state and divisor; recover old state |
-| 20–22 | 0–29, 1–37, 38–41 | Load and jump +12, fall through +2, return −12 |
+| 1–2 | all | Restore the mode registers |
+| 3–6 | 0/1, 1, 3/4, 12 | Drop weight; reject; restore divisor; discard quotient |
+| 7–9 | 5, 6 | Double weight while adding to divisor or product, with carry |
+| 10–13 | 9/10, also 12 for separator | Reverse weight, extract ternary digit, dispatch separators and set bits |
+| 14 | 7/8 | Double weight for a zero bit |
+| 15–19 | 0, 1, 1, 3, 3 | Seed multiplication; rewind; discard old state and divisor; recover old state |
+| 20–21 | 7–10, 0–8 | Load and step back two modes; advance two modes |
 
-Mode parity distinguishes the two fields. For a one bit the jump is −6;
-for a zero bit it is a sequence of +2 steps and a −12. Both pass through
-28/29, but only a zero bit still has B to double. A carry at 25 visits 13,
-which returns via a program load if there is one available, or six +2 steps.
-The two paths agree on all data except the split of P+T. This is why the
-loader can run during division without affecting the arithmetic.
+## The control graph
 
-## A cheaper successful restart
+At each node, perform the applicable local operations in priority order.
+The horizontal arrows are **all the same fraction**, `441/625`.
 
-At the numerator separator, T=0 and C+P=F. Write s=P for the suffix. The
-original transfer C→P followed by P→T copies F−s units twice. Change only
-fraction 16 to C→T. Now only s units take the P→T path. Failure still jumps
-out before the rewind; the counterweight is untouched in that case.
+```text
+               denominator:     3 → 5 → 7 → 9
+                 numerator: 0 → 2 → 4 → 6 → 8 → 10
 
-The old and new paths meet at exactly the same mode-30 state. For s>0 the
-first two loads advance 10→22→34 (even the smallest nonempty suffix is 70).
-Then 34→36→38→26, followed by the 26↔38 loop and 26→28→30. For s=0 the
-new path just takes ten +2 steps. Mode 12 cannot modify the answer because
-10 has already emptied X and D; 24 and 28 see no B.
-
-Counting **actual fraction applications**, including restoration, +12 costs
-13, +2 costs 6 and −12 costs 39. Thus a load/return pair costs 52. Starting
-after the local work in 10, moving k≥2 units costs
-`2·13 + 4·6 + 39 + (k−2)·52 = 52k−15`. The exact saving per success is
-
-* `52(F−s)` if s>0;
-* `52F−75` if s=0 (the new path costs 60).
-
-For `[1/1]`, F=70, so this saves 3,565 applications every guest step.
-`test_reload.py` checks both cases against the original row, one fraction
-at a time, without the accelerator.
-
-## What the input can supply for free
-
-For **nonempty** guests one can start directly in the first reader at
-`13^F · 37^N · 2^30 · 5^11 · 19^2`. This is still the permitted input form:
-just change the two input primes and the fixed multiplier. It saves exactly
-`52F−60 + 42N` startup applications (three loads to 36, then 38→26,
-F−3 load/return pairs, two final +2 steps, and N copies at 12).
-The default encoding retains the empty-program halt. Entering 30 with T=0
-would repeatedly read zero bits instead. Neither direct entry nor direct
-rewind removes fraction 19: after a failed fraction with a nonempty suffix,
-the new prospective quotient must still be replaced by the saved guest.
-
-## How one separator replaced two
-
-In the 23-fraction version (`e1da60a`), fractions 12 and 13 both consume T=2, add two C and jump −21. But the first
-must subtract one D to represent d by `D+R=d−1`, whereas the second must
-seed A=1. If both add A, mode 9 seeds N+1 rather than N. If both subtract D,
-a valid numerator separator at d=1 finds D=0 and falls into the bit handler.
-
-Could the three control rows pay the missing A by fixed increments instead?
-Keep the present weight reversal, arithmetic rows and mode layout. Let the
-extra A on +2 be u. The repeatable 26↔38 load loop requires +12 and −12 to
-cancel. The zero-bit cycle has six +2 steps and one −12, apart from such
-pairs. It needs zero extra A, so −12 must contribute −6u and +12 must
-contribute 6u. Hence a path contributes u times half its net displacement.
-The 9→31 path would add 11u, the 10→30 path 10u. A common separator would
-need the former to supply one **less** A, forcing u=−1. That would make
-the +12 loader consume six A, even at carry returns with fewer than six A.
-It also disables startup with A=1. This rules out that particular rewrite,
-not a 22-fraction interpreter in general.
-
-The solution is to change the representation, not the jumps. Let a and z
-be the old A and D. Between the denominator and numerator separators let
-e=1; at all other times let e=0. Maintain
-
-```
-A = 2a + e     D = 2z + e
+load P into T:        9 → 7 → 5       10 → 8 → 6   (one unit per arrow)
+set bit:              9 → 5           10 → 6
+carry:                                 6 → 4
+separator:            9 → 0           10 → 1       12 → 3
+success:              1 → 3                         (horizontal rule)
+failure:              1 → 12 → 3
 ```
 
-All ordinary arithmetic works on pairs, ignoring e. The common separator
-adds one A and removes one D:
+Mode 11 is unreachable. The reader at 9 or 10 has no unconditional exit.
+If a digit is zero, its unread suffix is nonempty because the high digit
+is a separator. Loading one unit is therefore a reliable branch to 7 or 8.
+If the whole program is exhausted, the same branch is disabled: the machine
+halts without a dedicated end test.
+
+In 7/8 the pending weight is doubled first. Loading one more unit sends
+control back to 5/6, but the weight register B is now empty, so only the
+horizontal arrow can fire there. Each round trip consumes one P. Once P is
+empty the horizontal arrow from 7/8 returns to the reader.
+
+## 22 → 21: borrow a separator to return from failure
+
+The [22-fraction predecessor](https://github.com/siraben/fractran-self-interp/tree/f8a50b5)
+used two unconditional jumps. With just one, success and failure must both
+reach mode 3, but only failure should erase the prospective quotient Y.
+Sending failure to a separate mode solves half the problem: how to return?
+
+The two real separators go 9→0 and 10→1. Their common jump of −9 also
+gets us from **12 to 3**. So the failure branch creates exactly the data
+needed by that fraction, and mode 12 gives erasing Y higher priority.
+
+| Step | ΔR | ΔT | ΔC | ΔA | ΔD |
+|---|---:|---:|---:|---:|---:|
+| 1→12, fraction 4 | −1 | +2 | −2 | −1 | +1 |
+| 12→3, fraction 12 | 0 | −2 | +2 | +1 | −1 |
+| Net | −1 | 0 | 0 | 0 | 0 |
+
+This is a legitimate conditional, not an assumption about the magnitude of
+the program. Immediately after the numerator separator, C≥2 because that
+separator just deposited two units, A=2, and T=0. Thus fraction 4 is enabled
+exactly when R>0. It leaves T=2 and D≥1, so the return is always enabled
+once Y is empty. The remaining R drains in mode 3, before D is cleared.
+Neither P nor X is touched during the detour. No guest digits are inserted.
+
+## 23 → 22: two counters with a shared parity bit
+
+Originally the denominator separator decremented a divisor register z;
+the numerator separator initialized a weight register a by adding one.
+Let e=1 during the numerator field and 0 during the denominator field.
+Store `A=2a+e` and `D=2z+e`. Ordinary operations on those registers use
+pairs, ignoring the low bit. Now the same `A+1 D−1` does both jobs:
 
 | Transition | Before (A,D) | After (A,D) | Effect on (a,z) |
 |---|---|---|---|
 | denominator → numerator | (2a, 2z) | (2a+1, 2z−1) | (a, z−1) |
 | numerator → denominator | (2a+1, 2z+1) | (2a+2, 2z) | (a+1, z) |
 
-The first subtraction is legal since z=d>0; the second is legal even if
-z=0. Every other A or D change is doubled, so every other guard has the
-same truth value as before. The initial condition changes from one A to
-two. No extra mode or flag is needed.
+The first subtraction is legal because z is a positive denominator. The
+second is legal even when z=0. The temporary separator in mode 12 changes
+both low bits together and restores them before ordinary work resumes.
+
+## Loading costs
+
+Counting actual fraction applications, fraction 20 costs 10 including
+restoration and fraction 21 costs 5. A 7/8→5/6→7/8 load loop costs 15.
+Starting in mode 3 with P=F and X=N would cost `13N + 15F + 15`
+applications before entering the first reader. Instead we supply that state
+directly as `13^F · 37^N · 2^9 · 5^3 · 19^2`. Unlike the earlier design,
+this also handles the empty program because there is no fallback from 9.
+
+On success, C moves directly to T instead of going through P. Only the
+unread suffix still pays the load-loop cost. [test_reload.py](test_reload.py)
+checks the states and counts using the raw fractions without batching.
