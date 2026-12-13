@@ -55,5 +55,31 @@ figure { margin:2rem 0; text-align:center }
 .resources span { font-weight:400; text-align:right }
 code { font-size:.9em }
 footer { border-top:1px solid var(--line); padding:2rem 0 4rem }
+.evaluator { margin-block:3.5rem; overflow-wrap:anywhere }
+.evaluator h1 { font-size:clamp(2.8rem,6vw,4.5rem) }
+.evaluator form { display:grid; grid-template-columns:2fr 1fr auto; align-items:end; gap:.85rem; font:600 .95rem var(--sans) }
+.evaluator input { display:block; width:100%; min-width:0; margin-top:.45rem; padding:.75rem; font:1rem monospace; color:var(--ink); border:1px solid #6c908b; border-radius:.35rem }
+.evaluator input:focus { outline:2px solid var(--sea) }
+.evaluator button { padding:.72rem .88rem }
+.evaluator .primary:disabled { opacity:1; color:#586568; background:#e7eae8; border-color:#e7eae8 }
+.hint,.examples,#error { grid-column:1/-1; font: .88rem/1.55 var(--sans); color:#465c68 }
+#error { color:var(--rust) }
+#error:empty { display:none }
+.examples,.buttons,.switch { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem }
+.examples button { font-size:.84rem; padding:.35rem .55rem }
+.switch { margin-top:2rem }
+.switch button[aria-pressed=true] { color:var(--sea); background:var(--mist); border-color:var(--sea); box-shadow:inset 0 -3px var(--sea) }
+.machine { margin:1rem 0; font:1rem/1.5 var(--sans) }
+.machine .tag { margin-top:1rem }
+#headline { font:2.05rem/1.25 Georgia,serif; margin:.4rem 0 }
+#message { margin:.5rem 0 1.2rem }
+#panel:not(:empty) { margin-top:1.5rem }
+.table-wrap { overflow:auto }
+table { border-collapse:collapse; width:100%; text-align:left; font-size:.92rem; font-variant-numeric:tabular-nums }
+td,th { padding:.58rem .4rem; border-bottom:1px solid var(--line); min-width:2rem }
+th { font-size:.84rem; font-weight:600 }
+tr.selected { background:var(--mist); color:var(--sea); font-weight:600 }
+summary { cursor:pointer; color:var(--sea); font:600 1rem var(--sans) }
+@media(max-width:640px){.evaluator form {grid-template-columns: minmax(0,2fr) minmax(0,1fr)} .evaluator form .primary {grid-column:1/-1} .evaluator button {font-size:.84rem; padding:.62rem .6rem} td,th {font-size:.78rem;padding:.5rem .15rem} }
 @media(max-width:540px){ body { font-size:1.08rem } header { font-size:.8rem } .actions { gap:1.2rem } button { padding:.65rem .5rem; font-size:.84rem } .stats { font-size:.78rem } .tape>* { padding:.37em .29em } section { padding:2.6rem 0 } }
 @media(max-width:360px){ header { flex-wrap:wrap } .bar { flex-wrap:wrap } }

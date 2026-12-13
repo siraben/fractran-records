@@ -1,6 +1,6 @@
 # A 19-fraction FRACTRAN self-interpreter
 
-[Interactive explanation](https://siraben.github.io/fractran-self-interp/) · [Illustrated proof (PDF)](docs/fractran-proof.pdf) · [LaTeX source](docs/fractran-proof.tex) · [Formal proof](proof/README.md)
+[Step-by-step evaluator](https://siraben.github.io/fractran-self-interp/evaluate.html) · [Explanation](https://siraben.github.io/fractran-self-interp/) · [Illustrated proof (PDF)](docs/fractran-proof.pdf) · [LaTeX source](docs/fractran-proof.tex) · [Formal proof](proof/README.md)
 
 This improves on [benrg's 24 fractions](https://codegolf.stackexchange.com/a/246682)
 for [Bubbler's Code Golf challenge](https://codegolf.stackexchange.com/q/204779).
@@ -107,6 +107,13 @@ fraction at the expense of much larger integers and slower
 execution than the [20-fraction version](https://github.com/siraben/fractran-self-interp/tree/538a8fa).
 
 ## Illustrated proof and site
+
+The browser evaluator takes a custom guest list and starting integer. In the
+interpreter view, **Step** applies one raw fraction; **Next digit** and
+**Next scan** skip repeated paths with exact BigInt counters. Back undoes one
+click. The browser implementation is tested against the listing and direct
+steps, but is not part of the Rocq theorem. Run `node test_evaluator.cjs`
+for the JavaScript checks.
 
 The six-page proof in `docs/` starts with the rules of FRACTRAN and follows
 one example from encoding through execution. Rebuild it with

@@ -10,7 +10,7 @@
 </head>
 <body>
 <header><a href="#top" class="brand">FRACTRAN <span>/</span> 19</a>
-  <nav aria-label="Main"><a href="#trace">Example</a><a href="#proof">Proof</a><a href="https://github.com/siraben/fractran-self-interp">GitHub ↗</a></nav>
+  <nav aria-label="Main"><a href="evaluate.html">Evaluator</a><a href="#proof">Proof</a><a href="https://github.com/siraben/fractran-self-interp">GitHub ↗</a></nav>
 </header>
 <main id="top">
   <div class="hero">
@@ -18,7 +18,7 @@
     <h1>Nineteen fractions<span>.</span></h1>
     <p class="intro">One fixed list of fractions can run any other FRACTRAN program. Give it the program and input packed into a single integer. It halts <em>if and only if</em> the original program halts.</p>
     <div class="actions"><a class="primary" href="fractran-proof.pdf">Read the proof <span>PDF · 6 pages</span></a>
-    <a href="https://github.com/siraben/fractran-self-interp/blob/main/README.md#the-program">See the 19 fractions ↗</a></div>
+    <a href="evaluate.html">Open step-by-step evaluator →</a></div>
   </div>
   <section id="trace">
     <div class="tag">01 / The rule</div>
@@ -35,7 +35,7 @@
       <div class="bar"><button id="prev" disabled>← Back</button><button id="reset">Reset</button><button id="next">Next trial →</button></div>
       <noscript><p>At 5, the next trial gives 5 × 1/5 = 1. At 1 both trials fail and the guest halts. Enable JavaScript to change the input.</p></noscript>
     </div>
-    <p class="aside">Each click shows one guest fraction trial and the corresponding interpreter counters, computed from the formulas below. It does not execute every individual multiplication of the 19-fraction program.</p>
+    <p class="aside">This example shows one guest trial per click using the formulas below. To enter your own program and step through the actual 19 fractions, <a href="evaluate.html">open the evaluator</a>.</p>
   </section>
   <section>
     <div class="tag">02 / The input</div>
@@ -69,6 +69,7 @@
     <p>That proves both directions. A terminating guest gives a finite interpreter run. Conversely, a terminating interpreter has only finitely many steps to spend, and each successful guest step costs at least one. Even the guest [1/1], which keeps returning to exactly the same state, cannot be simulated by standing still.</p>
     <p>The proof concerns halting, not the final output value. It does not show that 19 is minimal. The smaller listing uses much larger integers than its predecessor.</p>
     <div class="resources">
+      <a href="https://github.com/siraben/fractran-self-interp/blob/main/README.md#the-program">The 19 fractions <span>Listing ↗</span></a>
       <a href="fractran-proof.pdf">Illustrated proof <span>PDF ↓</span></a>
       <a href="fractran-proof.tex">Editable source <span>LaTeX + TikZ ↓</span></a>
       <a href="https://github.com/siraben/fractran-self-interp/blob/main/proof/Theorem.v">Formal theorem <span>Coq / Rocq ↗</span></a>

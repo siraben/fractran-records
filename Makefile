@@ -29,6 +29,7 @@ test:
 	python3 proof/generate.py | diff -u proof/Machine.v -
 	python3 verify.py
 	python3 -m unittest -v
+	node test_evaluator.cjs
 check: test all
 	rocqchk -silent -Q proof Fractran Fractran.Theorem
 clean:
