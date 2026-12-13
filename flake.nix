@@ -1,5 +1,5 @@
 {
-  description = "14-fraction common-denominator unary FRACTRAN self-interpreter and Rocq proof";
+  description = "FRACTRAN Records: short programs, a self-interpreter and Rocq proofs";
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/78cc855faf4382e44b781c23bf9f456b924ef0e2";
   outputs = { self, nixpkgs }:
     let
@@ -17,6 +17,11 @@
           make check
           mkdir -p $out
           cp proof/*.vo $out/
+          for file in programs/*/Proof.vo; do
+            test -f "$file" || continue
+            mkdir -p "$out/$(dirname "$file")"
+            cp "$file" "$out/$file"
+          done
         '';
       });
       packages = each (system: { default = self.checks.${system}.proof; });

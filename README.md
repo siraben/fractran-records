@@ -1,10 +1,14 @@
-# A 14-fraction FRACTRAN self-interpreter
+# FRACTRAN Records
 
-[Step through a program](https://siraben.github.io/fractran-self-interp/evaluate.html) · [Illustrated proof](docs/fractran-proof.pdf) · [Rocq theorem](proof/SharedTheorem.v)
+[Program gallery](https://siraben.github.io/fractran-records/) · [Step through a program](https://siraben.github.io/fractran-records/evaluate.html) · [Self-interpreter proof](https://siraben.github.io/fractran-records/interpreter.html#proof)
 
 FRACTRAN starts with a positive integer and an ordered list of positive
 fractions. Multiply by the first fraction that gives an integer, then start
 again at the left. If none works, halt.
+
+The gallery gives the ordered fractions, an interactive flowchart and a proof for each entry. The stated counts refer to particular input and output conventions; no global minimality is assumed.
+
+## Self-interpreter
 
 The 14 fractions below run another FRACTRAN program, the guest. Given the
 encoded guest and input, the interpreter halts if and only if the guest
@@ -86,7 +90,10 @@ remaining assignments in that branch.
 ## Site and attribution
 
 GitHub Pages serves `docs/` from `main`. Preview with `python3 -m http.server -d docs`.
-To rebuild the PDF, run `cd docs && nix shell nixpkgs#tectonic -c tectonic --keep-logs fractran-proof.tex`.
+Run `python3 gallery.py` after editing `site/interpreter.html`, a program’s
+`proof.html` or its `program.json`. The articles use LaTeX expressions
+rendered locally with [KaTeX](docs/vendor/katex/LICENSE) 0.16.28 (WOFF2 fonts).
+Flowcharts use the notation in [Conway’s 1987 paper, §7](https://www.cs.unc.edu/~stotts/COMP210-s23/madMath/Conway87.pdf#page=10).
 
 The control intervals follow [benrg's construction](https://codegolf.stackexchange.com/a/246682).
 This adaptation uses a common denominator, unary numerators, a shared remainder

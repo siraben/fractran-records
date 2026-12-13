@@ -17,6 +17,9 @@ const rows = [
   [0, 1, -4, 3, 0, 0, 0, 0, 0, 0, 0, 0],
 ].map(row => row.map(BigInt));
 
+const machineFractions = rows.map(row=>[1n,-1n].map(sign=>
+  row.reduce((v,e,j)=>e*sign>0n?v*BigInt(primes[j])**(e*sign):v,1n)).join('/'));
+
 function parseProgram(text, input) {
   const positive = s => {
     if (!/^\d{1,30}$/.test(s) || BigInt(s) < 1n) throw Error('Enter positive integers of at most 30 digits.');

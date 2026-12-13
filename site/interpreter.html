@@ -1,0 +1,69 @@
+<h2 id="trace">A guest program</h2>
+    <p>A FRACTRAN program is an ordered list of positive fractions. Multiply the current integer by the <strong>first</strong> fraction that gives an integer. Start again at the left after each success. If no fraction works, halt.</p>
+    <p>Here the program is [3/2, 1/5]. The interpreter writes both fractions in tenths: 15/10 and 2/10. At 5, the first trial gives 75/10. The remainder is 5, so the second trial still starts at 5.</p>
+    <div class="demo">
+      <div class="bar"><strong>Guest program</strong><label>Start at <select id="start"><option>5</option><option>2</option><option>10</option><option>1</option></select></label></div>
+      <div class="strip" aria-label="Guest fractions in order"><span id="first" class="active">3/2</span><span id="second">1/5</span></div>
+      <div aria-live="polite" aria-atomic="true"><div class="tag" id="counter">Trial 1 · Input 5</div>
+        <div id="equation">5 × 15/10 = 7 + 5/10</div>
+        <p id="explain">Not an integer. Keep 5 and try the second fraction.</p>
+      </div>
+      <div class="stats"><div>Units counted<strong id="units">75</strong></div><div>Quotient Y<strong id="quotient">7</strong></div><div>Remainder R<strong id="remainder">5</strong></div></div>
+      <div class="bar"><button id="prev" disabled>← Back</button><button id="reset">Reset</button><button id="next">Next trial →</button></div>
+      <noscript><p>At 5 the next trial gives 5 × 1/5 = 1. At 1 both trials fail and the guest halts. Enable JavaScript to change the input.</p></noscript>
+    </div>
+    <p class="aside">This example shows one guest trial per click. The <a href="evaluate.html">evaluator</a> also lets you run the interpreter one multiplication at a time.</p>
+
+<h2>Encoding the input</h2>
+<p>For a finite list of positive fractions \(G\), let \(d\) be the least common multiple of the denominators as written. Replace each \(a/b\) with \(k/d\), where \(k=a(d/b)\). Write one bit 1 followed by \(k\) zeroes. Concatenate the blocks in reverse list order and read the resulting string as a binary integer \(F\). For the empty list, use \(d=1\) and \(F=0\).</p>
+<figure><div class="tape" aria-label="One, two zeroes, one, fifteen zeroes"><b>1</b><span>00</span><b>1</b><span>000000000000000</span></div>
+<figcaption>Read from right to left: fifteen marks for 3/2, then two for 1/5. Each one ends a field.</figcaption></figure>
+<p>The example gives \(F=4\cdot 2^{16}+2^{15}=294912\). For guest input \(N&gt;0\), the interpreter starts at</p>
+\[S(G,N)=7^8\cdot11\cdot17^F\cdot29^N\cdot37^{d-1}.\]
+<p>The interpreter halts at this input if and only if \(G\) halts at \(N\). The final integers need not agree. The encoding can be very large, particularly when denominators are relatively prime.</p>
+
+<h2>The control factor</h2>
+<p>Each prime exponent acts as a counter. A fraction applies when none of its changes would make an exponent negative. The data counters are</p>
+\[\begin{array}{c|rrrrrrrr}
+ &amp;P&amp;T&amp;C&amp;X&amp;Y&amp;B&amp;D&amp;R\\\hline
+\text{prime}&amp;19&amp;11&amp;17&amp;13&amp;29&amp;23&amp;37&amp;31
+\end{array}\]
+<p>The first two fractions, \(2/3\) and \(7/5\), exhaust all factors of 3 and 5 before the other rules get a turn. At these decision points the control factor is \(2^m7^{8-m}\). The exponent \(m\) is the mode. To allow a jump by \(j\) in modes \(l\) through \(h\), multiply the data fraction by</p>
+\[\frac{3^{l+j}5^{8-h-j}}{2^l7^{8-h}}.\]
+<p>The denominator tests \(l\le m\le h\). After restoration, the new exponent of 2 is \(m-l+(l+j)=m+j\). The table lists the data changes in priority order. For instance, \(X-1\) contributes \(1/13\).</p>
+<!-- rules -->
+
+<h2>Reading one bit</h2>
+<p>The seed has \(C=F,T=1,Y=N,D=d-1\). In mode 0, rule 5 converts each \(C\) into two \(T\). In mode 1, rule 6 transfers \(Y\) to \(X\). Rule 14 advances through the modes to 5. At the start of each trial, \(U\) denotes the untried suffix, using the original common denominator:</p>
+\[\begin{aligned}T&amp;=2U+1,&amp;C&amp;=F-U,&amp;X&amp;=N,\\D&amp;=d-1,&amp;P&amp;=Y=B=R=0.&amp;\end{aligned}\]
+<p>Initially \(U=F\). Every rule preserves the two identities</p>
+\[P+T+2C=2F+1,\qquad D+R=d-1.\]
+<p>Write \(U=2q+t\) with \(t\in\{0,1\}\). Rule 10 removes groups of four from \(T=4q+2t+1\), leaving \(P=2q\) and \(T=2t+1\).</p>
+<ul><li><strong>Separator.</strong> If \(T=3\), rule 11 converts two \(T\) into one \(C\) and enters mode 0 to decide the trial.</li>
+<li><strong>Mark.</strong> If \(T=1\), rule 12 transfers all of \(X\) into \(B\). For \(q&gt;0\), rule 13 can spend one \(P\) to enter mode 4 with \(T=2\). After one pass of the division below, the path \(4\to3\to4\) transfers each remaining \(P\) into \(T\). Rule 14 returns to the reader with \(T=2q+1\).</li>
+<li><strong>End.</strong> If \(T=1\) and \(P=0\), nothing applies once \(X\) is empty. This covers the empty guest too.</li></ul>
+
+<h2>Counting the product</h2>
+<p>Each mark sends \(N\) units from \(X\) to \(B\) and back. After \(s\) units have returned across all passes of one trial, including any completed carry reset,</p>
+\[dY+R=s,\quad 0\le R&lt;d,\quad D=d-1-R.\]
+<p>This holds initially with \(Y=R=s=0\). If \(D&gt;0\), rule 8 decrements \(D\) and increments \(R\). Otherwise \(R=d-1\), so rule 9 increments \(Y\) and the carry path restores \(R=0\). Both cases increase \(dY+R\) by one. If \(d=1\), every unit carries.</p>
+<table><caption>Selected passes for 15/10 at 5</caption><thead><tr><th>Marks</th><th>Units</th><th>Y</th><th>R</th><th>D</th></tr></thead><tbody>
+<tr><td>0</td><td>0</td><td>0</td><td>0</td><td>9</td></tr><tr><td>1</td><td>5</td><td>0</td><td>5</td><td>4</td></tr><tr><td>2</td><td>10</td><td>1</td><td>0</td><td>9</td></tr><tr><td>14</td><td>70</td><td>7</td><td>0</td><td>9</td></tr><tr><td>15</td><td>75</td><td>7</td><td>5</td><td>4</td></tr></tbody></table>
+<p>The separator arrives after \(k\) passes, so \(s=Nk\) and \(X=N\). Put \(h=d/b\). If \(Na=bQ+r\) with \(0\le r&lt;b\), then</p>
+\[Nk=dQ+hr,\qquad 0\le hr&lt;d.\]
+<p>Thus \(Y=Q\) and \(R=hr\). Since \(h&gt;0\), the remainder vanishes exactly when \(Na/b\) is integral.</p>
+
+<h2>Why a carry keeps the quotient</h2>
+<p>Both a carry and a failed trial must reset the remainder. Only a failed trial must erase the quotient. Each pair below is \(m:T\), and each arrow gives the number of the rule used.</p>
+\[\begin{aligned}
+\text{Carry}\quad &amp;2{:}2\xrightarrow{3}8{:}3\xrightarrow{13}7{:}4\xrightarrow{11}2{:}2\\
+\text{Reject}\quad &amp;0{:}1\xrightarrow{3}6{:}2\xrightarrow{11}1{:}0\\
+\text{Drain}\quad &amp;1{:}0\xrightarrow{3}7{:}1\xrightarrow{13}6{:}2\xrightarrow{11}1{:}0
+\end{aligned}\]
+<p>At \(6{:}2\), rule 7 empties \(Y\) before rule 11 fires. A carry never visits 6. Rule 3 trades one \(R\) for one \(D\), borrows one \(C\) and adds one each to \(P,T\). A mark has already deposited \(q&gt;0\) in \(C\) before a pass, and a separator deposits another unit before a possible rejection. Rule 11 returns the borrowed unit. The first rejection skips rule 13, leaving one extra \(P\) instead of one \(T\). The drain path handles any remaining \(R\).</p>
+<p>On success, \(R=0\), so mode 0 erases \(X\) and rewinds \(C\) into \(T\). On rejection, rule 3 bypasses both operations. Transferring \(Y\) into \(X\) in mode 1 installs the quotient on success and does nothing on rejection. Once \(P\) drains, tape conservation gives the full tape on success or the untried suffix on rejection.</p>
+
+<h2>Halting in both directions</h2>
+<p>Each transfer consumes a finite counter, each digit halves the unread integer rounding down, and each rejection shortens the list. Induction on the list shows that a scan either halts or selects the first integral product and restarts. A successful scan visits mode 0 on the way from one mode 5 checkpoint to the next, so it costs at least one step.</p>
+<p>If the guest halts, concatenate the finite simulations of its steps and the final failed scan. Conversely, determinism forces a halting interpreter to follow each simulated prefix. Induction on the number of interpreter steps left therefore proves guest halting, even for steps that leave the guest integer unchanged.</p>
+<p>The control intervals adapt <a href="https://codegolf.stackexchange.com/a/246682">benrg’s construction</a> under CC BY-SA 4.0. Eligibility of the unary common-denominator encoding under <a href="https://codegolf.stackexchange.com/q/204779">the challenge rules</a> is unresolved.</p>

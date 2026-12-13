@@ -7,14 +7,13 @@ from program import rules, encode, code
 
 
 class Exposition(unittest.TestCase):
-    def test_tex_listing(self):
-        tex = Path(__file__).with_name('docs').joinpath('fractran-proof.tex').read_text()
-        rows = re.findall(r'^(\d+) & ([\d$-]+) & \$([+\d-]+)\$ & (.*?)\\\\', tex, re.M)
+    def test_html_listing(self):
+        html = Path(__file__).with_name('docs').joinpath('interpreter.html').read_text()
+        rows = re.findall(r'<tr><td>(\d+)</td><td>([\d–]+)</td><td>([+\d-]+)</td><td>([^<]+)</td></tr>', html)
         self.assertEqual(len(rows), len(rules))
         for i, (idx, modes, jump, ops) in enumerate(rows):
-            bounds = modes.replace('$', '').split('--')
-            data = '' if ops == 'none' else ops.strip('$').replace(',\\ ', ' ')
-            row = (int(bounds[0]), int(bounds[-1]), int(jump), data)
+            bounds = modes.split('–')
+            row = (int(bounds[0]), int(bounds[-1]), int(jump), '' if ops == '—' else ops)
             self.assertEqual((int(idx), row), (i+3, rules[i]))
 
     def test_browser_listing(self):

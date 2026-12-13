@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="en"><head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Step-by-step evaluator · FRACTRAN / 14</title>
+  <title>Step-by-step evaluator · FRACTRAN Records</title>
   <link rel="stylesheet" href="style.css">
-  <script defer src="machine.js"></script><script defer src="evaluate.js"></script>
+  <script defer src="flow.js"></script><script defer src="machine.js"></script><script defer src="evaluate.js"></script>
 </head><body>
-<header><a href="./" class="brand">FRACTRAN <span>/</span> 14</a><nav aria-label="Main"><a href="./">Explanation</a><a href="fractran-proof.pdf">PDF ↗</a></nav></header>
+<header><a href="./" class="brand">FRACTRAN <span>/</span> Records</a><nav aria-label="Main"><a href="./">Gallery</a><a href="interpreter.html#proof">Proof</a></nav></header>
 <main class="evaluator">
   <div class="tag">FRACTRAN</div>
   <h1>Step‑by‑step evaluator</h1>
@@ -31,6 +31,7 @@
       <button class="primary" id="step">Step →</button>
       <button id="digit" hidden>Next digit</button><button id="scan" hidden>Next scan</button>
     </div>
+    <figure><div class="flow" id="diagram"></div><figcaption>From A, take the first integral product and return to A. Double arrows skip groups that fail.</figcaption></figure>
     <div id="panel"></div>
   </div>
   <details><summary>How to read the evaluator</summary>
@@ -39,6 +40,6 @@
     <p><strong>Next digit</strong> advances to a reader boundary. The first click on <strong>Next scan</strong> loads the program. Each subsequent click advances to a full restart after a successful guest step, or to a halt. At the start of each scan, X holds the guest integer and T holds twice the tape code plus one.</p>
     <p>Fast-forward uses exact integer arithmetic and skips repeated register updates only while their priority tests remain valid. It pauses after 10,000 internal iterations per click. A pause is not a halt. Back undoes one click, including a fast-forward. Each view keeps the last 100 actions.</p>
   </details>
-  <noscript>This evaluator needs JavaScript. The <a href="./#trace">worked example</a> also has a text explanation.</noscript>
-</main><footer><a href="./">How the interpreter works</a> · <a href="https://github.com/siraben/fractran-self-interp">Source and proof</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></footer>
+  <noscript>This evaluator needs JavaScript. The <a href="interpreter.html#trace">worked example</a> also has a text explanation.</noscript>
+</main><footer><a href="interpreter.html">How the interpreter works</a> · <a href="https://github.com/siraben/fractran-records">Source and proof</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></footer>
 </body></html>

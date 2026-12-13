@@ -30,6 +30,7 @@ function guestChoice(n) { return data.guest.findIndex(([a,d])=>n*a%d===0n); }
 function renderGuest() {
   const {n}=guest.state;
   const chosen=guestChoice(n);
+  drawFlow(el('diagram'),data.guest.map(pair=>pair.join('/')),chosen);
   if (chosen===-1) setStatus(`Halted at ${n}`,'No fraction produces an integer.',true);
   else {
     const [a,d]=data.guest[chosen];
@@ -50,6 +51,7 @@ function changes(row) {
 function renderMachine() {
   const {x}=machine.state;
   const chosen=choose(x);
+  drawFlow(el('diagram'),machineFractions,chosen);
   const restoring=x[1] || x[3];
   const title=chosen===-1?'Interpreter halted':scanReady(x)?`Full scan · X = ${x[7]}`:
     restoring?'Restoring mode':`Mode ${x[0]}`;
