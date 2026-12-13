@@ -2,6 +2,12 @@
 // Conway §7: adjacent choices going to the same node share an arrow.
 // A double chevron here is the unconditional fall-through, not a multiplication.
 function drawFlow(host, fractions, next) {
+  if (!host.flowState) {
+    new ResizeObserver(()=>{
+      if (host.clientWidth!==host.flowState.width) drawFlow(host,host.flowState.fractions,host.flowState.next);
+    }).observe(host);
+  }
+  host.flowState={fractions,next,width:host.clientWidth};
   const ns='http://www.w3.org/2000/svg';
   function add(parent,tag,attrs={},text) {
     const child=document.createElementNS(ns,tag);
@@ -16,7 +22,7 @@ function drawFlow(host, fractions, next) {
     path(h,'M-6 -6 L4 0 L-6 6');
     if (double) path(h,'M-14 -6 L-4 0 L-14 6');
   }
-  const key=fractions.join(' ');
+  const key=host.clientWidth+':'+fractions.join(' ');
   if (host.dataset.key!==key) {
     host.dataset.key=key;
     host.replaceChildren();
@@ -32,35 +38,34 @@ function drawFlow(host, fractions, next) {
       group.items.push({a,b,i,w}); group.width+=w;
     });
     // Break long programs into strips. A always denotes the original start.
-    for (let start=0;start<groups.length;start+=4) {
-      const strip=groups.slice(start,start+4);
-      const span=Math.max(130,...strip.map(g=>g.width+16));
-      const left=span/2+14, y=88+(strip.length-1)*31;
+    const span=Math.max(120,...groups.map(g=>g.width+16));
+    const columns=Math.max(1,Math.min(4,Math.floor((host.clientWidth-34)/span)));
+    for (let start=0;start<groups.length;start+=columns) {
+      const strip=groups.slice(start,start+columns);
+      const left=span/2+16, y=86+(strip.length-1)*25;
       const width=2*left+(strip.length-1)*span, height=y+64;
       const svg=add(host,'svg',{viewBox:`0 0 ${width} ${height}`,width,height,role:'img',
         'aria-label':`Rules ${strip[0].items[0].i+1}–${strip.at(-1).items.at(-1).i+1}. Take the first integral product and return to A.`});
       const entry=add(svg,'g');
       path(entry,`M${left-49} ${y} h49`); head(entry,left-23,y,0);
       if (start) add(entry,'text',{x:left-57,y:y+5},'…');
-      const origin=start?left-45:left;
-      const top=start?y-33:y;
-      add(svg,'text',{x:origin-24,y:top-11,class:'start'},'A');
+      const origin=start?left-48:left;
+      const top=start?y-28:y;
+      add(svg,'text',{x:start?origin-14:origin-55,y:top-12,class:'start'},'A');
       if (start) add(svg,'circle',{cx:origin,cy:top,r:3.7});
       strip.forEach(({items,width:w},j)=>{
         const x=left+span*j, idx=start+j;
         const g=add(svg,'g',{'data-group':idx,class:'arc'});
         if (idx===0) {
           // Teardrop loop, tip on the instruction dot.
-          path(g,`M${x} ${y} C${x-48} ${y-92} ${x+48} ${y-92} ${x} ${y}`);
-          head(g,x,y-69,0);
-        } else if (j===0) {
-          path(g,`M${x} ${y} Q${x} ${y-66} ${origin} ${top}`);
-          head(g,x-11,y-41,-140);
+          path(g,`M${x} ${y} C${x-74} ${y-82} ${x-2} ${y-82} ${x} ${y}`);
+          head(g,x-28.5,y-61.5,0);
         } else {
-          const apex=y-64-j*31;
-          const bend=54+(j-1)*47;
-          path(g,`M${x} ${y} C${x} ${apex} ${x-22} ${apex} ${x-52} ${apex} H${origin+bend} Q${origin+bend-14} ${apex} ${origin} ${top}`);
-          head(g,(origin+x)/2,apex,180);
+          const apex=y-56-j*29;
+          const center=(origin+x)/2;
+          const reach=(x-origin)*0.28;
+          path(g,`M${x} ${y} C${x} ${apex} ${center+reach} ${apex} ${center} ${apex} C${origin+Math.min(24,reach)} ${apex} ${origin} ${apex} ${origin} ${top}`);
+          head(g,center,apex,180);
         }
         let pos=x-w/2;
         for (const item of items) {
@@ -83,6 +88,11 @@ function drawFlow(host, fractions, next) {
     }
   }
   const chosen=host.querySelector(`[data-index="${next}"]`);
+  if (chosen && !chosen.classList.contains('taking')) {
+    const box=chosen.getBoundingClientRect(), viewport=host.getBoundingClientRect();
+    if (box.bottom>viewport.bottom || box.top<viewport.top)
+      host.scrollTop+=box.bottom-viewport.bottom+8;
+  }
   const rank=chosen?Number(chosen.parentNode.dataset.group):Infinity;
   for (const el of host.querySelectorAll('[data-index],[data-group],[data-miss]')) {
     el.classList.toggle('taking',el===chosen || el===chosen?.parentNode);

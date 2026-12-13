@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fibonacci pairs · FRACTRAN Records</title>
+<link rel="stylesheet" href="vendor/katex/katex.min.css"><link rel="stylesheet" href="style.css">
+<script defer src="vendor/katex/katex.min.js"></script><script defer src="vendor/katex/auto-render.min.js"></script>
+<script defer src="flow.js"></script><script defer src="gallery.js"></script>
+</head><body>
+<header><a href="./" class="brand">FRACTRAN <span>/</span> Records</a>
+<nav aria-label="Main"><a href="./">Gallery</a><a href="evaluate.html">Evaluator</a><a href="https://github.com/siraben/fractran-records">GitHub</a></nav></header>
+<main class="entry" data-slug="fibonacci">
+<div class="hero"><div class="tag">6 fractions · <a href="./">All programs</a></div>
+<h1>Fibonacci pairs</h1><p class="intro">Two shared fractions handle both the Fibonacci update and the cleanup between outputs.</p>
+<div class="actions"><a href="#run">Trace</a><a href="#listing">Listing</a><a href="#proof">Proof</a><a href="https://github.com/siraben/fractran-records/blob/main/programs/fibonacci/Proof.v">Rocq ↗</a></div></div>
+<section id="run"><h2>Follow the program</h2><p>Keep every state of the form 2^a times 3^b, including the seed. Read the exponents (a, b).</p>
+<p class="aside">Start at <code id="seed">3</code>.</p>
+<figure><div class="flow" id="diagram"></div>
+<figcaption>Start at A. Try each group left to right. A single arrow returns to A with the first integral product. A double arrow skips a failed group without multiplying. The last exit halts.</figcaption></figure>
+<div class="console"><div aria-live="polite"><div class="tag" id="position"></div><div id="value"></div><div id="operation"></div></div>
+<div class="buttons"><button id="back">← Back</button><button id="restart">Reset</button><button class="primary" id="step">Step →</button><button id="batch">100 steps</button></div></div>
+<noscript>Enable JavaScript for the flowchart and controls. The listing and proof are below.</noscript>
+<h3 id="listing">The 6 fractions</h3><ol class="listing"><li><code>6391462/3796875</code></li><li><code>1125/539</code></li><li><code>1/105</code></li><li><code>49/375</code></li><li><code>11/2</code></li><li><code>8859375/1</code></li></ol>
+<p class="aside"><a href="https://github.com/siraben/fractran-records/blob/main/programs/fibonacci/program.json">Program source ↗</a></p></section>
+<section id="proof"><h2>What counts as an output?</h2>
+<p>Start at \(3\). Observe the state at time zero and after each multiplication,
+keeping exactly the integers of the form \(2^a3^b\) for \(a,b\ge 0\).
+The output is the pair \((a,b)\), not the integer itself. With
+\(F_0=0\), \(F_1=1\) and \(F_{n+2}=F_n+F_{n+1}\), the first few outputs are:</p>
+<table>
+<thead><tr><th>Step</th><th>Integer</th><th>Exponents</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>3</td><td>\((0,1)\)</td></tr>
+<tr><td>10</td><td>6</td><td>\((1,1)\)</td></tr>
+<tr><td>23</td><td>18</td><td>\((1,2)\)</td></tr>
+<tr><td>41</td><td>108</td><td>\((2,3)\)</td></tr>
+</tbody>
+</table>
+
+<h2>From eleven fractions to six</h2>
+<p>The comparison is with the eleven-fraction generator in
+<a href="https://fr.wikipedia.org/w/index.php?title=FRACTRAN&amp;oldid=236722987#Suite_de_Fibonacci">French Wikipedia, “FRACTRAN”, § Suite de Fibonacci</a>
+(Wikipedia contributors, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>).
+It uses the same seed, observation rule and recurrence. This is an infinite
+stream, not a program taking an index and halting at a power of two.</p>
+<p>The reference uses five rows to enter, run and leave the first transfer,
+including a special entry for \(a=0\). Putting that transfer last in priority
+reduces these five rows to two. Sharing a reset between the other two loops
+brings the total to seven. To reach six, the program below also shares the
+phase change with the final cleanup. The key is to keep four extra factors
+of \(3\) during copying. These supply part of the control state and are spent
+by the end of the round. The saving is in fraction count, not fraction size
+or execution time.</p>
+
+<h2>One complete round</h2>
+<p>Write \(D(x,y,z)=2^x3^y11^z\). The three variable exponents are data;
+any other factor is written separately, including fixed powers of \(3\).
+All fractions are reduced, so the first denominator dividing the state wins.
+The entire sequence of row numbers between observations is</p>
+\[
+5^a\;6\;(1\,2\,2)^b\;3\;(4\,2)^{a+b}\;4\,3\,3,
+\]
+<p>where a superscript repeats a word, not an integer multiplication.</p>
+
+<h3>Store the first exponent</h3>
+<p>From \(D(a,b,0)\), rows 1–4 lack a factor of \(5\) or \(7\).
+Row 5 replaces each \(2\) by \(11\), then row 6 multiplies by
+\(P=3^4 5^6 7=8859375\). The state is now \(P D(0,b,a)\), even when \(a=0\).</p>
+
+<h3>Copy the second exponent</h3>
+<p>At \(P D(x,y,z)\) row 1 applies exactly if \(y&gt;0\): it needs
+\(3^5 5^6\), one more \(3\) than the offset provides. The next three steps are:</p>
+<table>
+<thead><tr><th>Row</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>\(7^5 D(x+1,y-1,z+3)\)</td></tr>
+<tr><td>2</td><td>\(3^2 5^3 7^3 D(x+1,y-1,z+2)\)</td></tr>
+<tr><td>2</td><td>\(P D(x+1,y-1,z+1)\)</td></tr>
+</tbody>
+</table>
+<p>In both reset steps there are too few factors of \(5\) for row 1, but
+at least \(7^2\cdot11\) for row 2. After \(b\) copies the state is
+\(P D(b,0,a+b)\). Row 1 fails, and row 2 needs a second \(7\).
+Row 3 divides by \(105=3\cdot5\cdot7\), leaving
+\(Q D(b,0,a+b)\) with \(Q=3^3 5^5=84375\).</p>
+
+<h3>Return the sum and clean up</h3>
+<p>At \(Q D(x,y,z)\), row 1 lacks a sixth \(5\); rows 2 and 3 lack a \(7\).
+Row 4 replaces \(Q\) by \(105^2\). Row 1 still fails. If \(z&gt;0\),
+row 2 now gives \(Q D(x,y+1,z-1)\). Thus the same reset that helps copy
+also moves the sum back to the output. After \(a+b\) returns we have
+\(Q D(b,a+b,0)\). Row 4 runs once more, but without an \(11\) row 2
+cannot fire. Two applications of row 3 remove \(105^2\), exposing
+\(2^b3^{a+b}\).</p>
+<p>Every intermediate state carries a factor of \(5\), \(7\) or \(11\), so
+this is the <em>next</em> observation. The three phases take</p>
+\[(a+1)+(3b+1)+(2(a+b)+3)=3a+5b+5\]
+<p>steps. Define \(t_0=0\) and \(t_{n+1}=t_n+3F_n+5F_{n+1}+5\).
+Induction gives \((F_n,F_{n+1})\) at \(t_n\). The times grow by at least
+five, so these rounds cover every finite time. There are no other outputs
+and no halt.</p>
+
+<h2>Searching for fewer fractions</h2>
+<p>The optional <code>synthesize.py</code> models each fraction by an unknown
+integer vector of exponent changes. It fixes loop lengths and the numbers
+of intervening steps, but leaves the row numbers and offsets to Z3.
+For example, a copy must work starting with just one source unit above the
+offset. Its earlier competing rows must fail even if <em>all three</em>
+data exponents are large. Testing the chosen row at the minimum and the
+rejected rows against arbitrarily large surplus gives linear constraints.
+With the schedule above and two control primes the solver finds six rows
+and rejects five. The following arguments do not depend on the search.</p>
+
+<h3>At least five rows for the general round</h3>
+<p>Require the first-return law for <em>all</em> \((a,b)\), including
+\((0,0)\), with no prescribed running time. Let \(M\) have one column per row of
+the program, recording its signed prime-exponent changes. A nonempty return
+from \(1\) to \(1\) gives a nonzero count vector in the kernel, so for
+\(n\) fractions, \(\operatorname{rank} M\le n-1\). The returns from
+\((1,0)\) and \((0,1)\) give changes \((-1,1)\) and \((1,0)\) with all
+other coordinates zero. Thus the span contains the whole output plane.</p>
+<p>With four or fewer rows the auxiliary coordinates therefore have rank
+at most one. If they stay zero, every step is an observation, impossible
+for unbounded required changes. Otherwise their nonnegative states lie on
+a single ray, so one nonzero coordinate on the ray serves as an integer
+height. While both output exponents are large, only the height affects
+which row wins. The resulting scalar
+rule picks the first increment that keeps the height nonnegative. It is
+total because some row applies to \(1\).</p>
+<p>Here is a useful fact about such a rule: every cycle can be translated
+down by its minimum height. Each chosen increment still works, and a
+previously rejected increment cannot become enabled by lowering its input.
+Thus every cycle, after rotation and translation, runs through zero. By
+determinism all cycle words are repetitions of the same word up to rotation.</p>
+<p>Take inputs \((a,b)=(N,N)\) with \(N\) arbitrarily large. If the first
+row has nonnegative height change, the final step into the large output
+cannot reduce a positive height to zero: both output exponents must already
+be large one step before. A single step cannot give the required unbounded
+change either. If the first row decreases height, the scalar process is
+bounded: above a fixed threshold the first row always wins. It must cycle,
+so by the translation fact it returns from zero to zero in a fixed positive
+number of steps. For large \(N\) the output exponents stay large that long,
+giving an observation too soon. This excludes four rows.</p>
+
+<h3>Six are necessary for pairwise transfers</h3>
+<p>Consider the more specific class used here. At phase boundaries two
+prime exponents carry the varying data above fixed offsets. A phase replaces
+one live slot \(i\) by a fresh slot \(k\) while keeping slot \(j\).
+A fixed word repeated to exhaustion consumes \(p&gt;0\) units of \(i\) per
+iteration, adds \(q&gt;0\) to \(k\), may adjust \(j\), and restores every
+other coordinate. If the adjustment of \(j\) is \(r\), the variable parts
+in the order \((i,j)\) become \((qx/p,y+rx/p)\) in order \((k,j)\).
+Fixed words between transfers can change offsets. Assume
+a fixed sequence of transfers, with all three participating coordinates
+simultaneously arbitrarily large inside each loop for suitable inputs.
+Our live pairs are \((2,3)\), \((11,3)\), \((11,2)\), then \((3,2)\),
+written as prime labels.</p>
+<p>Let \(d\) count the different live slots used. Their entire coordinate
+space lies in the span of \(M\): start with the output plane, then each
+first introduction of a new slot adds its direction by the net change of
+that loop. With at most five rows this gives \(3\le d\le4\). If \(d=3\),
+the remaining coordinates have rank at most one. If \(d=4\), there are no
+other changing coordinates, and outside any given triple there is just one
+remaining slot. In either case, when a triple is large the row choices are
+controlled by at most one height. Each iteration is a cycle of that height.
+By the translation fact, loops on the same triple must have proportional
+net changes with the same sign. If the only feasible height is zero the
+conclusion is immediate: the same row always wins on a large triple.</p>
+<p>Consecutive transfers cannot use the same triple: the slot just emptied
+would have to be filled, reversing its sign. This holds also from the last
+transfer back to the first. It rules out \(d=3\). For \(d=4\), write the
+four labels in order: two live slots, next incoming slot, unused slot.
+Keep each replacement in its predecessor's position. The unused slot must
+come in next, so the order changes by a three-cycle, for example</p>
+\[(i,j,k,l)\longmapsto(k,j,l,i).\]
+<p>These permutations are even. After the full round the last two labels
+are back in place by the cyclic schedule, so the two live labels cannot
+have swapped. Yet each transfer in this tracked order has positive
+determinant \(q/p\), whereas \((a,b)\mapsto(b,a+b)\) has determinant
+\(-1\). This contradiction excludes five rows in this class. It does not
+exclude a different five-row algorithm, or bound programs required to work
+only along the Fibonacci stream.</p>
+
+<h2>Formal scope</h2>
+<p>In Rocq, <code>round</code> proves the exact first return for arbitrary
+nonnegative input exponents. <code>never_stops</code> and
+<code>fibonacci_outputs</code> prove the infinite-run and exact-time claims
+using the ordered integer step function <code>guest</code>. The synthesis,
+reference comparison and lower bounds are not part of the formalization.</p>
+
+<aside class="scope"><h3>What Rocq checks</h3><p>For all nonnegative a and b, the next observed pair after (a, b) is (b, a+b), exactly 3a+5b+5 steps later. From 3 the run is infinite and the observations are exactly (F_n, F_{n+1}) at the corresponding cumulative step counts.</p>
+<a href="https://github.com/siraben/fractran-records/blob/main/programs/fibonacci/Proof.v">Read the formal proof ↗</a></aside></section></main>
+<footer>Flowchart notation after <a href="https://www.cs.unc.edu/~stotts/COMP210-s23/madMath/Conway87.pdf#page=10">John Conway, §7 (1987)</a> · <a href="https://github.com/siraben/fractran-records">Source and proofs</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></footer>
+</body></html>

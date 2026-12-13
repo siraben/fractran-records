@@ -128,7 +128,11 @@ header { flex-wrap:wrap }
 .entry table { display:block; width:fit-content; max-width:100%; margin:1.5rem auto; font-size:1rem }
 .entry td,.entry th { padding:.48rem .85rem; white-space:nowrap }
 .entry caption { text-align:left; font: .88rem/1.6 var(--sans); color:var(--sea) }
-.entry .katex,.catalog .katex { font-size:1.05em; overflow-wrap:normal }
+.entry .katex,.catalog .katex { font-size:1.05em; overflow-wrap:normal; position:relative }
 .katex-display { padding:.3rem 0 }
+.entry :is(p,li) > .katex { display:inline-block; max-width:100%; vertical-align:middle; overflow-x:auto; overflow-y:hidden; padding:.16em 0 }
+.flow .ratio { fill:currentColor }
+.flow .ratio.taking text { fill:white }
+.flow .arc.taking > text { fill:var(--sea) }
 @media(max-width:540px){.entry .hero {padding-top:2.5rem} .entry .actions{gap:.9rem} .entry .buttons{font-size:.85rem} .entry td,.entry th{font-size:.9rem; padding:.4rem .55rem} }
 @media(max-width:360px){ .bar { flex-wrap:wrap } }
