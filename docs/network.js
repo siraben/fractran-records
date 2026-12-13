@@ -12,7 +12,21 @@ function layout(slug) {
   const loop=(a,ids,dir,side=1)=>edge(a,a,ids,dir,side);
   const mode=(m,x,y)=>node(m,x,y,'m'+'₀₁₂₃₄₅₆₇₈'[m]);
   let width,height,start,stop;
-  if (slug==='hamming') {
+  if (slug==='rootgame') {
+    width=790; height=440;
+    const scale=173**3, refill=173**2;
+    node(173,285,220);node(scale,95,220);node(1,490,220);node(refill,690,220);
+    start=[173,-52,-78]; stop=[1,56,78];
+    loop(scale,2,'up');edge(scale,173,3,32);
+    loop(173,6,'up');edge(173,scale,7,32);edge(173,1,8);
+    loop(1,9,'up');edge(1,refill,[10,11],32);loop(1,12,'down');
+    loop(refill,4,'up');edge(refill,1,5,32);
+  } else if (slug==='gcd') {
+    width=630; height=290; start=[1,-60,0]; stop=[1,0,68];
+    node(1,120,160);node(7,320,160);node(13,525,160);
+    loop(1,[5,6,7],'up');edge(1,7,8,30);
+    edge(7,13,[1,2],30);edge(7,1,4,30);edge(13,7,3,30);
+  } else if (slug==='hamming') {
     width=650; height=270; start=[1,-52,0]; stop=[1,0,62];
     node(1,85,155);node(9,245,155);node(21,410,155);node(49,565,155);
     edge(1,9,4,28); loop(1,5,'up');
@@ -76,6 +90,7 @@ function layout(slug) {
 function networkState(slug,state) {
   if (slug==='interpreter') return String(state.x[0]+state.x[1]);
   let c=controlPart(state.n,controls[slug]);
+  if (slug==='rootgame') while (c%7n===0n) c=c/7n*173n;
   if (slug!=='pigame') return String(c);
   if (c===1n) return 'off';
   if (c===89n) return 'tag';

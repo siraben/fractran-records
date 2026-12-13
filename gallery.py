@@ -15,6 +15,8 @@ PAPER = 'https://www.cs.unc.edu/~stotts/COMP210-s23/madMath/Conway87.pdf#page=10
 
 
 REFERENCES = {
+    'gcd': (10, 'Our comparison program', '#reference'),
+    'rootgame': (59, 'Kaushik, Murphy and Weed', 'https://www.irishmathsoc.org/bull95/wef/Articles/Fractran/Fractran-wef.pdf#page=6'),
     'primegame': (9, 'Kilminster', 'https://oeis.org/A183132'),
     'hamming': (7, 'Wikipedia', 'https://en.wikipedia.org/wiki/FRACTRAN#Other_examples'),
     'fibonacci': (11, 'French Wikipedia', 'https://fr.wikipedia.org/w/index.php?title=FRACTRAN&oldid=236722987#Suite_de_Fibonacci'),
@@ -120,6 +122,8 @@ def article(slug,data):
         seed_text += f" = {data['seed']}"
     source = f'{REPO}/blob/main/'
     graph_key = {
+        'gcd': 'Nodes show the control factor (1, 7 or 13). Pairing uses 11 to store the minimum.',
+        'rootgame': 'Nodes show powers of 173. Each arrow includes restoration by rule 1. During restoration the destination is marked.',
         'interpreter': r'Node \(m_i\) stands for \(2^i 7^{8-i}\).',
         'pigame': r'Node \(m_i\) stands for \(5^i 13^{6-i}\); 1 and 89 are separate states.',
         'hamming': 'Nodes show the powers of 3 and 7 in the integer.',
@@ -128,13 +132,18 @@ def article(slug,data):
     }[slug]
     if slug in ('interpreter','pigame'):
         graph_key += ' Edges include restoration by rules 1 and 2. During restoration the destination is marked.'
+    inputs = {
+        'rootgame': '<label>Digit index <select id="index"><option>0</option><option selected>1</option><option>2</option></select></label>',
+        'gcd': '<label>a <input id="a" type="number" min="0" max="256" required value="6"></label> <label>b <input id="b" type="number" min="0" max="256" required value="4"></label>'
+    }.get(slug)
+    query = f'<form id="query" class="buttons">{inputs}<button>Load input</button></form>' if inputs else ''
     body = f'''<main class="entry" data-slug="{slug}">
 <div class="hero"><div class="tag">{before} → {count(data)} · <a href="./">All programs</a></div>
 <h1>{esc(data['title'])}</h1><p class="intro">{esc(data['summary'])}</p>
 <p class="aside">Reference: <a href="{esc(url)}">{name}, {before} fractions</a>{' (different input encoding)' if is_self else ''}.</p>
 <div class="actions"><a href="#run">Trace</a><a href="#listing">Listing</a><a href="#proof">Proof</a><a href="{source}{data['proof']}">Rocq ↗</a></div></div>
 <section id="run"><h2>Follow the program</h2><p>{esc(data['output'])}</p>
-<p class="aside">Start at <span id="seed" data-integer="{'' if is_self else data['seed']}">{seed_text}</span>.</p>
+{query}<p class="aside">Start at <span id="seed" data-integer="{'' if is_self else data['seed']}">{seed_text}</span>.</p>
 <div class="switch" role="group" aria-label="Diagram view"><button id="map" aria-pressed="true">Flowchart</button><button id="whole" aria-pressed="false">Priority order</button><button id="choices" aria-pressed="false">Control node</button></div>
 <figure id="map-view"><div class="flow" id="network"></div>
 <figcaption>{graph_key} Arrows show the multiplier on the remaining factors. A blank label means 1. Try single, double, triangle, then triangle with chevron. Commas separate successive choices. Only reachable branches are shown. Drag to pan.</figcaption></figure>

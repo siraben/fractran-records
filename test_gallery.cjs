@@ -43,9 +43,9 @@ for (const [slug,ps] of Object.entries(controls)) {
     assert.deepEqual(pairs.map(f=>f.join('/')),data.fractions);
   }
   const map=layout(slug);
-  const folded=self || slug==='pigame';
+  const folded=self || slug==='pigame'?2:slug==='rootgame'?1:0;
   const shown=new Set(map.edges.flatMap(e=>e.ids));
-  for (let i=folded?3:1;i<=pairs.length;i++) assert(shown.has(i),`${slug} missing #${i}`);
+  for (let i=folded+1;i<=pairs.length;i++) assert(shown.has(i),`${slug} missing #${i}`);
   for (const [id] of map.nodes) {
     const edges=map.edges.filter(e=>e.from===id);
     assert(edges.length<=4);
@@ -53,7 +53,7 @@ for (const [slug,ps] of Object.entries(controls)) {
     assert.deepEqual(ids,[...ids].sort((a,b)=>a-b));
     for (const edge of edges) for (const i of edge.ids) {
       const control=k=>{
-        if (!folded) return BigInt(k);
+        if (folded!==2) return BigInt(k);
         if (k==='off') return 1n;
         if (k==='tag') return 89n;
         const m=BigInt(k);
@@ -63,7 +63,7 @@ for (const [slug,ps] of Object.entries(controls)) {
       const start=control(id);
       assert.equal(start%v,0n);
       let target=start/v*u;
-      if (folded) for (const [a,b] of pairs.slice(0,2)) while (target%b===0n) target=target/b*a;
+      for (const [a,b] of pairs.slice(0,folded)) while (target%b===0n) target=target/b*a;
       assert.equal(target,control(edge.to),`${slug} ${id} row ${i}`);
     }
   }
@@ -77,7 +77,7 @@ for (const [slug,ps] of Object.entries(controls)) {
     if (self) assert.equal(choose(sample.x),i);
     if (i===-1) break;
     reached.add(i);
-    if (!folded || i>=2) {
+    if (i>=folded) {
       const from=networkState(slug,sample || {n});
       assert(map.edges.some(e=>e.from===from && e.ids.includes(i+1)),`${slug} ${from} missing row ${i+1}`);
     }

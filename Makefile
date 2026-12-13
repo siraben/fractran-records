@@ -8,11 +8,11 @@ regen:
 	python3 proof/generate.py > proof/SharedMachine.v.tmp && mv proof/SharedMachine.v.tmp proof/SharedMachine.v
 	python3 gallery.py
 
-programs/%/Proof.vo: programs/%/Proof.v proof/Simulation.vo
+programs/%/Proof.vo: programs/%/Proof.v proof/Simulation.vo proof/Monomial.vo
 	$(COMPILE) -Q $(@D) Gallery.$* $<
 proof/%.vo: proof/%.v
 	$(COMPILE) $<
-proof/Raw.vo proof/Simulation.vo proof/SharedMachine.vo: proof/Semantics.vo
+proof/Monomial.vo proof/Raw.vo proof/Simulation.vo proof/SharedMachine.vo: proof/Semantics.vo
 proof/Integer.vo: proof/Raw.vo
 proof/Product.vo: proof/Integer.vo
 proof/Arithmetic.vo: proof/Product.vo

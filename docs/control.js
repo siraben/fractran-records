@@ -3,6 +3,7 @@
 // primes. Once the current C is fixed, each fraction acts as an ordinary
 // data fraction on V and chooses a new C, just as in Conway's multiline form.
 const controls={
+  gcd:[7n,13n], rootgame:[173n,7n],
   interpreter:[2n,3n,7n,5n], hamming:[3n,7n], fibonacci:[5n,7n],
   primegame:[7n,3n], pigame:[5n,13n,17n,19n,89n]
 };

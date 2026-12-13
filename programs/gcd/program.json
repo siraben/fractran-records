@@ -1,7 +1,7 @@
 {
   "title": "Greatest common divisor",
   "summary": "A subtraction step stores the difference in the output register and reuses one unit of the minimum to start the next round.",
-  "fractions": ["26/77", "39/55", "11/13", "2/11", "7/6", "5/2", "5/3", "11/7"],
+  "fractions": ["26/77", "39/35", "7/13", "2/7", "11/6", "5/2", "5/3", "7/11"],
   "seed": "5184",
   "output": "Start at 2^a times 3^b for nonnegative a and b. At halt the entire integer is 5^gcd(a,b), with gcd(0,0) = 0.",
   "example": "2^6 × 3^4 → … → 5^2 = 25",

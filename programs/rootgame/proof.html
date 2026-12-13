@@ -1,0 +1,41 @@
+<h2>A digit from a square</h2>
+<p>For \(n\ge 0\), the digit we want is \(\lfloor10^n\sqrt{2}\rfloor\bmod 10\). Moving the scale under the radical gives an exact integer problem:</p>
+\[
+ M=2\cdot100^n,\qquad k=\lfloor\sqrt M\rfloor,\qquad d=k\bmod 10.
+\]
+<p>The first \(k\) odd numbers sum to \(k^2\). So start with \(M\) units and subtract \(1,3,5,\ldots\) until the next subtraction would leave a negative result. The number of completed subtractions is \(k\).</p>
+<table><thead><tr><th>Index \(n\)</th><th>\(M\)</th><th>Completed</th><th>Left over</th><th>Halt</th></tr></thead>
+<tbody><tr><td>0</td><td>2</td><td>1</td><td>1</td><td>\(2\)</td></tr>
+<tr><td>1</td><td>200</td><td>14</td><td>4</td><td>\(2^4\)</td></tr>
+<tr><td>2</td><td>20,000</td><td>141</td><td>119</td><td>\(2\)</td></tr>
+<tr><td>3</td><td>2,000,000</td><td>1414</td><td>604</td><td>\(2^4\)</td></tr></tbody></table>
+<p>For example, \(14^2=196\) and the next odd number is 29. Only four units remain. The machine clears its scratch registers, divides \(2^{14}\) by \(2^{10}\) and halts at \(2^4=16\). If the requested digit is zero the final integer is 1.</p>
+
+<h2>Scaling by 100</h2>
+<p>At a decision point write the current integer as</p>
+\[173^i\,2^q\,5^w\,3^b\,11^t.\]
+<p>Rule 1 turns every 7 into a 173 before any other rule runs. To require a control factor and keep it, a row consumes \(173^i\) and issues \(7^i\). Writing 173 on both sides would cancel the test. The three positive modes use priority: mode 3 takes precedence over 2, which in turn takes precedence over 1.</p>
+<p>We start in mode 1 with \(q=n\) and \(w=b=t=0\). After \(j\) scaling rounds, \(q=n-j\) and \(w+2=2\cdot100^j\), with \(b=t=0\). For \(q&gt;0\) put \(x=w+2\):</p>
+<ol>
+<li>Rule 7 spends one \(q\), adds two \(w\) and enters mode 3.</li>
+<li>Rule 2 trades each of the \(x\) units of \(w\) for ten \(b\). Rule 3 spends one of those \(10x\) units to return to mode 1 with \(w=8\).</li>
+<li>Rule 6 trades each remaining \(b\) for ten \(w\). This gives \(8+10(10x-1)=100x-2\), as required.</li>
+</ol>
+<p>The offset of two lets the same entry handle initialization and all later rounds. At \(q=0\), rule 8 restores the two missing units and drops the control factor. Now \(w=M\). The exponent of 2 is free to count the subtractions.</p>
+
+<h2>Subtracting an odd number</h2>
+<p>In mode 0 after \(q\) successful subtractions we have</p>
+\[ w=M-q^2,\qquad b=2q,\qquad t=0. \]
+<p>Rule 9 converts a pair \(5\cdot3\) into one 11 as long as both are available. If \(w\ge 2q+1\), it fires \(2q\) times. Rule 10 takes the last unit of the odd number, adds one to \(q\), sets \(b=2\) and enters mode 2. There rule 4 transfers each \(t\) back into \(b\), and rule 5 returns to mode 0. The new countdown is \(2q+2\), and</p>
+\[M-q^2-(2q+1)=M-(q+1)^2.\]
+<p>All these loops consume finite counters. They complete exactly \(k\) subtractions because \(k^2\le M&lt;(k+1)^2\).</p>
+
+<h2>Why the final countdown cannot be empty</h2>
+<p>Write \(r=M-k^2\). We know \(0\le r\le 2k\). If \(r=2k\), then \(M+1=(k+1)^2\). But</p>
+\[ M+1=2\cdot100^n+1\equiv3\pmod 9, \]
+<p>and the only square residues modulo 9 are 0, 1, 4 and 7. Hence \(r&lt;2k\). This strict inequality saves a cleanup rule.</p>
+<p>After the final \(r\) pairs, \(w=0\), \(t=r\) and \(b=2k-r&gt;0\). Rule 11 can therefore spend one \(b\) to enter mode 2. The same refill loop used after a successful subtraction moves all \(t\) back to \(b\), leaving \(2k-1\) units. Further visits consume one \(b\) apiece until none remain. No separate instruction is needed to erase \(t\).</p>
+<p>Only now can rule 12 divide out groups of ten twos. It leaves \(2^{k\bmod10}\). Every earlier row requires an odd prime, so the machine halts. The proof in Rocq checks these priority decisions on the original integer products, including the modulo-nine exception.</p>
+
+<h2>Comparison</h2>
+<p>Khushi Kaushik, Tommy Murphy and David Weed give a 59-fraction program in <a href="https://www.irishmathsoc.org/bull95/wef/Articles/Fractran/Fractran-wef.pdf#page=6">“Computing √2 with FRACTRAN”, Theorem A, p. 28</a> (Irish Math. Soc. Bulletin 95, 2025). The comparison uses their seed and halting convention. Their construction uses a product approximation; this one computes an integer square root. The cost is still exponential in the index: even the pairing steps alone process on the order of \(100^n\) units. The twelve fractions do not establish a minimum.</p>

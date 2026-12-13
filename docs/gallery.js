@@ -50,6 +50,8 @@ function setup(root) {
         const a=strip(2n), b=strip(3n);
         return v===1n?`Fibonacci pair: (${a}, ${b})`:'';
       }
+      case 'gcd': return select(s)<0?`Greatest common divisor: ${strip(5n)}`:'';
+      case 'rootgame': return select(s)<0?`Digit of √2: ${strip(2n)}`:'';
       case 'hamming': return select(s)<0?`Hamming weight: ${strip(13n)}`:'';
       default: return '';
     }
@@ -112,6 +114,16 @@ function setup(root) {
     render(kind==='observe' && !observe(state) && select(state)>=0?'Paused at step limit':'');
   }
   for (const id of ['step','batch','digit','scan','observe']) if (get(id)) get(id).onclick=()=>move(id);
+  if (get('query')) get('query').onsubmit=event=>{
+    event.preventDefault();
+    const n=root.dataset.slug==='rootgame'?173n<<BigInt(get('index').value):
+      2n**BigInt(get('a').valueAsNumber)*3n**BigInt(get('b').valueAsNumber);
+    const seed=get('seed');
+    seed.dataset.integer=String(n);
+    const factors=factorText(n);
+    seed.textContent=factors===String(n)?factors:`${factors} = ${n}`;
+    history.length=0;state=initial();render();
+  };
   get('back').onclick=()=>{state=history.pop();render();};
   get('restart').onclick=()=>{history.length=0;state=initial();render();};
   render();

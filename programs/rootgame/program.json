@@ -1,0 +1,13 @@
+{
+  "title": "ROOTGAME",
+  "summary": "Find a decimal digit of √2 by subtracting odd numbers. A residue modulo nine makes the cleanup work.",
+  "fractions": [
+    "173/7", "20253807/25888585", "2734375/15533151", "147/329219",
+    "1/29929", "68359375/519", "8575/346", "25/173",
+    "11/15", "538722/5", "29929/3", "1/1024"
+  ],
+  "seed": "346",
+  "output": "Start at 173 × 2^n. The final integer is 2^d, where d is digit n of √2. Digit zero is the units digit. The example asks for digit one.",
+  "example": "√2 = 1.41421356… · 346 → … → 16",
+  "formal": "For every natural n, starting at 173 × 2^n the literal listing reaches 2^(⌊√(2 × 100^n)⌋ mod 10) and halts there. The theorem uses the integer square root. The article relates that integer to the decimal digit."
+}

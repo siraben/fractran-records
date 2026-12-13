@@ -4,10 +4,10 @@ Import ListNotations.
 Open Scope Z_scope.
 
 Definition listing : program :=
-  [(26,77); (39,55); (11,13); (2,11); (7,6); (5,2); (5,3); (11,7)]%positive.
+  [(26,77); (39,35); (7,13); (2,7); (11,6); (5,2); (5,3); (7,11)]%positive.
 Definition step := guest listing.
 Definition data x y m d :=
-  Zpower_nat 2 x * Zpower_nat 3 y * Zpower_nat 7 m * Zpower_nat 5 d.
+  Zpower_nat 2 x * Zpower_nat 3 y * Zpower_nat 11 m * Zpower_nat 5 d.
 Definition seed x y := Zpower_nat 2 x * Zpower_nat 3 y.
 
 (* Divisibility tactics adapted from the Fibonacci entry. *)
@@ -41,29 +41,29 @@ Ltac fire := apply hit; unfold data; repeat rewrite Zpower_nat_succ_r;
   repeat rewrite Zpower_nat_0_r; ring.
 
 Lemma match_pair a b m : step (data (S a) (S b) m 0) = Some (data a b (S m) 0).
-Proof. unfold step, listing. skip 11. skip 11. skip 13. skip 11. fire. Qed.
+Proof. unfold step, listing. skip 7. skip 7. skip 13. skip 7. fire. Qed.
 Lemma left_unit a m d : step (data (S a) 0 m d) = Some (data a 0 m (S d)).
-Proof. unfold step, listing. skip 11. skip 11. skip 13. skip 11. skip 3. fire. Qed.
+Proof. unfold step, listing. skip 7. skip 7. skip 13. skip 7. skip 3. fire. Qed.
 Lemma right_unit b m d : step (data 0 (S b) m d) = Some (data 0 b m (S d)).
-Proof. unfold step, listing. skip 11. skip 11. skip 13. skip 11. skip 2. skip 2. fire. Qed.
+Proof. unfold step, listing. skip 7. skip 7. skip 13. skip 7. skip 2. skip 2. fire. Qed.
 Lemma final d : step (data 0 0 0 d) = None.
 Proof.
-  unfold step, listing. skip 11. skip 11. skip 13. skip 11.
-  skip 2. skip 2. skip 3. skip 7. reflexivity.
+  unfold step, listing. skip 7. skip 7. skip 13. skip 7.
+  skip 2. skip 2. skip 3. skip 11. reflexivity.
 Qed.
-Lemma start m d : step (data 0 0 (S m) d) = Some (11 * data 0 0 m d).
+Lemma start m d : step (data 0 0 (S m) d) = Some (7 * data 0 0 m d).
 Proof.
-  unfold step, listing. skip 11. skip 11. skip 13. skip 11.
+  unfold step, listing. skip 7. skip 7. skip 13. skip 7.
   skip 2. skip 2. skip 3. fire.
 Qed.
-Lemma copy_min a m d : step (11 * data a 0 (S m) d) = Some (13 * data (S a) 0 m d).
+Lemma copy_min a m d : step (7 * data a 0 (S m) d) = Some (13 * data (S a) 0 m d).
 Proof. unfold step, listing. fire. Qed.
-Lemma copy_diff a b d : step (11 * data a b 0 (S d)) = Some (13 * data a (S b) 0 d).
-Proof. unfold step, listing. skip 7. fire. Qed.
-Lemma reset a b m d : step (13 * data a b m d) = Some (11 * data a b m d).
-Proof. unfold step, listing. skip 11. skip 11. fire. Qed.
-Lemma release a b : step (11 * data a b 0 0) = Some (data (S a) b 0 0).
-Proof. unfold step, listing. skip 7. skip 5. skip 13. fire. Qed.
+Lemma copy_diff a b d : step (7 * data a b 0 (S d)) = Some (13 * data a (S b) 0 d).
+Proof. unfold step, listing. skip 11. fire. Qed.
+Lemma reset a b m d : step (13 * data a b m d) = Some (7 * data a b m d).
+Proof. unfold step, listing. skip 7. skip 7. fire. Qed.
+Lemma release a b : step (7 * data a b 0 0) = Some (data (S a) b 0 0).
+Proof. unfold step, listing. skip 11. skip 5. skip 13. fire. Qed.
 
 Open Scope nat_scope.
 Local Notation "k ⋅ x" := (Z.mul k x) (at level 40, left associativity).
@@ -86,7 +86,7 @@ Proof.
   eapply more; [apply match_pair|apply IHk].
 Qed.
 Lemma restore_diff a b d :
-  runs step (11 ⋅ data a b 0 d) (data (S a) (d+b) 0 0).
+  runs step (7 ⋅ data a b 0 d) (data (S a) (d+b) 0 0).
 Proof.
   revert b. induction d; intro b.
   - eapply more; [apply release|constructor].
@@ -94,7 +94,7 @@ Proof.
     eapply more; [apply copy_diff|]. eapply more; [apply reset|apply IHd].
 Qed.
 Lemma restore_min m d a :
-  runs step (11 ⋅ data a 0 m d) (data (S (m+a)) d 0 0).
+  runs step (7 ⋅ data a 0 m d) (data (S (m+a)) d 0 0).
 Proof.
   revert a. induction m; intro a.
   - rewrite <- (Nat.add_0_r d) at 2. apply restore_diff.
