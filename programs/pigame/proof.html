@@ -20,14 +20,15 @@
 <h3>Control by intervals</h3>
 <p>Write the number as
 \[
- c\,2^q 3^t 7^w 11^y 13^x 17^e.
+ c\,2^q 3^t 7^w 11^y 23^x 29^e.
 \]
 The control factor is 89 during expansion, 1 during untagged division or restart, and otherwise, after rows 1–2 run,</p>
 \[
- c_m=5^m19^{6-m},\qquad 0\le m\le6.
+ c_m=5^m13^{6-m},\qquad 0\le m\le6.
 \]
-<p>Thus \(5^a19^{6-b}\) in a reduced denominator tests \(a\le m\le b\). To return to the same mode without cancelling the guard, emit \(23^a29^{6-b}\) instead. Rows 1–2 convert 23 to 5 and 29 to 19 before any other instruction runs. This interval technique follows <a href="https://codegolf.stackexchange.com/a/246682">benrg’s construction</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), with a different mode assignment, data layout and transitions here.</p>
-<p>The table gives the ordered rules after those conversions. A subtraction also tests that the units exist. A dash means no change; “off” means \(c=1\). In the last seven rows the mode column describes reachable uses, not additional tests: for example row 16 only needs a 17. Earlier rows protect the numbered modes.</p>
+<p>Thus \(5^a13^{6-b}\) in a reduced denominator tests \(a\le m\le b\). To return to the same mode without cancelling the guard, emit \(17^a19^{6-b}\) instead. Rows 1–2 convert 17 to 5 and 19 to 13 before any other instruction runs. This interval technique follows <a href="https://codegolf.stackexchange.com/a/246682">benrg’s construction</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), with a different mode assignment, data layout and transitions here.</p>
+<p>Holding the input primes 2 and 89 fixed, row 17 alone sets a lower bound on the largest operand. Its four distinct numerator primes have exponents 7, 6, 5 and 4. Pairing these in order with the smallest available primes gives \(3^7\cdot5^6\cdot7^5\cdot11^4\). This listing attains the bound. The <a href="https://github.com/siraben/fractran-records/blob/main/compact.py">prime assignment search</a> then minimizes the total decimal digits (227) and finally the sum of the operands.</p>
+<p>The table gives the ordered rules after those conversions. A subtraction also tests that the units exist. A dash means no change; “off” means \(c=1\). In the last seven rows the mode column describes reachable uses, not additional tests: for example row 16 only needs a 29. Earlier rows protect the numbered modes.</p>
 <table>
 <thead><tr><th>Row</th><th>Mode</th><th>Next</th><th>Register changes</th></tr></thead>
 <tbody>

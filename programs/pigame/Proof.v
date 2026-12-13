@@ -4,11 +4,11 @@ Import ListNotations.
 Open Scope bool_scope.
 
 Definition pigame : program := [
-  (5,23); (19,29); (69594328557,13596259609); (46703886273,3577963055);
-  (136395342923,130625); (8993,75); (46703886273,3221157875); (2488039186423,76261250);
-  (12901781,767125); (1,14409901625); (89,12867859375); (1,60800000);
-  (1,59375); (61009,420175); (25,361); (81,17);
-  (8408717260453125,89); (11,218491); (118750,13); (1,16807);
+  (5,17); (13,19); (9738497367,4059346369); (4167274617,1561287065);
+  (26671011493,89375); (8381,75); (4167274617,5312071375); (405680122183,111751250);
+  (1982251,612625); (1,4615622375); (89,12867859375); (1,41600000);
+  (1,40625); (89401,420175); (25,169); (81,29);
+  (8408717260453125,89); (11,386561); (81250,23); (1,16807);
   (1,11); (89,1)
 ]%positive.
 
@@ -78,7 +78,7 @@ Proof.
   now apply Zgcd_1_rel_prime.
 Qed.
 
-Definition reg c q e x y w t := c * pw 2 q * pw 17 e * pw 13 x * pw 11 y * pw 7 w * pw 3 t.
+Definition reg c q e x y w t := c * pw 2 q * pw 29 e * pw 23 x * pw 11 y * pw 7 w * pw 3 t.
 
 (* Split a monomial into a literal b, a variable part m and its support k.
    The checker and ring equalities are both rechecked by the kernel. *)
@@ -110,13 +110,13 @@ Ltac by_step :=
 
 Open Scope nat_scope.
 (* A mode m is represented by six control factors, m of them 5.
-   Rows 1 and 2 normalise copies of 23 and 29 to 5 and 19 respectively.
+   Rows 1 and 2 normalise copies of 17 and 19 to 5 and 13 respectively.
    The interval encoding follows benrg's control trick (see proof.html). *)
-Definition mode m := (pw 5 m * pw 19 (6-m))%Z.
-Definition pending m l a b := (pw 5 m * pw 19 l * pw 23 a * pw 29 b)%Z.
+Definition mode m := (pw 5 m * pw 13 (6-m))%Z.
+Definition pending m l a b := (pw 5 m * pw 13 l * pw 17 a * pw 19 b)%Z.
 Lemma normalize m l a b q e x y w t :
   segment (reg (pending m l a b) q e x y w t)
-          (reg (pw 5 (a+m) * pw 19 (b+l)) q e x y w t).
+          (reg (pw 5 (a+m) * pw 13 (b+l)) q e x y w t).
 Proof.
   revert m l. induction a; intros m l.
   - revert l. induction b; intro l.

@@ -37,12 +37,13 @@ function renderGuest() {
     const q=n*a/d;
     setStatus(`N = ${n}`,`Next: ${n} × ${a}/${d} = ${q}.${n===q?' This step repeats the same state.':''}`,false);
   }
+  node('p',`N in factors: ${factorText(n)}`);
   if (!data.guest.length) return;
   const line=table(['#','Fraction','Product','Decision']);
   data.guest.forEach(([a,d],i)=>{
     const product=n*a;
     const skipped=chosen>=0 && i>chosen;
-    line([i+1,`${a}/${d}`,skipped?'—':(product%d ? `${product}/${d}` : product/d),skipped?'Not tested':chosen===i?'Apply next':'Reject'],i===chosen);
+    line([i+1,fractionText([a,d]),skipped?'—':(product%d ? fractionText([product,d]) : factorText(product/d)),skipped?'Not tested':chosen===i?'Apply next':'Reject'],i===chosen);
   });
 }
 function changes(row) {
@@ -55,7 +56,7 @@ function renderMachine() {
   const restoring=x[1] || x[3];
   const title=chosen===-1?'Interpreter halted':scanReady(x)?`Full scan · X = ${x[7]}`:
     restoring?'Restoring mode':`Mode ${x[0]}`;
-  const changesNext=chosen===-1?'No fraction applies. The guest halts.':`Next: #${chosen+1} · ${descriptions[chosen]}`;
+  const changesNext=chosen===-1?'No fraction applies. The guest halts.':`Next: #${chosen+1} · ${fractionText(machineFractions[chosen].split('/').map(BigInt))} · ${descriptions[chosen]}`;
   setStatus(title,changesNext,chosen===-1);
   if (readerReady(x)) {
     const unread=(x[5]-1n)/2n;
@@ -74,8 +75,8 @@ function renderMachine() {
   });
   node('h3','The 14 rules');
   node('p','Numbers 2, 3, 5 and 7 stand for the four control exponents. A rule is eligible when none of its updates makes a counter negative.');
-  const rules=table(['#','Effect','Exponent changes']);
-  rows.forEach((row,i)=>rules([i+1,descriptions[i],changes(row)],i===chosen));
+  const rules=table(['#','Fraction','Effect','Exponent changes']);
+  rows.forEach((row,i)=>rules([i+1,fractionText(machineFractions[i].split('/').map(BigInt)),descriptions[i],changes(row)],i===chosen));
 }
 function render() {
   const raw=current===machine;

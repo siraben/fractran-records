@@ -95,13 +95,14 @@ header { flex-wrap:wrap }
 @media(min-width:1100px) {
   .card.primegame { display:grid; grid-template-columns:minmax(0,1fr) 520px; column-gap:1rem }
   .card.primegame .tag { grid-column:1/-1 }
-  .card.primegame .prime-preview { display:block; grid-column:2; grid-row:2/5; align-self:center; margin:0; pointer-events:none; zoom:.75 }
+  .card.primegame .prime-preview { display:block; grid-column:2; grid-row:2/5; align-self:center; margin:0; pointer-events:none }
 }
 .catalog h1 { word-spacing:.075em }
 .card:hover h2 { color:var(--sea) }
 .card .tag { display:flex; justify-content:space-between }
 .card h2 { margin:1rem 0 0; font-size:clamp(2rem,4.5vw,2.85rem) }
 .card p { margin:.8rem 0 1.8rem }
+.sample small { display:block; margin-top:.7rem; color:#465c68; font: .82rem var(--sans) }
 .sample { color:var(--sea); margin-top:auto; padding-top:1rem; border-top:1px solid var(--line); font: .95rem/1.5 monospace; overflow-wrap:anywhere }
 .entry { overflow-wrap:anywhere }
 .entry .hero { padding-bottom:2.6rem }
@@ -118,15 +119,37 @@ header { flex-wrap:wrap }
 .console { font:1rem/1.5 var(--sans) }
 .console .buttons { margin-top:1rem }
 .scope h3 { margin-top:0 }
-#value { font:1.45rem/1.65 Georgia,serif; margin:.3rem 0; font-variant-numeric:tabular-nums }
+#value,#factors { font:1.45rem/1.65 Georgia,serif; margin:.3rem 0; font-variant-numeric:tabular-nums }
+#factors:not(:empty) + #value { color:#465c68; font: .88rem/1.4 monospace; max-height:4.2em; overflow:auto }
+#factors:not(:empty) + #value::before { content:'= ' }
+.factored li { display:flex; align-items:center; padding:.75rem .6rem; overflow:auto }
 #value sup { font-size:.7em }
 .flow { overflow:auto; max-height:27rem; margin:1.2rem 0; color:var(--ink); scrollbar-width:thin }
+.flow:has(.viewport) { max-height:none; overflow:visible }
+.viewport { overflow-x:auto; overflow-y:hidden; cursor:grab; user-select:none; scrollbar-width:thin }
+.viewport:active { cursor:grabbing }
+#network .viewport { max-height:72vh; overflow:auto }
+#map-view { width:min(94vw,65rem); margin-left:50%; transform:translateX(-50%) }
+#map-view figcaption { max-width:42rem; margin:auto }
+.flow svg.network { font:20px 'Times New Roman',serif; color:#15191b }
+.network .vertex { font-size:22px; stroke:#fbfcfa; stroke-width:11; paint-order:stroke; stroke-linejoin:round; fill:currentColor }
+.card .network .vertex { stroke:white }
+.network .taking { fill:var(--sea); font-weight:bold }
+.network .taking path { stroke-width:3 }
+.network path.under { stroke:#fbfcfa; stroke-width:7 }
+.card .network path.under { stroke:white }
+.network > g:nth-child(2) text { paint-order:stroke; stroke:#fbfcfa; stroke-width:4; stroke-linejoin:round }
+.card .network > g:nth-child(2) text { stroke:white }
+.viewport:focus-visible { outline:2px solid var(--sea) }
+.canvas-tools { display:flex; justify-content:center; gap:.35rem; padding:.6rem 0 .15rem }
+.canvas-tools button, .evaluator .canvas-tools button { padding:.35rem .62rem; font-size:.85rem }
 .flow svg { display:block; margin:auto; font:18px Georgia,serif; text-anchor:middle; fill:currentColor; font-variant-numeric:tabular-nums }
 .flow path { stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
 .flow .start { font-style:italic }
-.flow .ratio { color:var(--ink) }
+.flow .ratio { color:var(--ink); fill:currentColor }
 .flow .ratio path { stroke-width:1.2 }
-.flow rect { fill:transparent }
+.flow rect { fill:#fbfcfa }
+.card .flow rect,.demo .flow rect { fill:white }
 .flow .ratio.taking rect { fill:var(--sea) }
 .flow .taking, .flow .missed { color:var(--sea) }
 .flow .arc.taking>path, .flow .missed path { stroke-width:3 }
@@ -139,7 +162,6 @@ header { flex-wrap:wrap }
 .entry .katex,.catalog .katex { font-size:1.05em; overflow-wrap:normal; position:relative }
 .katex-display { padding:.3rem 0 }
 .entry :is(p,li) > .katex { display:inline-block; max-width:100%; vertical-align:middle; overflow-x:auto; overflow-y:hidden; padding:.16em 0 }
-.flow .ratio { fill:currentColor }
 .flow .ratio.taking text { fill:white }
 .flow .arc.taking > text { fill:var(--sea) }
 .flow .choice { fill:currentColor }

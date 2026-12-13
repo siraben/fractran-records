@@ -6,15 +6,17 @@ FRACTRAN starts with a positive integer and an ordered list of positive
 fractions. Multiply by the first fraction that gives an integer, then start
 again at the left. If none works, halt.
 
-The [gallery](https://siraben.github.io/fractran-records/) gives the ordered fractions, an interactive Conway-style flowchart and a mathematical proof for each entry. **Next output** runs to the next observation or pauses at a step limit. Switch to **Control node** to see the priority tests at the current integer.
+The [gallery](https://siraben.github.io/fractran-records/) shows each ordered listing in prime factors on a continuous Conway-style diagram. Drag to pan, zoom in or fit the whole program. Each article includes a mathematical proof and a decimal listing. **Next output** runs to the next observation or pauses at a step limit. Switch to **Control node** to see the priority tests at the current integer.
 
-| Program | Fractions | What the Rocq proof checks |
+| Program | Reference → current | What the Rocq proof checks |
 |---|---:|---|
-| [Prime generator](https://siraben.github.io/fractran-records/primegame.html) | [8](programs/primegame/Proof.v) | All positive powers of ten after the seed, and nonhalting |
-| [Hamming weight](https://siraben.github.io/fractran-records/hamming.html) | [5](programs/hamming/Proof.v) | Output and exact running time for every natural number |
-| [Fibonacci pairs](https://siraben.github.io/fractran-records/fibonacci.html) | [6](programs/fibonacci/Proof.v) | First return from any pair and the infinite output stream |
-| [Self-interpreter](https://siraben.github.io/fractran-records/interpreter.html) | [14](proof/SharedTheorem.v) | Halting equivalence for all guests and positive inputs |
-| [PIGAME](https://siraben.github.io/fractran-records/pigame.html) | [22](programs/pigame/Proof.v) | First power of two, finite Wallis quotient and subsequent outputs |
+| [Prime generator](https://siraben.github.io/fractran-records/primegame.html) | 9 → [8](programs/primegame/Proof.v) | All positive powers of ten after the seed, and nonhalting |
+| [Hamming weight](https://siraben.github.io/fractran-records/hamming.html) | 7 → [5](programs/hamming/Proof.v) | Output and exact running time for every natural number |
+| [Fibonacci pairs](https://siraben.github.io/fractran-records/fibonacci.html) | 11 → [6](programs/fibonacci/Proof.v) | First return from any pair and the infinite output stream |
+| [Self-interpreter](https://siraben.github.io/fractran-records/interpreter.html) | 24 → [14](proof/SharedTheorem.v)¹ | Halting equivalence for all guests and positive inputs |
+| [PIGAME](https://siraben.github.io/fractran-records/pigame.html) | 40 → [22](programs/pigame/Proof.v) | First power of two, finite Wallis quotient and subsequent outputs |
+
+¹ The interpreter uses a different input encoding from [benrg’s 24-fraction program](https://codegolf.stackexchange.com/a/246682).
 
 For PIGAME the [article](https://siraben.github.io/fractran-records/pigame.html#proof) proves the analytic comparison with π separately. Counts refer to the specified input and output conventions. None is a claim of global minimality.
 
@@ -102,14 +104,15 @@ seed above. See the [proof guide](proof/README.md) for the simulation argument.
 ```sh
 python3 program.py       # print the fractions
 python3 verify.py        # compare with direct guest execution
-python3 compact.py       # search prime assignments
+python3 compact.py       # search interpreter prime assignments
+python3 compact.py --pigame  # search with input primes 2 and 89 fixed
 nix flake check          # run tests, compile the proof and run rocqchk
 nix develop              # shell for make check
 ```
 
 ## Prime assignment
 
-For these exponent changes, [compact.py](compact.py) minimizes the largest
+For the interpreter’s exponent changes, [compact.py](compact.py) minimizes the largest
 numerator or denominator, breaking ties by total decimal digits and then by
 sum. The maximum is 98,001,617. The 28 integers occupy 156 digits. This
 search excludes the input integer and does not establish a minimum fraction count.
@@ -121,6 +124,11 @@ pair its largest remaining exponents with the smallest unused primes. Swapping
 an inverted pair cannot increase the product, so this bounds that side from
 below. If the bounds already rule out an improvement, the search skips the
 remaining assignments in that branch.
+
+For PIGAME, both input primes 2 and 89 stay fixed. The largest numerator is
+`3^7 · 5^6 · 7^5 · 11^4 = 8,408,717,260,453,125`. The 22 fractions use 227
+decimal digits in total, optimal among assignments with that maximum and
+those fixed primes.
 
 ## Site and attribution
 

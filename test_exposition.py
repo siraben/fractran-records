@@ -4,6 +4,7 @@ import re
 import unittest
 from pathlib import Path
 from program import rules, encode, code
+from compact import measure, optimize, rename, vectors
 
 
 class Exposition(unittest.TestCase):
@@ -15,6 +16,18 @@ class Exposition(unittest.TestCase):
             bounds = modes.split('–')
             row = (int(bounds[0]), int(bounds[-1]), int(jump), '' if ops == '—' else ops)
             self.assertEqual((int(idx), row), (i+3, rules[i]))
+
+    def test_pigame_assignment(self):
+        path = Path(__file__).parent / 'programs/pigame/program.json'
+        rows = list(vectors(json.loads(path.read_text())['fractions']))
+        expected = (8408717260453125, 227, 8409196257899413)
+        self.assertEqual(measure(rows), expected)
+        # Start from a non-optimal assignment with the same two external primes.
+        swap = {p:{13:23,23:13}.get(p,p) for row in rows for p in row}
+        other = rename(rows,swap)
+        chosen = optimize(other,fixed=(2,89))
+        self.assertEqual((chosen[2],chosen[89]), (2,89))
+        self.assertEqual(measure(rename(other,chosen)), expected)
 
     def test_browser_listing(self):
         js = Path(__file__).with_name('docs').joinpath('machine.js').read_text()

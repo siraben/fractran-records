@@ -9,20 +9,21 @@ if (adder) drawFlow(adder,['2/3'],0);
 const preview=document.querySelector('.prime-preview');
 if (preview) {
   preview.classList.add('flow');
-  const fs=preview.dataset.fractions.split(' ');
-  const first=fs.findIndex(f=>{const [a,b]=f.split('/').map(BigInt);return 10n*a%b===0n;});
-  drawFlow(preview,fs,first);
+  new ResizeObserver(()=>preview.chart?.resize()).observe(preview);
+  const pairs=preview.dataset.fractions.split(' ').map(f=>f.split('/').map(BigInt));
+  network(preview,'primegame',pairs,true)({n:10n},6);
 }
 const entry=document.querySelector('main.entry');
 if (entry) setup(entry);
 
 function setup(root) {
   const get=id=>document.getElementById(id);
-  const list=Array.from(root.querySelectorAll('.listing code'));
+  const list=Array.from(root.querySelectorAll('.decimal code'));
+  const factored=Array.from(root.querySelectorAll('.factored li'));
   const fs=list.map(el=>el.textContent);
   const pairs=fs.map(f=>f.split('/').map(BigInt));
   const self=root.dataset.slug==='interpreter';
-  const initial=()=>self?boot(parseProgram('3/2, 1/5','5')):{n:BigInt(get('seed').textContent),steps:0n};
+  const initial=()=>self?boot(parseProgram('3/2, 1/5','5')):{n:BigInt(get('seed').dataset.integer),steps:0n};
   const select=s=>self?choose(s.x):pairs.findIndex(([a,b])=>s.n*a%b===0n);
   // Only recognize outputs from the integer actually reached. The step
   // counter excludes seeds when the specification calls for a later power.
@@ -54,21 +55,24 @@ function setup(root) {
     }
   }
   get('markers').textContent=controls[root.dataset.slug].join(', ');
-  for (const id of ['whole','choices']) get(id).onclick=()=>{
-    const whole=id==='whole';
-    get('whole-view').hidden=!whole;
-    get('node-view').hidden=whole;
-    get('whole').setAttribute('aria-pressed',String(whole));
-    get('choices').setAttribute('aria-pressed',String(!whole));
+  const updateMap=network(get('network'),root.dataset.slug,pairs);
+  const views={map:'map-view',whole:'whole-view',choices:'node-view'};
+  for (const id of Object.keys(views)) get(id).onclick=()=>{
+    for (const [button,pane] of Object.entries(views)) {
+      get(pane).hidden=button!==id;
+      get(button).setAttribute('aria-pressed',String(button===id));
+    }
     render();
   };
   const history=[];
   let state=initial();
   function render(note='') {
     const i=select(state);
-    if (get('whole-view').hidden) drawChoices(get('control'),root.dataset.slug,pairs,state,i);
-    else drawFlow(get('diagram'),fs,i);
+    if (!get('map-view').hidden) updateMap(state,i);
+    if (!get('node-view').hidden) drawChoices(get('control'),root.dataset.slug,pairs,state,i);
+    if (!get('whole-view').hidden) drawFlow(get('diagram'),fs,i);
     list.forEach((el,j)=>el.parentNode.classList.toggle('active',i===j));
+    factored.forEach((el,j)=>el.classList.toggle('active',i===j));
     get('position').textContent=`Step ${state.steps.toLocaleString('en-US')} ${note?'· '+note:''}`;
     const value=get('value');
     value.replaceChildren();
@@ -81,9 +85,13 @@ function setup(root) {
           const sup=document.createElement('sup'); sup.textContent=k; value.append(sup);
         }
       });
-    } else value.textContent=state.n;
+    } else {
+      const fact=factorText(state.n);
+      get('factors').textContent=fact===String(state.n)?'':fact;
+      value.textContent=state.n;
+    }
     get('observation').textContent=observe(state);
-    get('operation').textContent=i<0?'Halted. No integral product.':`Next: #${i+1} · multiply by ${fs[i]}`;
+    get('operation').textContent=i<0?'Halted. No integral product.':`Next: #${i+1} · multiply by ${fractionText(pairs[i])}`;
     get('back').disabled=!history.length;
     get('restart').disabled=!state.steps;
     for (const id of ['step','batch','digit','scan','observe']) if (get(id)) get(id).disabled=i<0;

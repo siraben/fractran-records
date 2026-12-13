@@ -46,7 +46,7 @@ def wallis(e):
 
 
 def factor(s, a, b):
-    return (5*19)**3 * 17**(2*s - 2) * 7**(5*a) * 13**b
+    return (5*13)**3 * 29**(2*s - 2) * 7**(5*a) * 23**b
 
 
 def main():
@@ -71,7 +71,7 @@ def main():
     state = 2
     e = 7
     for j in range(5):
-        goal = 5**6 * 17**e * 11**(4*j) * 7**(25-2*j)
+        goal = 5**6 * 29**e * 11**(4*j) * 7**(25-2*j)
         _, state = until(program, state, 20_000, goal)
         e = 4*e + 7
 
@@ -97,7 +97,7 @@ def main():
     for d in range(1, 9):
         for q in (0, 2, 9):
             for n in (1, d, 2*d + 1, 10*d - 1, 10*d, 21*d + d//2):
-                start = 2**q * 13**n * 7**(5*(d - 1))
+                start = 2**q * 23**n * 7**(5*(d - 1))
                 digit = (q + n // d) % 10
                 assert until(program, start, 2000)[1] == 1 << digit
     print("PIGAME: listing, seed conventions, first output, scaling, products and division OK")
