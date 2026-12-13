@@ -1,7 +1,7 @@
-Require Export Fractran.Theorem Fractran.Simulation.
+From Fractran Require Export Arithmetic Simulation.
 Import ListNotations.
 
-(* A width-parametric bridge used by both unary machines. *)
+(* Relate restored modes to full integer FRACTRAN execution. *)
 Definition packed w s := match s with
   St m p t c x y a b d r => V m 0 (w-m) 0 p t c x y a b d r end.
 Definition legal w s := match s with
@@ -34,7 +34,7 @@ Variable step : state -> option state.
 Hypothesis restores : firstn 2 fs=restorers.
 Hypothesis coherent : forall s, legal w s -> agrees fs w step s.
 
-Lemma low3 i j k l p t c x y a b d r : 0<j ->
+Lemma restore_two i j k l p t c x y a b d r : 0<j ->
   raw_step fs (V i j k l p t c x y a b d r) = Some (V (i+1) (j-1) k l p t c x y a b d r).
 Proof.
   destruct fs as [|u [|v tail]]; inversion restores; subst.
@@ -54,7 +54,7 @@ Proof.
   - replace j with 0 by lia. replace l with 0 by lia.
     replace (i+0) with i by lia. replace (w-i) with k by lia. constructor.
   - destruct (Z_lt_ge_dec 0 j).
-    + eapply more; [apply low3; lia|].
+    + eapply more; [apply restore_two; lia|].
       replace (i+j) with (i+1+(j-1)) by lia. apply IH; lia.
     + assert (j=0) by lia. subst j. eapply more; [apply low7; lia|]. apply IH; lia.
 Qed.

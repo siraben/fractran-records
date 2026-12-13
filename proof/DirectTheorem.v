@@ -1,6 +1,6 @@
 From Fractran Require Export DirectScan UnaryLink.
 
-(* Only the ordinary halting prefix. The optional 18th rule is excluded. *)
+(* Symbolic over all data registers in every restored control mode. *)
 Lemma direct_modes s : legal 13 s -> agrees direct_listing 13 direct_next s.
 Proof.
   destruct s as [m p t c x y a b d r]. cbv [legal]. intros H.
@@ -13,7 +13,7 @@ Theorem direct_listing_exact : direct_published = map literal direct_listing.
 Proof. vm_compute. reflexivity. Qed.
 Theorem direct_seventeen : length direct_published = 17%nat.
 Proof. reflexivity. Qed.
-Definition direct_seed f n := 2^12 * 5 * 13^f * 17^n.
+Definition direct_seed f n := 3^12 * 5 * 11^f * 19^n.
 Lemma direct_input f n : 0<=f -> 0<n -> value (packed 13 (direct_entry f n)) = direct_seed f n.
 Proof.
   intros. cbv [value top packed direct_entry directD digits prod direct_seed].

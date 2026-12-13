@@ -24,7 +24,7 @@ Proof.
   pose proof (marks_gt (Z.pos d) (marks (Z.pos a) (tape g)) ltac:(lia) ltac:(lia)). lia.
 Qed.
 
-(* Symbolic execution, shared by the two independent mode layouts. *)
+(* Symbolic execution of a mode's priority chain. *)
 Ltac decide_for f :=
   cbv beta iota delta [f]; repeat rewrite Bool.andb_true_r;
   repeat lazymatch goal with

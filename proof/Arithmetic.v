@@ -1,12 +1,8 @@
 From Fractran Require Export Product.
 From Stdlib Require Import Znumtheory.
-Import ListNotations.
 
-(* The self-interpreter and its guests now use the very same integer
-   FRACTRAN semantics, with no exponent machine in the statement. *)
+(* Evaluate signed exponent vectors using ordinary integer arithmetic. *)
 Definition literal v := (Z.to_pos (value v),Z.to_pos (bot (digits v))).
-Definition interpreter : program := map literal listing.
-Definition seed_number (f n:Z) := 11^f * 37^n * 2^2 * 5^36 * 13^5 * 19^2.
 
 Lemma quotient s f : valid s ->
   let a := value s * value f in
@@ -34,7 +30,6 @@ Proof.
     + intros U. rewrite U in E. exists (value t). lia.
   - intros K. apply W in K. rewrite K in E. symmetry. apply Z.div_unique_exact;[lia|nia].
 Qed.
-
 Lemma integer_step s fs : valid s ->
   guest (map literal fs) (value s) = option_map value (select s fs).
 Proof.
@@ -51,40 +46,3 @@ Proof.
   destruct (enabled s f) eqn:E; [|apply IH].
   intros L. inversion L; subst. now apply (enabled_ok s f H).
 Qed.
-Lemma same_steps k : forall s, valid s ->
-  (stops (guest interpreter) k (value s) <-> stops raw k s).
-Proof.
-  induction k as [|k IH]; intros s H;
-    pose proof (integer_step s listing H) as E; fold interpreter (raw s) in E;
-    destruct (raw s) as [t|] eqn:L; cbn [option_map] in E.
-  - split; intros K; inversion K; congruence.
-  - split; intros; constructor; assumption.
-  - pose proof (preserves s listing t H L) as T. split; intros K; inversion K; subst.
-    + eapply later; [exact L|]. apply (IH t T).
-      match goal with U : guest _ _ = Some ?v |- _ => assert (v=value t) by congruence; subst end.
-      assumption.
-    + eapply later; [exact E|]. apply (IH t T).
-      match goal with U : raw _ = Some ?v |- _ => assert (v=t) by congruence; subst end.
-      assumption.
-  - split; intros K; inversion K; congruence.
-Qed.
-Lemma seed_value f n : 0<=f -> 0<n -> value (input f n)=seed_number f n.
-Proof.
-  intros. cbv [value top input digits prod seed_number].
-  repeat rewrite Z.mul_1_l. repeat rewrite Z.max_r by lia.
-  repeat rewrite Z.pow_0_r. ring.
-Qed.
-Theorem exact_listing : published = interpreter.
-Proof. vm_compute. reflexivity. Qed.
-Theorem nineteen : length published = 19%nat.
-Proof. reflexivity. Qed.
-Theorem fractran_self_interpretation (g:program) (n:Z) : 0<n ->
-  (halts (guest published) (seed_number (encode g) n) <-> halts (guest g) n).
-Proof.
-  intros N. rewrite exact_listing. pose proof (nonnegative g) as F.
-  assert (V : valid (input (encode g) n)) by
-    (cbv [valid input digits]; repeat constructor; cbn; lia).
-  rewrite <- (interpreter_correct g n N), <- (seed_value _ _ F N).
-  split; intros (k&H); exists k; [apply (same_steps k _ V)|apply (same_steps k _ V)]; assumption.
-Qed.
-Print Assumptions fractran_self_interpretation.

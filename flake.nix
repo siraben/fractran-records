@@ -1,5 +1,5 @@
 {
-  description = "19-fraction FRACTRAN self-interpreter and Rocq simulation proof";
+  description = "17-fraction unary FRACTRAN direct reader and Rocq simulation proof";
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/78cc855faf4382e44b781c23bf9f456b924ef0e2";
   outputs = { self, nixpkgs }:
     let

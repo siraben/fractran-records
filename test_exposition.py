@@ -3,18 +3,18 @@ import json
 import re
 import unittest
 from pathlib import Path
-from program import rules
-from verify import encode, code
+from program import rules, encode, code
 
 
 class Exposition(unittest.TestCase):
     def test_tex_listing(self):
         tex = Path(__file__).with_name('docs').joinpath('fractran-proof.tex').read_text()
-        rows = re.findall(r'^(\d+) & ([\d$-]+) & \$([+\d-]+)\$ && \$(.*?)\$', tex, re.M)
+        rows = re.findall(r'^(\d+) & ([\d$-]+) & \$([+\d-]+)\$ & (.*?)\\\\', tex, re.M)
         self.assertEqual(len(rows), len(rules))
         for i, (idx, modes, jump, ops) in enumerate(rows):
             bounds = modes.replace('$', '').split('--')
-            row = (int(bounds[0]), int(bounds[-1]), int(jump), ops.replace(',\\ ', ' '))
+            data = '' if ops == 'none' else ops.strip('$').replace(',\\ ', ' ')
+            row = (int(bounds[0]), int(bounds[-1]), int(jump), data)
             self.assertEqual((int(idx), row), (i+3, rules[i]))
 
     def test_browser_listing(self):
@@ -27,7 +27,9 @@ class Exposition(unittest.TestCase):
 
     def test_worked_example(self):
         f = encode([(3,2),(1,5)])
-        self.assertEqual(f, int('212101211210', 3))
-        self.assertEqual(f, 460614)
-        self.assertEqual(f // 3**6, encode([(1,5)]))
-        self.assertEqual(f // 3**6, 631)
+        self.assertEqual(f, 0b101000001000100)
+        self.assertEqual(f, 20548)
+        self.assertEqual(f % 128, encode([(3,2)]))
+        self.assertEqual(f % 128, 68)
+        self.assertEqual(f // 128, encode([(1,5)]))
+        self.assertEqual(f // 128, 160)

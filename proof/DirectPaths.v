@@ -1,7 +1,6 @@
 From Fractran Require Export UnaryTape DirectMachine.
 
-(* The direct reader starts with F in T and N in X. Unlike the paired
-   reader, it never uses the A register or an extra reader token. *)
+(* The direct reader starts with F in T and N in X. *)
 Notation DR := (runs direct_next).
 Ltac stepD := eapply more; [decide_for direct_next|].
 

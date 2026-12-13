@@ -1,117 +1,99 @@
-# Correctness of the 19-fraction interpreter
+# Correctness of the unary direct reader
 
-[program.py](program.py) gives the exact factored listing. Compile as in
-[verify.py](verify.py): start with 2/3, 5/7;
-for (l,h,j,ops) multiply the factors in ops by
-`3^(l+j) 7^(38-h-j) / (2^l 5^(38-h))`. Thus at decision points the control
-is `2^m 5^(38-m)` and a row tests l ≤ m ≤ h, then advances m by j.
-Use the challenge F unchanged, including F=0 for the empty program, and start at
+Let G be a finite list of positive fractions and N a positive integer. Encode
+a fraction a/d as `1`, then a zeroes, then `1`, then d zeroes. Concatenate
+these blocks in reverse order and interpret the string in binary as F. The
+empty program has F = 0. The [17 fractions](README.md#the-program), started
+at `3^12 · 5 · 11^F · 19^N`, halt if and only if G halts at N.
 
-    11^F 37^N 2^2 5^36 13^5 19^2
+## Exponents and modes
 
-Run `python3 verify.py` to print the fractions and check 771 reference cases.
+Each prime exponent is a nonnegative register. A fraction in lowest terms
+can be applied exactly when enough units are available for each denominator
+prime. The fraction adds its signed prime exponents to the registers.
 
-## Control flow
+| Register | Prime | Meaning |
+|---|---:|---|
+| P | 37 | unread suffix during a digit transfer |
+| T | 11 | program reader |
+| C | 17 | counterweight for rewind |
+| X | 19 | current guest integer |
+| Y | 29 | prospective quotient |
+| B | 23 | buffer for a pass over X |
+| D | 13 | twice the divisor, then a countdown |
+| R | 31 | remainder |
 
-The first two fractions exhaust the exponents of 3 and 7 before testing
-any other fraction. The numbers in this diagram are **modes**, not indices.
-The only fallback, available in modes 0–21, adds two to both mode and T.
-
-```
-  denominator:   6 → 8 → 10 → 12 → 14 → 16 → 18 → 20 → 22
-    numerator:   1 → 3 →  5 →  7 →  9 → 11 → 13 → 15 → 17 → 19 → 21 → 23
-
-      set bit:  22 → 14         23 → 15
-     zero bit:  22 → 18         23 → 19
-    separator:  22 →  1         23 →  2
-        carry:  15 → 13 → 15    reset at 13: 13 → 38 → 34 → 13
-      success:   2 ↔  0          2 →  4 → 6
-      failure:   2 → 27 →  6    reset at  6:  6 → 31 → 27 →  6
-      restore:   6 ↔  4
-```
-
-Repeated local operations precede the fallback. Modes 18/19 consume all B
-before loading P. They empty P before reaching 20/21, so those modes never
-jump back. Fraction 3 tests R in modes 2–13, but R is zero there except
-when rejecting in 2, draining in 6 or resetting in 13.
-
-## Reader
-
-At all decision points `T-m + 7P + 28C = 28F+3` by direct substitution.
-The fallback adds 2 to both m and T. In 18/19 each load takes one P, adds
-3 T and goes back four modes. B is already empty so two fallbacks complete
-the transfer of one P to seven T. Two more fallbacks enter 22/23.
-Initially mode 2 converts all F units of C to 28 T each, and only fallbacks
-are needed to reach 22, with Y=N, A=2 and T=28F+25.
-
-At 22+e (denominator e=0, numerator e=1), T=28U+25+e for unread U,
-P=B=0, A=2w+e for weight w. Transfer pairs of A to B, leaving A=e.
-For U=3q+t remove 84 T per iteration to get P=4q and T=28t+25+e.
-
-* t=0: a load enters 18+e, where B becomes four A per unit. If P=0
-  instead, U=0 and no rule applies: the guest scan is exhausted.
-* t=1: spend 50 T and add two P to enter 14+e with T=3+e. Process B
-  as below, then fall through to 18+e.
-* t=2: spend 77 T and one D, add one A and enter 1+e with T=4+e.
-
-The ordinary bits thus leave A=4w+e and, after loads, T=28q+25+e.
-The separator advances to the other field with the same q unless rewound.
-In all three cases the increase of C is 2q+t. The separator rule has
-priority over the one-bit rule, which in turn precedes the load. For a
-nonempty U ending in zero, q>0 because the high digit is a separator. For
-U=0 the denominator reader has T=25 and P=0. After transferring the weight
-no rule applies. This also covers an empty input program.
-
-## Arithmetic
-
-Start each fraction with w=1, Y=N, X=D=R=0. Mode 14 converts B to four A
-and two D per unit. Thus at the denominator separator D=2d for positive d;
-after it D=2d-1. Mode 1 discards B; 3 and 5 see X=0. Mode 7 converts Y
-into X and two A per unit, so the numerator starts with A=2N+1 and X=N.
-
-For a numerator set bit, mode 15 adds four A per B while counting each unit
-into the quotient and remainder. If D≥2 consume two D and add one R.
-Otherwise add one Y and enter 13 with T=2 to reset R. Each reset converts
-one R to two D: go to 38 with T=76, load to 34 with T=79, borrow the
-separator back to 13 with T=2. The other changes cancel. A≥5 after a carry,
-and C≥2 since the denominator separator. Fall through to 15 with T=4.
-Hence after each unit D=2(d-1-R)+1 and dY+R counts all units processed,
-including for d=1. At the numerator separator Y=floor(Na/d), R=Na mod d.
-D is positive so the separator is enabled, leaving A=2 and D=2(d-1-R).
-Here a is the numerator. The spent weight obeys the crucial inequality
+The first two fractions, 3/2 and 5/7, exhaust the factors of 2 and 7 before
+any other fraction applies. At these decision points the control factor is
+`3^m · 5^(13−m)`. A row `(l,h,j,ops)` in [program.py](program.py) has control
+factor `2^(l+j) · 7^(13−h−j) / (3^l · 5^(13−h))` times the indicated data
+operations. This tests l ≤ m ≤ h and changes m to m+j after restoration.
+The first applicable fraction wins. Numbers in this graph denote modes:
 
 ```
-B = N·2^k > N·a ≥ floor(N·a/d) = Y,
+       denominator:  6 → 8 → 10 → 12
+         numerator:  1 → 3 → 5 → 7 → 9 → 11 → 13
+     load one unit: 10 → 8, 11 → 9, 12 → 10, 13 → 11
+         separator: 12 → 1, 13 → 2
+             carry: 11 → 7 → 9 → 11
+            reject:  2 → 6
+            commit:  2 → 4 → 6
 ```
 
-where k is the bit length of a. In particular the argument does not assume
-that Y≤N, or that a/d was supplied in lowest terms.
+## Reading a digit
 
-## Shared erasure
+At entry to 12 or 13, T holds the unread tape U and P is zero. Every row
+preserves `C+P+T=F`. Write U=2q+t, t in {0,1}. Fraction 12 transfers pairs
+of T to C and P until `P=q, T=t`. A one is a separator: fraction 13 moves
+the remaining T to C, spends one D and jumps to 1 or 2. The arithmetic
+below ensures D is positive at a separator.
 
-Success (R=0): mode 2 discards B first. Each X becomes one Y and one B
-and jumps to 0, consuming two T. Mode 0 cancels Y and B together, then
-falls through to 2 restoring T=5. This erases X without changing Y.
-All C is then converted to T, and mode 6 clears D. Loading P gives U=F.
+A zero with q>0 is a mark. In mode 12, fraction 14 transfers one P to T,
+adds two D and enters 10. In mode 13, fraction 15 moves all X into B, then
+16 transfers one P to T and enters 11. After local work, modes 10 and 11
+empty P into T via 10→8→10 or 11→9→11. The fallback advances by two until
+the reader is reached again. The unread integer is now q. The only branch
+that rewinds the tape is a successful guest trial.
 
-Failure (R>0): before discarding B, mode 2 instead takes the reset to 27
-with T=79. The borrowed separator immediately returns to 6 with T=2,
-leaving an extra P. Remaining R units reset via 31 (T=76), 27 (T=79),
-6 (T=2), as in carries. A=2 and C≥2 suffice. In mode 6 the paired erase
-now consumes all Y against the spent weight B. Each X then becomes Y+B
-and jumps to 4 with T=0. Mode 4 drops all B, including any surplus weight
-on the first trip (X=N>0). **T=0 disables a second X transfer**, so the
-fallback returns to 6 with T=2. This restores Y=N. Mode 6 clears D; C
-is unchanged since the real separator and loading P gives U=q.
+## Division
 
-On both kinds of reset the jump consumes one R and borrows two C and one
-A. The separator returns both C and the A. The jump adds three D, guaranteeing
-that the separator can remove one D; the net gain is two D. In modes 31 and
-38 the separator cannot fire at T=76, but the new P guarantees the load can.
-In modes 27 and 34 the separator takes priority at T=79. Thus no temporary
-state can strand the machine. Even the final failed fraction, with no suffix,
-loads the extra P from rejection and reaches mode 22 with exactly T=25.
+At the start of a fraction X=N and B=Y=R=D=0. After d denominator marks,
+D=2d. The separator enters mode 1 with D=2d−1. The path to mode 13 encounters
+no carry work because R=B=0.
 
-Each reset, transfer, or load consumes a finite counter. Digits shrink U,
-and failed tests move to a strict suffix. Thus the only infinite executions
-are infinitely many successful guest steps, exactly as required.
+Each numerator mark transfers N units from X to B. Mode 11 returns the units
+one at a time to X. After s units across all passes, including carry resets,
+
+```
+s = d·Y + R,    0 ≤ R < d,    D = 2(d−1−R)+1.
+```
+
+Initially s=0. If D≥2, subtract two D and increment R. Otherwise D=1 and
+R=d−1. Increment Y, jump to 7, turn every R into two D and return through
+9 to 11. This resets R to zero and D to 2d−1. For d=1 every unit carries.
+Ordinary loads from 11 return through 9, not 7, preserving a partial
+remainder. At the end of each pass X=N again.
+
+After a marks, s=Na, so Y and R are the quotient and remainder. The numerator
+separator has priority over the next X transfer. D is odd and positive, so
+the separator enters 2 with even D.
+
+## Decision and simulation
+
+If R>0, jump from 2 to 6 consuming one R. Erase Y, convert remaining R into
+pairs of D, then erase D in pairs. X is unchanged. Loading P recovers just
+the suffix. If R=0, erase X and move C into T. In 4 transfer Y to X; in 6
+clear D. Loading P now restores T=F, with the positive quotient in X.
+
+Every nonempty tape ending in zero has q>0 because the high bit is one.
+Exhaustion occurs only between fractions in 12, including at startup for an
+empty list. With P=T=0 no fraction applies there. All local transfers and
+resets consume finite counters, each digit shrinks the unread tape, and
+each rejected fraction leaves a strict suffix. Thus a scan either halts or
+implements exactly the first applicable guest fraction in finitely many
+positive steps. Induction on guest execution length proves forward halting;
+induction on remaining interpreter steps proves the converse.
+
+[DirectTheorem.v](proof/DirectTheorem.v) checks the numeric result. See the
+[proof guide](proof/README.md) for the correspondence between these arguments
+and the Rocq lemmas.

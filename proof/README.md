@@ -1,122 +1,79 @@
-# Simulation proof in Coq / Rocq
+# A guide to the Rocq proof
 
-The final statement in [Theorem.v](Theorem.v) is:
-
-```coq
-Theorem fractran_self_interpretation (g:program) (n:Z) : 0<n ->
-  (halts (guest published) (seed_number (encode g) n) <-> halts (guest g) n).
-```
-
-`program` is a list of pairs of positive binary integers. `guest` scans in
-order, testing `(n*a) mod d = 0` and returning `(n*a)/d` at the first
-success. `None` means no fraction applies. `halts` means some finite number
-of applications reaches `None`. Thus the same definition handles the guest
-and the interpreter. Neither reduction to lowest terms nor termination is
-assumed. The theorem is about halting, not equality of output values, speed,
-or a lower bound on program length.
-
-`published` is the literal list from the root README. `nineteen` proves
-its length and `exact_listing` checks its equality to the ordered fractions
-constructed from the signed prime exponents. The seed is
-`11^F * 37^n * 2^2 * 5^36 * 13^5 * 19^2`. `encode` uses the binary
-constructors of each positive integer to place digits at the low end of a
-base-three tape, separated by 2. The empty program encodes to zero.
-
-## Why a terminating simulation works in both directions
-
-We use finite paths, not a timeout or a decision procedure for divergence.
-A scan starting with the complete tape either reaches an interpreter halt
-(if the guest has no successor), or takes **at least one** interpreter step
-and returns to the complete tape with the exact next guest value. The
-nonempty condition matters for self-loops such as `[1/1]`: a simulation
-that allowed zero steps could mistakenly relate a loop to a halted state.
-
-Forward correctness follows by induction on a finite guest execution.
-Backward correctness follows by strong induction on the length of a finite
-interpreter execution. Determinism and the nonempty path strictly reduce
-that length at each successful guest step. No assumption that the guest
-halts is made in the scan lemma.
-
-## Proof map
-
-1. [Machine.v](Machine.v) defines the signed listing, published integers,
-   and a mode-specialized transition function `next`. [Paths.v](Paths.v)
-   proves finite execution of the individual transfer loops, including
-   carry/reset and weighted addition with a quotient/remainder invariant.
-2. [Fields.v](Fields.v) proves binary field decoding by induction over
-   digits. The numerator lemma proves the stronger bound `w*(a+1) <= b`
-   on the spent weight. This supplies the surplus needed to erase Y.
-3. [Restart.v](Restart.v) verifies cancellation, restoration, and rewind
-   on both paths. [Correct.v](Correct.v) composes these into `simulate_scan`
-   and the two inductions described above.
-4. [Raw.v](Raw.v) defines ordered fraction application on signed exponent
-   vectors. `linked` checks the generated priority chains for all 39 modes
-   and **symbolic** data registers. [Interpreter.v](Interpreter.v) proves
-   restoration terminates by decreasing the sum of the exponents of 3 and
-   7, then transfers halting equivalence to the raw 19 rules.
-5. [Integer.v](Integer.v) proves coprimality of the constructed numerator
-   and denominator. [Product.v](Product.v) proves the multiplication law and
-   connects the guards to nonnegative exponents. [Theorem.v](Theorem.v)
-   proves the integer divisibility test is equivalent to those guards, the
-   resulting quotient is exact, and the integer and raw runs have identical
-   step counts. It then instantiates the simulation at the numeric seed.
-
-## Two 17-fraction proofs
-
-The two unary interpreters have their own exact listings, control graphs,
-scan lemmas and end-to-end theorems. They use the same `guest` and `halts`
-as the positional proof. [UnaryTape.v](UnaryTape.v) defines a shared `tape`:
-appending a field of value k to suffix s computes `(2*s+1)*2^k`, i.e. one
-separator followed by k zeroes. Both quantify over all finite guest programs
-and every positive integer input. Neither requires that the guest terminate.
-
-**Paired reader.** [UnaryPaths.v](UnaryPaths.v) checks the borrowed separator
-and the mode-17 guard that distinguishes a carry from a failed division.
-[UnaryFields.v](UnaryFields.v) proves that each numerator mark contributes N
-and that B still contains N at the end. [UnaryScan.v](UnaryScan.v) uses that
-fact to roll back a failed trial and proves `scanU` and the initial loading
-path. [UnaryTheorem.v](UnaryTheorem.v) concludes:
-
-```coq
-Theorem unary_self_interpretation (g:program) (n:Z) : 0<n ->
-  (halts (guest unary_published) (unary_seed (tape g) n) <-> halts (guest g) n).
-```
-
-**Direct reader.** [DirectPaths.v](DirectPaths.v) proves the pairwise
-reader and the transfer from X to B and back. [DirectScan.v](DirectScan.v)
-proves that rejection preserves X and acceptance replaces it with Y, then
-establishes `direct_scan`. There is no initial loading loop.
-[DirectTheorem.v](DirectTheorem.v) concludes:
+[DirectTheorem.v](DirectTheorem.v) proves:
 
 ```coq
 Theorem direct_self_interpretation (g:program) (n:Z) : 0<n ->
   (halts (guest direct_published) (direct_seed (tape g) n) <-> halts (guest g) n).
 ```
 
-[Simulation.v](Simulation.v) proves that a finite positive-step simulation
-reflects and preserves halting. [UnaryLink.v](UnaryLink.v) applies it to
-restoration and the shared integer semantics. The two final files separately
-check all control modes, input factorizations, decimal fraction lists and
-lengths. The direct listing excludes the optional 18th loop signal. These
-proofs do not claim that a contest accepts unary fields as positional notation.
+`program` is a list of pairs of positive integers. `guest` searches in
+order for the first fraction a/d such that `(n*a) mod d = 0`, and returns
+`Some ((n*a)/d)` or `None` if no fraction works. `halts` means some finite
+number of applications leads to `None`. The theorem uses exactly this
+integer semantics on both sides. It does not assume the guest terminates,
+require reduced input fractions, or assert equality of the final integers.
+
+`direct_published` contains the decimal fractions in the [listing](../README.md#the-program).
+`direct_seventeen` checks their number, `direct_listing_exact` checks their
+values, and `direct_input` checks the seed `3^12 · 5 · 11^F · 19^N`.
+
+## Simulation
+
+[Simulation.v](Simulation.v) uses an embedding of a source state into a
+target state. For each source state satisfying an invariant, show that:
+
+- A halt reaches a target halt along a finite path.
+- A step to a new source state preserves the invariant and takes a **finite,
+  nonempty** target path to the embedding of that new state.
+
+The first direction, `lift_finite`, follows by induction on a terminating
+source run. For `reflect_finite`, determinism forces the target run to follow
+the simulated prefix. The prefix consumes at least one step, so induction on
+the remaining length of the target run is valid. This strict decrease matters
+for `[1/1]`: reaching the same integer is not a justification for doing no work.
+
+## From guest scans to the 17 fractions
+
+1. [Semantics.v](Semantics.v) defines the integer semantics. [UnaryTape.v](UnaryTape.v)
+   defines the encoding by `marks k s = (2*s+1)*2^k`, which appends one
+   separator and k zeroes to the binary suffix s. The empty tape is zero.
+2. [DirectPaths.v](DirectPaths.v) uses induction on register counts to prove
+   the transfer loops. `even_field` counts denominator marks. `add_units`
+   preserves the quotient and remainder while moving B to X. `odd_field`
+   applies that lemma once per numerator mark, each time processing N units.
+3. [DirectScan.v](DirectScan.v) proves `direct_success` and `direct_failure`.
+   The former rewinds and installs the quotient; the latter keeps X and loads
+   the suffix. `direct_scan` composes those paths by induction over the list.
+   A successful scan passes through mode 1, distinct from the initial mode 12.
+   `direct_machine_correct` then applies the simulation theorem.
+4. [DirectMachine.v](DirectMachine.v) contains the exact signed listing and
+   a mode-specialized priority chain. `direct_modes` in [DirectTheorem.v](DirectTheorem.v)
+   checks the specialization for all 14 modes with symbolic data counters.
+   [UnaryLink.v](UnaryLink.v) proves that restoration ends: the sum of the
+   exponents of 2 and 7 decreases. The raw vectors use one inert coordinate
+   for prime 41; it is zero in the input and in every fraction.
+5. [Raw.v](Raw.v) defines ordered vector execution. [Integer.v](Integer.v)
+   proves coprimality, [Product.v](Product.v) the multiplication law, and
+   [Arithmetic.v](Arithmetic.v) that nonnegative exponents correspond to
+   integer divisibility with the correct quotient. `integer_bridge` in
+   [UnaryLink.v](UnaryLink.v) applies the simulation theorem to both the
+   restoration and the integer layers. The final proof composes the results.
 
 ## Reproduce
 
-From the repository root, `nix flake check` builds and rechecks the proof
-and runs the executable tests. `nix build` produces the compiled `.vo`
-files. For development:
+Run `nix flake check` from the repository root, or use the development shell:
 
 ```sh
 nix develop
 make clean
 make -j2 all
-rocqchk -silent -Q proof Fractran Fractran.Theorem Fractran.UnaryTheorem Fractran.DirectTheorem
+rocqchk -silent -Q proof Fractran Fractran.DirectTheorem
 ```
 
-`Print Assumptions` on each of the three theorems should report `Closed under
-the global context`. No Python simulator, cycle detector or finite test suite
-is an assumption of the theorem. `make regen` regenerates `Machine.v`, `UnaryMachine.v` and `DirectMachine.v`
-from their respective source programs and printed listings. `make check` checks that the
-committed file is up to date, compiles the proofs, runs `rocqchk`, and runs
-the Python tests. The Coq source is self-contained once generated; the
-specialization and numerical listing are checked inside the proof.
+`Print Assumptions direct_self_interpretation` reports `Closed under the
+global context`. `make regen` regenerates `DirectMachine.v` from the source
+rules and README. `make check` compares the generated file, compiles the
+proofs, runs `rocqchk` and tests the executable implementations. The theorem
+does not rely on the Python or browser accelerators, the prime search or a
+finite test suite. It concerns this particular unary encoding, not minimality.

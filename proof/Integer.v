@@ -1,12 +1,12 @@
-From Fractran Require Export Interpreter.
+From Fractran Require Export Raw.
 From Stdlib Require Import Znumtheory.
 Import ListNotations.
 
 (* Interpret every exponent vector as a rational number in lowest terms. *)
 Definition digits v : list (Z*Z) := match v with
   V i j k l p t c x y a b d r =>
-    [(2,i);(3,j);(5,k);(7,l);(31,p);(13,t);(11,c);(17,x);(37,y);
-     (19,a);(29,b);(41,d);(23,r)] end.
+    [(3,i);(2,j);(5,k);(7,l);(37,p);(11,t);(17,c);(19,x);(29,y);
+     (41,a);(23,b);(13,d);(31,r)] end.
 Fixpoint prod (sign:Z) (xs:list (Z*Z)) : Z :=
   match xs with
   | [] => 1
@@ -16,8 +16,6 @@ Definition top := prod 1.
 Definition bot := prod (-1).
 Definition value v := top (digits v).
 Definition valid v := Forall (fun pe => 0<=snd pe) (digits v).
-Definition fraction v := (value v,bot (digits v)).
-Definition fractions := map fraction listing.
 
 (* Pairwise coprimality suffices; no factorization oracle is needed. *)
 Fixpoint good (xs:list (Z*Z)) := match xs with

@@ -1,23 +1,27 @@
 import unittest
+from itertools import permutations, product
+from math import gcd
 from pathlib import Path
-from verify import encode, fractions, simulate, table
-from program import primes
+
+from accelerator import run
+from compact import measure, optimize, rename
+from program import code, encode, fractions, primes, reader
+from verify import check, simulate, table
 
 
-def literal(program, n):
-    """Run the printed fractions on one integer, with no batching or factoring."""
-    code = [tuple(map(int, f.split('/'))) for f in fractions()]
-    x = 11**encode(program) * 37**n * 2**2 * 5**36 * 13**5 * 19**2
-    # Compare with a checkpoint at powers of two, not a set of huge integers.
+def literal(program,n):
+    """Execute only integer multiplication and divisibility, without batching."""
+    listing = [tuple(map(int,f.split('/'))) for f in fractions()]
+    x = 3**12 * 5 * 11**encode(program) * 19**n
     anchor = None
-    for step in range(500_000):
+    for step in range(500000):
         if x == anchor:
             return False
-        if step & (step - 1) == 0:
+        if step & (step-1) == 0:
             anchor = x
-        for a,b in code:
-            if x % b == 0:
-                x = x // b * a
+        for a,d in listing:
+            if x%d == 0:
+                x = x//d*a
                 break
         else:
             return True
@@ -28,55 +32,44 @@ class Interpreter(unittest.TestCase):
     def test_listing(self):
         text = Path(__file__).with_name('README.md').read_text()
         listing = text.split('## The program')[1].split('```')[1]
-        self.assertEqual(listing.replace(',', ' ').split(), list(fractions()))
+        self.assertEqual(listing.replace(',', ' ').split(),list(fractions()))
+        self.assertEqual(len(set(fractions())),17)
+        for f in fractions():
+            self.assertEqual(gcd(*map(int,f.split('/'))),1)
+
+    def test_prime_search(self):
+        self.assertEqual(measure(code),(87002376692,259,248099691800))
+        self.assertEqual(measure(rename(code,optimize(code))),measure(code))
+        # Check pruning independently on a smaller instance.
+        small = code[:2] + [code[2]]
+        roles = sorted(set().union(*small))
+        brute = min(measure(rename(small,dict(zip(roles,perm))))
+                    for perm in permutations([2,3,5,7,11]))
+        self.assertEqual(measure(rename(small,optimize(small))),brute)
 
     def test_literal(self):
-        self.assertEqual(encode([(1,1)]), int('2121',3))
         for program,n,halts in [([],1,True), ([(1,1)],1,False),
                                 ([(1,2)],4,True), ([(2,2)],1,False),
-                                ([(3,2)],1,True)]:
+                                ([(3,2)],5,True), ([(1,2),(1,1)],3,False)]:
             with self.subTest(program=program,n=n):
                 self.assertEqual(literal(program,n),halts)
                 self.assertEqual(simulate(program,n),halts)
 
-    def test_paired_separator(self):
-        # Single-step complete guest scans, without cycle acceleration.
-        self.assertEqual(len(list(fractions())), 19)
-        for a in range(1, 6):
-            for d in range(1, 6):
-                f = encode([(a,d)])
-                for n in (1, 2, 7, 12):
-                    mode = 22
-                    x = dict.fromkeys(primes, 0)
-                    x.update(T=28*f+25, Y=n, A=2)
-                    field = 0
-                    for _ in range(50000):
-                        parity = field ^ (mode in (34,38))
-                        self.assertEqual((x['A']%2, x['D']%2), (parity, parity))
-                        self.assertEqual(x['T']-mode+7*x['P']+28*x['C'], 28*f+3)
-                        if mode == 1:
-                            self.assertEqual(x['D'], 2*d-1)
-                        if mode == 2:
-                            self.assertEqual(x['B'], n * 2**a.bit_length())
-                            self.assertGreater(x['B'], x['Y'])
-                            q, r = divmod(n*a, d)
-                            self.assertEqual((x['Y'], x['R'], x['D'], x['A']),
-                                             (q, r, 2*(d-1-r), 2))
-                            break
-                        vals = list(x.values())
-                        for need, change, dest in table[mode]:
-                            if all(vals[i] >= v for i,v in need):
-                                for i,v in change.items():
-                                    vals[i] += v
-                                x = dict(zip(primes, vals))
-                                if dest != mode and dest in (1,2):
-                                    field ^= 1
-                                mode = dest
-                                break
-                        else:
-                            self.fail('halt before numerator separator')
-                    else:
-                        self.fail((a,d,n))
+    def test_reference(self):
+        self.assertEqual(check(),771)
+
+    def test_division(self):
+        for a,d,n in product(range(1,8), range(1,8), (1,2,5,12)):
+            program = [(a,d), (1,2)]
+            initial = dict(T=encode(program), X=n)
+            state = [initial.get(k,0) for k in primes]
+            # At entry to mode 2, before any rejection or commit.
+            result = run(table,reader,state,10000,lambda values: True,2)
+            self.assertIsNone(result)
+            q,r = divmod(n*a,d)
+            suffix = encode(program[1:])
+            self.assertEqual(dict(zip(primes,state)),
+                dict(P=suffix,T=0,C=encode(program)-suffix,X=n,Y=q,B=0,D=2*(d-1-r),R=r))
 
     def test_guest_states(self):
         for program,n in [([(2,1)],1), ([(1,3),(5,2),(1,7)],28),

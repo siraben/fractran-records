@@ -1,7 +1,7 @@
 'use strict';
 const el = id => document.getElementById(id);
-const reg = ['2','3','5','7','P','T','C','X','Y','A','B','D','R'];
-const descriptions = ['Restore mode (2/3)','Restore mode (5/7)','Reject or reset the remainder','Drop spent weight','Cancel Y against B','Transfer saved state','Load or rewind program','Clear divisor','Seed multiplication','Add denominator bit','Increment remainder','Carry into quotient','Prepare bit weight','Extract ternary digit','Consume separator','Read a set bit','Double weight','Load program unit','Advance mode'];
+const reg = ['3','2','5','7','P','T','C','X','Y','B','D','R'];
+const descriptions = ['Restore mode (3/2)','Restore mode (5/7)','Reject fraction','Drop old input','Rewind tape','Commit quotient','Drop rejected quotient','Reset remainder','Clear divisor','Count one unit','Carry into quotient','Extract a binary digit','Consume separator','Count denominator mark','Copy X into B','Reload tape','Advance mode'];
 const guest = {past:[]}, machine = {past:[]};
 let data, current=guest;
 function node(tag,text,parent=el('panel')) {
@@ -51,26 +51,26 @@ function renderMachine() {
   const {x}=machine.state;
   const chosen=choose(x);
   const restoring=x[1] || x[3];
-  const title=chosen===-1?'Interpreter halted':scanReady(x)?`Full scan · Y = ${x[8]}`:
+  const title=chosen===-1?'Interpreter halted':scanReady(x)?`Full scan · X = ${x[7]}`:
     restoring?'Restoring mode':`Mode ${x[0]}`;
   const changesNext=chosen===-1?'No fraction applies. The guest halts.':`Next: #${chosen+1} · ${descriptions[chosen]}`;
   setStatus(title,changesNext,chosen===-1);
   if (readerReady(x)) {
-    const unread=(x[5]-x[0]-3n)/28n;
-    const trit=['zero bit','one bit','separator'][Number(unread%3n)];
-    node('p',unread===0n?'End of tape. The weight transfer precedes the halt.':`${x[0]===22n?'Denominator':'Numerator'} · ${trit} · unread code ${unread}`);
+    const unread=x[5];
+    const digit=unread%2n?'separator':'unary mark';
+    node('p',unread===0n?'End of tape.':`${x[0]===12n?'Denominator':'Numerator'} · ${digit} · unread code ${unread}`);
   }
   const detail=node('details','');node('summary','Input encoding',detail);
   node('p',`Tape: ${data.tape || 'empty'} · F = ${data.f}`,detail);
-  node('p',`11^${data.f} × 37^${data.n} × 2² × 5³⁶ × 13⁵ × 19²`,detail);
+  node('p',`3¹² × 5 × 11^${data.f} × 19^${data.n}`,detail);
   node('h3','Prime exponents');
   const line=table(['Register','Prime','Exponent','Next Δ']);
-  const labels=['Mode','Restore','Mode','Restore','Unread P','Reader T','Spent C','Saved X','Quotient Y','Weight A','Weight B','Divisor D','Remainder R'];
+  const labels=['Mode','Restore','Mode','Restore','Unread P','Reader T','Spent C','Saved X','Quotient Y','Buffer B','Divisor D','Remainder R'];
   x.forEach((v,i)=>{
     const delta=rows[chosen]?.[i] || 0n;
     line([labels[i],primes[i],v,delta===0n?'—':delta>0n?`+${delta}`:delta],delta!==0n);
   });
-  node('h3','The 19 rules');
+  node('h3','The 17 rules');
   node('p','Numbers 2, 3, 5 and 7 stand for the four control exponents. A rule is eligible when none of its updates makes a counter negative.');
   const rules=table(['#','Effect','Exponent changes']);
   rows.forEach((row,i)=>rules([i+1,descriptions[i],changes(row)],i===chosen));

@@ -1,37 +1,9 @@
-"""Compile the rules and test their actual prime-exponent transitions."""
+"""Compare the 17-fraction interpreter with ordinary guest execution."""
 from itertools import product
-from math import prod
 from accelerator import dispatch, run
-from program import rules, primes, width, start, reader, mode
+from program import code, encode, fractions, primes, reader, width
 
-
-def compile_rules(rules=rules, primes=primes, width=width):
-    yield {2:1, 3:-1}
-    yield {5:1, 7:-1}
-    for lo, hi, jump, ops in rules:
-        assert 0 <= lo <= hi <= width and 0 <= lo+jump <= hi+jump <= width
-        delta = {2:-lo, 5:hi-width, 3:lo+jump, 7:width-hi-jump}
-        for op in ops.split():
-            p = primes[op[0]]
-            assert p not in delta
-            delta[p] = int(op[1:])
-        yield {p:v for p,v in delta.items() if v}
-
-
-code = list(compile_rules())
 table = dispatch(code, width, primes.values())
-
-
-def fractions(code=code):
-    for row in code:
-        yield '/'.join(str(prod(p**(s*v) for p,v in row.items() if s*v>0)) for s in (1,-1))
-
-
-def encode(program):
-    if not program:
-        return 0
-    digits = '2' + '2'.join(f'{a:b}2{b:b}' for a,b in reversed(program))
-    return int(digits,3)
 
 
 def reference(program, n):
@@ -50,18 +22,20 @@ def reference(program, n):
     return False
 
 
-def simulate(program,n, checkpoints=None, limit=20000):
-    initial = dict(start, C=encode(program), Y=n)
+def simulate(program,n, checkpoints=None, limit=100000):
+    if n <= 0:
+        raise ValueError('positive input required')
+    initial = dict(T=encode(program), X=n)
     state = [initial.get(k, 0) for k in primes]
 
     def observe(values):
         regs = dict(zip(primes, values))
-        if regs['P']==regs['C']==regs['B']==0 and regs['A']==start['A']:
-            checkpoints.append(regs['Y'])
+        if regs['P']==regs['C']==0:
+            checkpoints.append(regs['X'])
             return len(checkpoints)==10
 
     try:
-        return run(table, mode, state, limit, observe if checkpoints is not None else None, reader)
+        return run(table, reader, state, limit, observe if checkpoints is not None else None, reader)
     except TimeoutError as exc:
         raise TimeoutError((program,n)) from exc
 
@@ -79,6 +53,7 @@ def check():
             tested += 1
     print('Checked',tested,'halting or cyclic cases')
     print('METRIC fractions='+str(len(code)))
+    return tested
 
 
 if __name__ == '__main__':

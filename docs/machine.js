@@ -1,25 +1,23 @@
 // Signed exponent changes in priority order, checked against verify.compile_rules.
-const primes = [2,3,5,7,31,13,11,17,37,19,29,41,23];
+const primes = [3,2,5,7,37,11,17,19,29,23,13,31];
 const rows = [
-  [1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  [0, 0, 1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  [-2, 27, -25, 0, 1, 74, -2, 0, 0, -1, 0, 3, -1],
-  [-1, 1, -34, 34, 0, 0, 0, 0, 0, 0, -1, 0, 0],
-  [0, 0, -32, 32, 0, 0, 0, 0, -1, 0, -1, 0, 0],
-  [-2, 0, -32, 34, 0, -2, 0, -1, 1, 0, 1, 0, 0],
-  [-2, 2, -36, 36, 0, 28, -1, 0, 0, 0, 0, 0, 0],
-  [-6, 6, -32, 32, 0, 0, 0, 0, 0, 0, 0, -2, 0],
-  [-7, 7, -31, 31, 0, 0, 0, 1, -1, 2, 0, 0, 0],
-  [-14, 14, -24, 24, 0, 0, 0, 0, 0, 4, -1, 2, 0],
-  [-15, 15, -23, 23, 0, 0, 0, 0, 0, 4, -1, -2, 1],
-  [-15, 13, -23, 25, 0, -2, 0, 0, 1, 4, -1, 0, 0],
-  [-22, 22, -15, 15, 0, 0, 0, 0, 0, -2, 1, 0, 0],
-  [-22, 22, -15, 15, 4, -84, 2, 0, 0, 0, 0, 0, 0],
-  [-22, 1, 0, 21, 0, -77, 2, 0, 0, 1, 0, -1, 0],
-  [-22, 14, -15, 23, 2, -50, 1, 0, 0, 0, 0, 0, 0],
-  [-18, 18, -19, 19, 0, 0, 0, 0, 0, 4, -1, 0, 0],
-  [-18, 14, 0, 4, -1, 3, 0, 0, 0, 0, 0, 0, 0],
-  [0, 2, -17, 15, 0, 2, 0, 0, 0, 0, 0, 0, 0],
+  [1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 1, -1, 0, 0, 0, 0, 0, 0, 0, 0],
+  [-2, 6, -11, 7, 0, 0, 0, 0, 0, 0, 0, -1],
+  [-2, 2, -11, 11, 0, 0, 0, -1, 0, 0, 0, 0],
+  [-2, 2, -11, 11, 0, 1, -1, 0, 0, 0, 0, 0],
+  [-4, 4, -9, 9, 0, 0, 0, 1, -1, 0, 0, 0],
+  [-6, 6, -7, 7, 0, 0, 0, 0, -1, 0, 0, 0],
+  [-6, 6, -6, 6, 0, 0, 0, 0, 0, 0, 2, -1],
+  [-6, 6, -7, 7, 0, 0, 0, 0, 0, 0, -2, 0],
+  [-11, 11, -2, 2, 0, 0, 0, 1, 0, -1, -2, 1],
+  [-11, 7, -2, 6, 0, 0, 0, 1, 1, -1, 0, 0],
+  [-12, 12, 0, 0, 1, -2, 1, 0, 0, 0, 0, 0],
+  [-12, 1, 0, 11, 0, -1, 1, 0, 0, 0, -1, 0],
+  [-12, 10, -1, 3, -1, 1, 0, 0, 0, 0, 2, 0],
+  [-13, 13, 0, 0, 0, 0, 0, -1, 0, 1, 0, 0],
+  [-10, 8, 0, 2, -1, 1, 0, 0, 0, 0, 0, 0],
+  [-1, 3, -2, 0, 0, 0, 0, 0, 0, 0, 0, 0],
 ].map(row => row.map(BigInt));
 
 function parseProgram(text, input) {
@@ -34,13 +32,14 @@ function parseProgram(text, input) {
     if (fields.length !== 2) throw Error('Use fractions like 3/2, 1/5 separated by spaces or commas.');
     return fields.map(positive);
   });
-  const tape = guest.slice().reverse().flat().map(n => '2'+n.toString(2)).join('');
-  let f = 0n;
-  for (const digit of tape) f = 3n*f + BigInt(digit);
+  const fields = guest.slice().reverse().flat();
+  if (fields.reduce((sum,k)=>sum+k+1n,0n)>4096n) throw Error('Unary tape exceeds 4,096 bits. Try smaller fractions.');
+  const tape = fields.map(k=>'1'+'0'.repeat(Number(k))).join('');
+  const f = tape ? BigInt('0b'+tape) : 0n;
   return {guest, n:positive(input.trim()), tape, f};
 }
 function boot({n,f}) {
-  return {x:[2n,0n,36n,0n,0n,5n,f,0n,n,2n,0n,0n,0n], steps:0n};
+  return {x:[12n,0n,1n,0n,0n,f,0n,n,0n,0n,0n,0n], steps:0n};
 }
 const needs = rows.map(row => row.flatMap((v,i) => v<0n ? [[i,-v]] : []));
 function choose(x, guards) {
@@ -65,10 +64,10 @@ function restore(state) {
   x[0]+=x[1]; x[2]+=x[3]; x[1]=x[3]=0n;
 }
 function readerReady(x) {
-  return (x[0]===22n || x[0]===23n) && !x[1] && !x[3] && !x[4] && !x[10] && x[9]>=2n;
+  return (x[0]===12n || x[0]===13n) && !x[1] && !x[3] && !x[4] && !x[9];
 }
 function scanReady(x) {
-  return readerReady(x) && x[0]===22n && x[9]===2n && !x[6];
+  return readerReady(x) && x[0]===12n && !x[6];
 }
 // At a mode revisit the entire path can be translated by its net delta.
 // Skip only repetitions for which every guard witness still holds.
@@ -112,10 +111,11 @@ function advance(state,kind) {
       restore(state);
       const dest=state.x[0];
       // Never skip over entry to either reader, even in a repeating guest.
-      if (dest!==m && (dest===22n || dest===23n)) clear();
+      if (dest!==m && (dest===12n || dest===13n)) clear();
       else if (last.has(dest) && skipCycles(state,history,last.get(dest))) clear();
       if (history.length>=64) clear();
     }
+    if (readerReady(state.x) && !state.x[5]) return 'Halted';
     if (scanReady(state.x)) return 'Full scan';
     if (kind==='digit' && readerReady(state.x)) return 'Digit boundary';
   }

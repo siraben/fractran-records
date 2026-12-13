@@ -4,7 +4,8 @@ const {parseProgram,boot,choose,advance,readerReady,scanReady} = require('./docs
 
 assert.throws(()=>parseProgram('1/0','5'));
 assert.throws(()=>parseProgram('2/1','0'));
-assert.equal(parseProgram('3/2, 1/5','5').f,460614n);
+assert.equal(parseProgram('3/2, 1/5','5').f,20548n);
+assert.throws(()=>parseProgram('99999999999999999/1','1'),/tape/);
 
 // Compare fast-forward with individual applications, including the restorers.
 for (const [program,n] of [['','5'],['1/1','1'],['1/2','8'],['2/2','3'],['3/2','2']]) {
@@ -36,15 +37,16 @@ for (const [program,n] of [['3/2, 1/5','5'],['1/2, 3/5, 1/3','45'],['1/1','7'],[
   const state=boot(data);
   let expected=data.n;
   for (let i=0;i<10;i++) {
-    assert.equal(advance(state,'scan'),'Full scan');
-    assert.equal(state.x[8],expected);
+    assert.equal(scanReady(state.x),true);
+    assert.equal(state.x[7],expected);
     const selected=data.guest.find(([a,d])=>expected*a%d===0n);
     if (!selected) {
       assert.equal(advance(state,'scan'),'Halted');
-      if (n==='45') assert.equal(state.steps,94569684392n);
+      if (n==='45') assert.equal(state.steps,260333591n);
       break;
     }
     expected=expected*selected[0]/selected[1];
+    assert.equal(advance(state,'scan'),'Full scan');
   }
 }
 console.log('Interpreter step, digit and scan checks passed.');

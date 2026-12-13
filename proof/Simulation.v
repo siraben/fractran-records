@@ -1,4 +1,4 @@
-From Fractran Require Export Correct.
+From Fractran Require Export Semantics.
 
 (* A simulation with finite internal work and no zero-step stuttering.
    The source invariant need only hold on the image of a real execution. *)
