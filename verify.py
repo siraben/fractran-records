@@ -26,6 +26,8 @@ def fractions():
 
 
 def encode(program):
+    if not program:
+        return 0
     digits = '2' + '2'.join(f'{a:b}2{b:b}' for a,b in reversed(program))
     return int(digits,3)
 
@@ -76,17 +78,24 @@ round_trips = {(i,m) for i,(_,change,stationary) in enumerate(fast)
                if returns_immediately(m,dict(change)[2])}
 
 
-def simulate(program,n):
+def simulate(program,n, checkpoints=None, limit=20000):
     state = [0]*42
     state[2],state[5] = mode,width-mode
     for k,v in dict(start,P=encode(program),X=n).items():
         state[primes[k]] = v
     seen = set()
-    for _ in range(20000):
-        key = tuple(state)
-        if key in seen:
-            return False
-        seen.add(key)
+    for _ in range(limit):
+        if checkpoints is not None and state[2]==30 and state[31]==state[11]==0:
+            # At the start of a full scan, T is the whole program, Y the guest.
+            if state[19]==1 and not state[29]:
+                checkpoints.append(state[37])
+                if len(checkpoints)==10:
+                    return None
+        if checkpoints is None:
+            key = tuple(state)
+            if key in seen:
+                return False
+            seen.add(key)
         for i,(need,change,stationary) in enumerate(fast):
             if all(state[p]>=v for p,v in need):
                 count = 1

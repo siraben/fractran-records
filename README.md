@@ -1,0 +1,134 @@
+# A 23-fraction FRACTRAN self-interpreter
+
+This improves on [benrg's 24 fractions](https://codegolf.stackexchange.com/a/246682)
+for [Bubbler's Code Golf challenge](https://codegolf.stackexchange.com/q/204779).
+The interpreter halts **if and only if** the guest halts. The challenge does
+not require the same output. I don't know whether 23 is minimal.
+
+The saving comes from using **one fraction both to test for the end of the
+program and to move the program into the digit reader**. It jumps forward
+12 modes on every transfer. Near the reader, a default jump takes it right
+back. Earlier in the computation, the same jump skips empty modes.
+
+## Run it
+
+Python 3, no packages required:
+
+```sh
+python3 verify.py       # print all 23 fractions and check 771 cases
+python3 -m unittest -v  # literal integer execution and guest-state traces
+```
+
+[program.py](program.py) is the ordered, factored listing. [verify.py](verify.py)
+expands it, folds the two mode-restoration fractions, and batches repeated
+steps, including two-step loops with an unconditional return. It compares
+halting and cycles against a direct guest interpreter. A timeout is an error,
+not evidence of divergence. [test_program.py](test_program.py) also runs
+small examples using just integer divisibility and multiplication, without
+those shortcuts. Larger examples become impractical very quickly.
+
+## Input
+
+For a list of positive fractions, reverse the list, write each numerator
+then denominator in binary, separate all fields with `2`, prefix `2`, and
+read the string in base 3. Call this integer F. For instance `[3/2, 1/5]`
+gives `2|1|2|101|2|11|2|10` (remove the bars). The empty list has F = 0.
+For guest input N > 0, start at
+
+```
+31^F · 17^N · 5^41 · 19
+```
+
+## How the fractions work
+
+Registers are prime exponents. The first two fractions, `2/3` and `5/7`,
+restore the mode after every instruction. At a decision point the control
+factor is `2^m · 5^(41-m)`. A row `(l,h,j,ops)` in `program.py` denotes
+one fraction with control factor
+
+```
+(3^(l+j) · 7^(41-h-j)) / (2^l · 5^(41-h))
+```
+
+multiplied by the prime powers in `ops` (negative means denominator).
+It tests `l ≤ m ≤ h`, requires the resources it consumes, and changes m to
+m+j after restoration. The first applicable row wins. There are 21 rows
+plus the two restoration fractions.
+
+| Registers | Meaning |
+|---|---|
+| P=31, T=13, C=11 | Unread program, transfer scratch, counterweight; P+T+C=F |
+| X=17, Y=37 | Saved guest state and prospective quotient |
+| A=19, B=29 | Place value, moved between two registers |
+| D=41, R=23 | Denominator accumulator, then complement and remainder |
+
+### Control flow
+
+The last three rows are the key. If `m ≤ 29` and P is positive, move one
+unit from P to T and jump by 12. Otherwise advance by 2 in modes 1–37 or
+subtract 12 in modes 38–41. Mode 0 has **no** fallback.
+
+* In 26–29 a transfer returns immediately via 38–41. Thus P drains before
+  control advances to 30 or 31. In 28/29 the place update has priority.
+* In 24/25, once local work finishes, a transfer goes via 36/37 and 38/39
+  to 26/27; without a transfer the next mode is directly 26/27. A zero
+  digit leaving 30/31 also reaches 26/27 via 32/33, 34/35, 36/37, 38/39.
+* From 13 the next working mode is 25, either directly or by steps of two.
+  From 9, 10 and 12 the paths feed the odd, even and even readers respectively.
+  In particular 9 and 10 always transfer to 21 and 22: after the denominator
+  there is still a numerator, and after success P has been restored. This
+  skips the cleanup modes. At 21 or 22 another transfer can skip ahead to
+  33 or 34; otherwise the intervening additions have B=0. At 12 the path
+  leads through 24 with B=0. All these routes preserve the pending digits
+  as P+T until the reader receives them in T.
+
+### Correctness argument
+
+At the start of a fraction, mode 30 has T equal to the remaining encoding,
+Y equal to the current guest state N, A=1, and P=X=B=D=R=0. Initially mode
+0 transfers the first unit if available, and mode 12 moves X into Y, giving
+this invariant. With no program, mode 0 halts instead.
+
+1. **Read a digit.** Mode 30 (denominator) or 31 (numerator) moves A into B
+   and drains triples of T into one P and two C. Thus P is the next unread
+   suffix and T the low ternary digit. The separator rules take priority
+   over the one-bit rule. Consuming the digit into C preserves P+T+C.
+2. **Read the denominator.** For a one bit, mode 24 adds B to D while
+   moving twice B to A. For a zero bit, mode 28 just doubles B into A.
+   In either case mode 28 sees no B left after a one bit. Hence the bits
+   contribute their binary place values, least significant first. At the
+   separator D=d>0, so the separator rule can decrement D. Mode 9 drops B
+   and moves Y into both X and A. Now X=A=N, Y=R=0, D=d−1.
+3. **Read the numerator.** The same doubling now gives weights N·2^k.
+   For a one bit, mode 25 consumes B one unit at a time. If D>0, transfer
+   one D to R. Otherwise increment Y and go to 13, which moves all R back
+   to D before returning to 25. Thus after each unit (including any reset),
+   `D+R=d−1` and `d·Y+R` counts the units added. This works even for d=1.
+   Zero bits only double the weight in 29. At the separator Y and R are
+   the quotient and remainder of N times the numerator divided by d.
+   The separator sets A=1 and mode 10 discards B.
+4. **Choose the next fraction.** If R>0, mode 10 consumes one R and jumps
+   to 0. There the remaining R is drained into D and Y is discarded. With
+   P=0 the machine halts. Otherwise the transfer to 12 clears the way for
+   D to be erased and X moved back to Y: try the next fraction on the same N.
+   If R=0, mode 10 restores C into P, erases X and D, and starts the even
+   reader with Y unchanged. Since T=0, P was restored to F. The next scan
+   therefore starts on the exact new guest state, at the first fraction.
+
+Every transfer loop consumes a finite register, each digit reduces the
+unread integer by division by three, and a failed test advances to the next
+fraction. Thus no internal computation can diverge within one guest scan.
+The only unbounded behavior is an infinite sequence of successful guest steps.
+
+## Search and attribution
+
+The starting point was benrg's 24-fraction solution (commit `921aaaf`).
+A [pi-autoresearch](https://github.com/davebcn87/pi-autoresearch) experiment
+found the shared transfer and binary place update. Its first run hit the
+simulator's step cap. After adding exact round-trip batching (`7c0f18c`),
+the unchanged candidate passed the same 771 cases and was kept (`cb66d3a`).
+
+Adapted from [benrg's answer](https://codegolf.stackexchange.com/a/246682),
+including its register representation and interval-mode technique. Changes
+include the mode layout, transfer paths, and digit handling described above.
+This repository is licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
