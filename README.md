@@ -63,7 +63,21 @@ control factor `2^m · 5^(38−m)` after every instruction. Each of the other
 | A=19, B=29 | Place value, moved between two registers |
 | D=41, R=23 | Denominator accumulator, then complement and remainder |
 
-## Verification
+## Machine-checked correctness
+
+[Theorem.v](proof/Theorem.v) proves that for **every** finite list of positive
+fractions `g` and every integer `n > 0`, running the 19 fractions above
+on the encoded input halts if and only if running `g` on `n` halts. Both
+sides use the same integer FRACTRAN semantics. The proof is in Coq (Rocq 9).
+See the [proof guide](proof/README.md) for the simulation argument.
+
+```sh
+nix flake check       # Python tests, compile proofs, independent kernel recheck
+nix develop           # shell with Rocq, Stdlib, Python and make
+make check            # same checks inside the shell
+```
+
+## Executable verification
 
 Python 3, no packages required:
 
