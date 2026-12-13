@@ -33,6 +33,28 @@ the simulated prefix. The prefix consumes at least one step, so induction on
 the remaining length of the target run is valid. This strict decrease matters
 for `[1/1]`: reaching the same integer is not a justification for doing no work.
 
+## Reading the proof scripts
+
+[Loops.v](Loops.v) provides a small Ltac vocabulary. For example, the
+proof of `even_load` is `intros H. loop H body 2 exit 1 add 1 to t.`
+Here `H : 0 <= p` supplies the induction counter. Each unit of P takes
+two restored transitions (10 → 8 → 10) and adds one T. With P empty,
+one transition exits to 12. These counts are checked, not assumed.
+
+- `tick` evaluates the priority chain and proves the first enabled step.
+- `loop` inducts over a counter, generalizing up to two accumulators.
+- `count_at` applies `count_pass` to a specified register layout, leaving
+  the increment and carry paths as the two local proof obligations.
+- `useU` composes proved paths and checks that their endpoints agree.
+- `finish_trial` composes both field proofs and splits commit from rejection.
+- `check_modes` in [UnaryLink.v](UnaryLink.v) derives the finite case count
+  from the width and checks each priority chain symbolically.
+
+[Scan.v](Scan.v) packages the list induction and the conversion from the
+quotient/remainder invariant to integer division. A machine supplies an empty
+tape proof and a `trial` lemma for a single positive fraction. The same
+simulation theorem then covers all program lengths.
+
 ## From guest scans to the 17 fractions
 
 1. [Semantics.v](Semantics.v) defines the integer semantics. [UnaryTape.v](UnaryTape.v)
@@ -44,8 +66,9 @@ for `[1/1]`: reaching the same integer is not a justification for doing no work.
    applies that lemma once per numerator mark, each time processing N units.
 3. [DirectScan.v](DirectScan.v) proves `direct_success` and `direct_failure`.
    The former rewinds and installs the quotient; the latter keeps X and loads
-   the suffix. `direct_scan` composes those paths by induction over the list.
-   A successful scan passes through mode 1, distinct from the initial mode 12.
+   the suffix. `direct_trial` combines these paths with the field lemmas. `direct_scan`
+   specializes the shared list induction. A successful scan passes through
+   mode 1, distinct from the initial mode 12.
    `direct_machine_correct` then applies the simulation theorem.
 4. [DirectMachine.v](DirectMachine.v) contains the exact signed listing and
    a mode-specialized priority chain. `direct_modes` in [DirectTheorem.v](DirectTheorem.v)

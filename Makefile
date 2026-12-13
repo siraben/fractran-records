@@ -15,8 +15,10 @@ proof/Product.vo: proof/Integer.vo
 proof/Arithmetic.vo: proof/Product.vo
 proof/UnaryLink.vo: proof/Arithmetic.vo proof/Simulation.vo
 proof/UnaryTape.vo: proof/Simulation.vo
-proof/DirectPaths.vo: proof/DirectMachine.vo proof/UnaryTape.vo
-proof/DirectScan.vo: proof/DirectPaths.vo
+proof/Loops.vo: proof/UnaryTape.vo
+proof/Scan.vo: proof/Loops.vo
+proof/DirectPaths.vo: proof/DirectMachine.vo proof/Loops.vo
+proof/DirectScan.vo: proof/DirectPaths.vo proof/Scan.vo
 proof/DirectTheorem.vo: proof/DirectScan.vo proof/UnaryLink.vo
 
 proof/SharedMachine.vo: proof/Semantics.vo
