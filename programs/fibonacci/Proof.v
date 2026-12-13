@@ -4,10 +4,10 @@ Import ListNotations.
 Open Scope Z_scope.
 
 Definition listing : program :=
-  [(7,11); (1210,147); (11,49); (33,35); (1,7); (5,2); (49,1)]%positive.
+  [(6391462,3796875); (1125,539); (1,105); (49,375); (11,2); (8859375,1)]%positive.
 Definition step := guest listing.
 Definition pair a b := Zpower_nat 2 a * Zpower_nat 3 b.
-Definition data a b c := pair a b * Zpower_nat 5 c.
+Definition data a b c := pair a b * Zpower_nat 11 c.
 Definition hidden x := forall a b, x <> pair a b.
 
 (* A failed guard can be witnessed by just a factor p of the denominator.
@@ -48,25 +48,36 @@ Ltac skip_factor p k x :=
       first [reflexivity | discriminate | solve [ring] | coprime]
   end.
 Ltac skip p := match goal with |- guest _ ?x = _ => skip_factor p 1 x end.
-Ltac skip_square :=
-  match goal with |- guest _ (7 * ?x) = _ => skip_factor 49 7 x end.
+Ltac skip_at p :=
+  match goal with |- guest _ (?k * ?x) = _ => skip_factor p k x end.
 Ltac fire := apply hit; unfold data, pair;
   repeat rewrite Zpower_nat_succ_r; repeat rewrite Zpower_nat_0_r; ring.
 
-Lemma restore x : step (11*x) = Some (7*x).
-Proof. unfold step, listing. fire. Qed.
-Lemma copy_unit a b c : step (49 * data a (S b) c) = Some (121 * data (S a) b (S c)).
-Proof. unfold step, listing. skip 11. fire. Qed.
-Lemma turn a c : step (49 * data a 0 c) = Some (11 * data a 0 c).
-Proof. unfold step, listing. skip 11. skip 3. fire. Qed.
-Lemma return_unit a b c : step (7 * data a b (S c)) = Some (11 * data a (S b) c).
-Proof. unfold step, listing. skip 11. skip_square. skip_square. fire. Qed.
-Lemma finish a b : step (7 * data a b 0) = Some (pair a b).
-Proof. unfold step, listing. skip 11. skip_square. skip_square. skip 5. fire. Qed.
+(* A state with a constant multiplier also carries the 3-offset of its phase.
+   The multipliers include 8859375 = 3^4 * 5^6 * 7 and 84375 = 3^3 * 5^5. *)
 Lemma store_unit a b c : step (data (S a) b c) = Some (data a b (S c)).
-Proof. unfold step, listing. skip 11. skip 7. skip 7. skip 7. skip 7. fire. Qed.
-Lemma start_copy b c : step (data 0 b c) = Some (49 * data 0 b c).
-Proof. unfold step, listing. skip 11. skip 7. skip 7. skip 7. skip 7. skip 2. fire. Qed.
+Proof. unfold step, listing. skip 5. skip 7. skip 5. skip 5. fire. Qed.
+Lemma start_copy b c : step (data 0 b c) = Some (8859375 * data 0 b c).
+Proof. unfold step, listing. skip 5. skip 7. skip 5. skip 5. skip 2. fire. Qed.
+
+Lemma copy_unit a b c :
+  step (8859375 * data a (S b) c) = Some (16807 * data (S a) b (S (S (S c)))).
+Proof. unfold step, listing. fire. Qed.
+Lemma reset_first a b c : step (16807 * data a b (S c)) = Some (385875 * data a b c).
+Proof. unfold step, listing. skip_at 15625. fire. Qed.
+Lemma reset_second a b c : step (385875 * data a b (S c)) = Some (8859375 * data a b c).
+Proof. unfold step, listing. skip_at 15625. fire. Qed.
+Lemma turn a c : step (8859375 * data a 0 c) = Some (84375 * data a 0 c).
+Proof. unfold step, listing. skip_at 243. skip_at 49. fire. Qed.
+
+Lemma prepare a b c : step (84375 * data a b c) = Some (11025 * data a b c).
+Proof. unfold step, listing. skip_at 15625. skip 7. skip 7. fire. Qed.
+Lemma return_unit a b c : step (11025 * data a b (S c)) = Some (84375 * data a (S b) c).
+Proof. unfold step, listing. skip_at 15625. fire. Qed.
+Lemma drain a b : step (11025 * data a b 0) = Some (105 * data a b 0).
+Proof. unfold step, listing. skip_at 15625. skip 11. fire. Qed.
+Lemma finish a b : step (105 * data a b 0) = Some (pair a b).
+Proof. unfold step, listing. skip_at 15625. skip 11. fire. Qed.
 
 Lemma not_multiple p x : 1 < p -> rel_prime p x -> ~ (p | x).
 Proof.
@@ -78,17 +89,17 @@ Qed.
 Ltac hide p :=
   intros i j E; apply (not_multiple p (pair i j));
   [lia | coprime | rewrite <- E; apply Z.divide_factor_l].
-Lemma marked7 x : hidden (7*x).
-Proof. hide 7. Qed.
-Lemma marked11 x : hidden (11*x).
-Proof. hide 11. Qed.
-Lemma marked49 x : hidden (49*x).
-Proof. hide 49. Qed.
-Lemma marked121 x : hidden (121*x).
-Proof. hide 121. Qed.
+Lemma marked p k x : 1 < p -> p = 5 \/ p = 7 -> k mod p = 0 -> hidden (k*x).
+Proof.
+  intros P E D i j H. apply (not_multiple p (pair i j));
+    [assumption | destruct E as [->| ->]; coprime |].
+  rewrite <- H. apply Z.divide_mul_l, Z.mod_divide; lia.
+Qed.
+Ltac marker := first [solve [apply (marked 5); [lia|left; reflexivity|reflexivity]]
+                     |solve [apply (marked 7); [lia|right; reflexivity|reflexivity]]].
 Lemma stored a b c : hidden (data a b (S c)).
 Proof.
-  unfold data. rewrite Zpower_nat_succ_r, Z.mul_shuffle3. hide 5.
+  unfold data. rewrite Zpower_nat_succ_r, Z.mul_shuffle3. hide 11.
 Qed.
 
 (* A nonempty path with no observable state strictly inside. *)
@@ -102,38 +113,35 @@ Proof.
 Qed.
 
 Open Scope nat_scope.
-Definition cost a b := 3*a + 5*b + 4.
+Definition cost a b := 3*a + 5*b + 5.
 Local Notation "k ⋅ x" := (Z.mul k x) (at level 40, left associativity).
 
 Lemma return_all c a b :
-  block (2*c+1) (7 ⋅ data a b c) (pair a (b+c)).
+  block (2*c+3) (84375 ⋅ data a b c) (pair a (b+c)).
 Proof.
   revert b. induction c as [|c IH]; intro b.
-  - rewrite Nat.add_0_r. apply last, finish.
-  - replace (2*S c+1) with (S (S (2*c+1))) by lia.
+  - rewrite Nat.add_0_r. eapply prefix; [apply prepare | marker |].
+    eapply prefix; [apply drain | marker | apply last, finish].
+  - replace (2*S c+3) with (S (S (2*c+3))) by lia.
     replace (b+S c) with (S b+c) by lia.
-    eapply prefix; [apply return_unit | apply marked11 |].
-    eapply prefix; [apply restore | apply marked7 | apply IH].
+    eapply prefix; [apply prepare | marker |].
+    eapply prefix; [apply return_unit | marker | apply IH].
 Qed.
 
 Lemma copy_all b a c :
-  block (3*b+2) (49 ⋅ data a b c) (7 ⋅ data (a+b) 0 (c+b)).
+  block (3*b+1) (8859375 ⋅ data a b c) (84375 ⋅ data (a+b) 0 (c+b)).
 Proof.
   revert a c. induction b as [|b IH]; intros a c.
-  - rewrite !Nat.add_0_r. eapply prefix; [apply turn | apply marked11 |].
-    apply last, restore.
-  - replace (3*S b+2) with (S (S (S (3*b+2)))) by lia.
+  - rewrite !Nat.add_0_r. apply last, turn.
+  - replace (3*S b+1) with (S (S (S (3*b+1)))) by lia.
     replace (a+S b) with (S a+b) by lia. replace (c+S b) with (S c+b) by lia.
-    eapply prefix; [apply copy_unit | apply marked121 |].
-    replace (121 ⋅ data (S a) b (S c)) with (11 ⋅ (11 ⋅ data (S a) b (S c))) by ring.
-    eapply prefix; [apply restore | apply marked7 |].
-    rewrite Z.mul_shuffle3. eapply prefix; [apply restore | apply marked7 |].
-    replace (7 ⋅ (7 ⋅ data (S a) b (S c))) with (49 ⋅ data (S a) b (S c)) by ring.
-    apply IH.
+    eapply prefix; [apply copy_unit | marker |].
+    eapply prefix; [apply reset_first | marker |].
+    eapply prefix; [apply reset_second | marker | apply IH].
 Qed.
 
 Lemma store_all a b c :
-  block (a+1) (data a b c) (49 ⋅ data 0 b (c+a)).
+  block (a+1) (data a b c) (8859375 ⋅ data 0 b (c+a)).
 Proof.
   revert c. induction a as [|a IH]; intro c.
   - rewrite Nat.add_0_r. apply last, start_copy.
@@ -143,10 +151,10 @@ Qed.
 
 Theorem round a b : block (cost a b) (pair a b) (pair b (a+b)).
 Proof.
-  replace (cost a b) with (a+1 + (3*b+2 + (2*(a+b)+1))) by (unfold cost; lia).
+  replace (cost a b) with (a+1 + (3*b+1 + (2*(a+b)+3))) by (unfold cost; lia).
   replace (pair a b) with (data a b 0) by (unfold data; rewrite Zpower_nat_0_r; ring).
-  eapply join; [apply store_all | apply marked49 |].
-  eapply join; [apply copy_all | apply marked7 | exact (return_all (a+b) b 0)].
+  eapply join; [apply store_all | marker |].
+  eapply join; [apply copy_all | marker | exact (return_all (a+b) b 0)].
 Qed.
 
 Lemma pair_injective a b c d : pair a b = pair c d -> a=c /\ b=d.

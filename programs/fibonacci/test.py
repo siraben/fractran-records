@@ -21,20 +21,23 @@ def read_listing():
 
 
 def step(fractions, x):
-    for p, q in fractions:
+    for number, (p, q) in enumerate(fractions, 1):
         y, r = divmod(x * p, q)
         if r == 0:
-            return y
+            return number, y
     raise AssertionError("unexpected halt")
 
 
 def check_round(fractions, x, a, b):
     assert x == 2**a * 3**b
-    for _ in range(3*a + 5*b + 3):
-        x = step(fractions, x)
-        # A witness that the current integer cannot be 2^i * 3^j.
-        assert math.gcd(x, 5 * 7 * 11) > 1, (a, b, "extra observation")
-    x = step(fractions, x)
+    schedule = [5]*a + [6] + [1, 2, 2]*b + [3] + [4, 2]*(a+b) + [4, 3, 3]
+    assert len(schedule) == 3*a + 5*b + 5
+    for i, expected in enumerate(schedule, 1):
+        number, x = step(fractions, x)
+        assert number == expected, (a, b, i, "wrong row")
+        if i < len(schedule):
+            # A witness that the current integer cannot be 2^i * 3^j.
+            assert math.gcd(x, 5 * 7 * 11) > 1, (a, b, "extra observation")
     assert x == 2**b * 3**(a+b), (a, b, "wrong endpoint")
     return x
 
