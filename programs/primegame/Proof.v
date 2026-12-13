@@ -3,10 +3,10 @@ From Stdlib Require Import Znumtheory.
 Import ListNotations.
 Open Scope Z_scope.
 
-Definition kilminster : program :=
-  [(3,11); (847,45); (143,6); (7,3); (10,91);
-   (3,7); (36,325); (1,2); (36,5)]%positive.
-Definition step := guest kilminster.
+Definition eight : program :=
+  [(27,1886500); (26950,9); (507,26950); (5,39039);
+   (42,13); (766584,1375); (1,2); (4719,1)]%positive.
+Definition step := guest eight.
 
 (* Log the positive powers at the sources of steps. The final integer of
    a path is the first integer not yet inspected. *)
@@ -29,24 +29,6 @@ Proof.
   apply Z.divide_1_r in H. lia.
 Qed.
 
-(* A denominator can be ruled out by a single missing factor. *)
-Lemma pass a d rest x y p : 1 < p -> (p | Z.pos d) ->
-  rel_prime p (x * Z.pos a) -> guest rest x = Some y ->
-  guest ((a,d)::rest) x = Some y.
-Proof.
-  cbn [guest]. intros P D G H. destruct (_ =? 0) eqn:E; [|exact H].
-  apply Z.eqb_eq, Z.mod_divide in E; [|lia].
-  exfalso. apply (missing _ _ P G). eapply Z.divide_trans; eassumption.
-Qed.
-
-Lemma take a d rest x y : x * Z.pos a = Z.pos d * y ->
-  guest ((a,d)::rest) x = Some y.
-Proof.
-  cbn [guest]. intros H. assert (x * Z.pos a mod Z.pos d = 0).
-  { apply Z.mod_divide; [lia|]. rewrite H. apply Z.divide_factor_l. }
-  rewrite H0, Z.eqb_refl. f_equal. symmetry. apply Z.div_unique_exact; lia.
-Qed.
-
 Lemma rp_pow p a b : rel_prime p a -> 0 <= b -> rel_prime p (a^b).
 Proof.
   intros H B. pattern b. apply natlike_ind; [|intros k K IH|exact B].
@@ -60,179 +42,240 @@ Proof.
   exact (missing _ _ P (rp_pow _ _ e H ltac:(lia)) D).
 Qed.
 
-(* With exactly one 3, the denominator 45 fails even with many 5s. *)
-Lemma pass45 rest x y : rel_prime 3 (x*847) -> guest rest (3*x) = Some y ->
-  guest ((847,45)%positive::rest) (3*x) = Some y.
+(* Check an entire box of input integers x*t, where t is coprime to q.
+   A rejected denominator has a factor gcd(d,q) which already fails at x
+   and cannot be supplied by t. None means the certificate did not work. *)
+Fixpoint check (g:program) (q x:Z) : option Z :=
+  match g with
+  | [] => None
+  | (a,b)::tail =>
+    let z := x * Z.pos a in let d := Z.pos b in
+    if z mod d =? 0 then Some (z/d) else
+    if z mod Z.gcd d q =? 0 then None else check tail q x
+  end.
+Lemma check_sound g q x y t : rel_prime q t -> check g q x = Some y ->
+  guest g (x*t) = Some (y*t).
 Proof.
-  cbn [guest]. intros G H. destruct (_ =? 0) eqn:E; [|exact H].
-  apply Z.eqb_eq, Z.mod_divide in E; [|lia].
-  destruct E as [k K]. exfalso. apply (missing 3 _ ltac:(lia) G). exists (5*k). lia.
+  intros G. induction g as [|[a b] tail IH]; [discriminate|].
+  cbn [check guest]. set (d:=Z.pos b). set (z:=x*Z.pos a).
+  assert (D : d<>0) by (unfold d;lia).
+  replace (x*t*Z.pos a) with (t*z) by (unfold z; ring).
+  destruct (z mod d =? 0) eqn:E.
+  - intros H. inversion H; subst y. apply Z.eqb_eq, Z.mod_divide in E; [|assumption].
+    assert (t*z mod d = 0) by (apply Z.mod_divide; [assumption|apply Z.divide_mul_r;exact E]).
+    rewrite H0,Z.eqb_refl,Z.divide_div_mul_exact by assumption. now rewrite Z.mul_comm.
+  - destruct (z mod Z.gcd d q =? 0) eqn:M; [discriminate|].
+    destruct (t*z mod d =? 0) eqn:J; [|exact IH].
+    apply Z.eqb_eq, Z.mod_divide in J; [|assumption]. exfalso. apply Z.eqb_neq in M. apply M.
+    apply Z.mod_divide.
+    + intros F. pose proof (Z.gcd_divide_l d q) as [k K]. rewrite F in K. nia.
+    + apply Gauss with t.
+      * eapply Z.divide_trans; [apply Z.gcd_divide_l|exact J].
+      * eapply rel_prime_div; [exact G|apply Z.gcd_divide_r].
 Qed.
 
-(* No control factors: a = trial register, b = candidate register,
-   c = remaining dividend, r = remaining divisor. *)
-Definition W a b c r := 2^a * 5^b * 7^c * 13^r.
+(* The word checker also requires a non-output factor at every source. *)
+Definition marker x := Z.gcd x (3*7*11*13).
+Fixpoint block (fuel:nat) (q x:Z) : option Z :=
+  match fuel with
+  | O => Some x
+  | S k => if 1 <? marker x then
+             match check eight q x with Some y => block k q y | None => None end
+           else None
+  end.
+Lemma block_sound fuel q x y t : rel_prime q t -> block fuel q x = Some y ->
+  path (x*t) [] (y*t).
+Proof.
+  intros G. revert x. induction fuel as [|k IH]; intros x; cbn [block].
+  - intros H. inversion H; apply stay.
+  - destruct (1 <? marker x) eqn:M; [|discriminate].
+    destruct (check eight q x) eqn:J; [|discriminate]. intros H.
+    eapply skip; [|apply (check_sound _ _ _ _ _ G J)|now apply IH].
+    apply marked with (marker x).
+    + now apply Z.ltb_lt.
+    + apply Z.divide_mul_l, Z.gcd_divide_l.
+    + eapply rel_prime_div; [|apply Z.gcd_divide_r]. apply Zgcd_1_rel_prime. reflexivity.
+Qed.
+
+Definition M a b f d := 2^a * 5^b * 11^f * 13^d.
+Definition W a b f d x y := M a b f d * 7^x * 3^y.
+(* For fixed coordinates take their maximal denominator exponents;
+   for free coordinates use zero. The control coordinates are fixed. *)
+Definition mask a b f d := 2^a * 5^b * 11^f * 13^d * 7^3 * 3^2.
 Ltac coprime :=
-  try unfold W; repeat rewrite Z.pow_0_r;
+  try unfold M; repeat rewrite Z.pow_0_r;
   repeat first [apply rel_prime_mult | apply rp_pow; [|lia] | apply Zgcd_1_rel_prime; reflexivity].
-Ltac miss q := apply pass with (p:=q); [lia|apply Z.mod_divide; [lia|reflexivity]|coprime|].
-Ltac take_step := apply take; unfold W; repeat rewrite Z.pow_add_r by lia; ring.
-Ltac tag q := apply marked with (p:=q);
-  [lia|apply Z.divide_mul_l; apply Z.mod_divide; [lia|reflexivity]|coprime].
+Ltac scale := unfold W,M; repeat rewrite Z.pow_add_r by lia; ring.
+Ltac box n q t lo hi :=
+  match goal with |- path ?u [] ?v =>
+    replace u with (lo*t) by scale; replace v with (hi*t) by scale;
+    apply (block_sound n q); [coprime|vm_compute;reflexivity]
+  end.
 
-Lemma move5 a b c r : 0<=a -> 0<=b -> 0<=c -> 0<=r ->
-  path (9*W a (b+1) c r) [] (9*W a b (c+1) r).
+(* 5212323: load another unit of the dividend. *)
+Lemma load_unit b f d : 0<=b -> 0<=f -> 0<=d ->
+  path (W 0 (1+b) (2+f) (1+d) 0 1) [] (W 0 b (2+f) (4+d) 0 1).
 Proof.
-  intros. eapply skip with (y:=121*W a b (c+1) r).
-  - tag 3.
-  - unfold step, kilminster. miss 11. take_step.
-  - eapply skip with (y:=33*W a b (c+1) r); [tag 11|unfold step,kilminster; take_step|].
-    eapply skip; [tag 11| |apply stay]. unfold step,kilminster. take_step.
-Qed.
-
-Lemma move2 k a b c r : k=3 \/ (k=9 /\ b=0) ->
-  0<=a -> 0<=b -> 0<=c -> 0<=r ->
-  path (k*W (a+1) b c r) [] (k*W a b c (r+1)).
-Proof.
-  intros [->|[-> ->]] A B C R.
-  - eapply skip with (y:=11*W a b c (r+1)); [tag 3| |].
-    + unfold step,kilminster. miss 11. apply pass45; [coprime|take_step].
-    + eapply skip; [tag 11| |apply stay]. unfold step,kilminster. take_step.
-  - eapply skip with (y:=33*W a 0 c (r+1)); [tag 3| |].
-    + unfold step,kilminster. miss 11. miss 5. take_step.
-    + eapply skip; [tag 11| |apply stay]. unfold step,kilminster. take_step.
+  intros. box 7%nat (mask 2 0 0 0) (M 0 b f d) (W 0 1 2 1 0 1) (W 0 0 2 4 0 1).
 Qed.
 
-Lemma drop3 b c r : 0<=b -> 0<=c -> 0<=r ->
-  path (3*W 0 b c r) [] (W 0 b (c+1) r).
+(* 5234: the first pair. *)
+Lemma first_pair f d : 0<=f -> 0<=d ->
+  path (W 0 0 (2+f) (4+d) 0 1) [] (W 1 1 (1+f) (3+d) 0 0).
 Proof.
-  intros. eapply skip; [tag 3| |apply stay].
-  unfold step,kilminster. miss 11. apply pass45; [coprime|]. miss 2. take_step.
-Qed.
-Lemma drop9 c r : 0<=c -> 0<=r ->
-  path (9*W 0 0 c r) [] (W 0 0 (c+2) r).
-Proof.
-  intros. eapply skip with (y:=3*W 0 0 (c+1) r); [tag 3| |].
-  - unfold step,kilminster. miss 11. miss 5. miss 2. take_step.
-  - replace (c+2) with (c+1+1) by lia. apply drop3; lia.
+  intros. box 4%nat (mask 2 3 0 0) (M 0 0 f d) (W 0 0 2 4 0 1) (W 1 1 1 3 0 0).
 Qed.
 
-Lemma markC a b c r : 0<=c -> quiet (W a b (c+1) r).
+(* 54: any subsequent pair. *)
+Lemma pair_unit a b f d : 0<=a -> 0<=b -> 0<=f -> 0<=d ->
+  path (W a (1+b) (1+f) (3+d) 0 0) [] (W (1+a) (2+b) f d 0 0).
 Proof.
-  intros. apply marked with (p:=7); [lia| |coprime].
-  unfold W. rewrite Z.pow_add_r by lia. apply Z.divide_mul_l, Z.divide_mul_r, Z.divide_factor_r.
-Qed.
-Lemma markR a b r : 0<=r -> quiet (W a b 0 (r+1)).
-Proof.
-  intros. apply marked with (p:=13); [lia| |coprime].
-  unfold W. rewrite Z.pow_add_r by lia. apply Z.divide_mul_r, Z.divide_factor_r.
-Qed.
-Ltac untagged := unfold step,kilminster; miss 11; miss 3; miss 3; miss 3.
-Lemma pair a b c r : 0<=a -> 0<=b -> 0<=c -> 0<=r ->
-  path (W a b (c+1) (r+1)) [] (W (a+1) (b+1) c r).
-Proof.
-  intros. eapply skip; [apply markC; lia| |apply stay]. untagged. take_step.
-Qed.
-Lemma repeat_trial a b c : 0<=a -> 0<=b -> 0<=c ->
-  path (W a b (c+1) 0) [] (3*W a b c 0).
-Proof.
-  intros. eapply skip; [apply markC; lia| |apply stay]. untagged. miss 13. take_step.
-Qed.
-Lemma increment a b r : 0<=a -> 0<=b -> 0<=r ->
-  path (W a (b+2) 0 (r+1)) [] (9*W (a+2) b 0 r).
-Proof.
-  intros. eapply skip; [apply markR; lia| |apply stay]. untagged. miss 7. miss 7. take_step.
+  intros. box 2%nat (mask 0 0 0 0) (M a b f d) (W 0 1 1 3 0 0) (W 1 2 0 0 0 0).
 Qed.
 
-Definition answer a b := W a b 0 0.
-Lemma clear_step a b : 0<=a -> 0<=b -> step (answer (a+1) b) = Some (answer a b).
+(* 552121, 22121, 22123234: begin, iterate and finish a reload. *)
+Lemma open_reload a b d : 0<=a -> 0<=b -> 0<=d ->
+  path (W (2+a) (2+b) 0 (3+d) 0 0) [] (W (2+a) b 0 (1+d) 0 4).
 Proof.
-  intros. unfold answer. untagged. miss 7. miss 7. miss 13. take_step.
+  intros. box 6%nat (mask 0 0 1 0) (M a b 0 d) (W 2 2 0 3 0 0) (W 2 0 0 1 0 4).
 Qed.
-Lemma start_step b : 0<=b -> step (answer 0 (b+1)) = Some (9*W 2 b 0 0).
+Lemma reload_unit a b f d : 0<=a -> 0<=b -> 0<=f -> 0<=d ->
+  path (W (1+a) b f (1+d) 0 4) [] (W a b (1+f) (1+d) 0 4).
 Proof.
-  intros. unfold answer. untagged. miss 7. miss 7. miss 13. miss 2. take_step.
+  intros. box 5%nat (mask 0 0 0 0) (M a b f d) (W 1 0 0 1 0 4) (W 0 0 1 1 0 4).
 Qed.
-
-Lemma load5 a b c r : 0<=a -> 0<=b -> 0<=c -> 0<=r ->
-  path (9*W a b c r) [] (9*W a 0 (b+c) r).
+Lemma close_reload b f d : 0<=b -> 0<=f -> 0<=d ->
+  path (W 0 b (2+f) (1+d) 0 4) [] (W 0 (2+b) (2+f) (3+d) 0 0).
 Proof.
-  intros A B. revert c. pattern b. apply natlike_ind; [|intros i I IH|exact B].
-  - intros. rewrite Z.add_0_l. apply stay.
-  - intros. unfold Z.succ. eapply prefix; [apply move5; lia|].
-    replace (i+1+c) with (i+(c+1)) by lia. apply IH; lia.
-Qed.
-Lemma load2 k a b c r : k=3 \/ (k=9 /\ b=0) ->
-  0<=a -> 0<=b -> 0<=c -> 0<=r ->
-  path (k*W a b c r) [] (k*W 0 b c (a+r)).
-Proof.
-  intros K A B C. revert r. pattern a. apply natlike_ind; [|intros i I IH|exact A].
-  - intros. rewrite Z.add_0_l. apply stay.
-  - intros. unfold Z.succ. eapply prefix; [apply move2; [exact K|lia..]|].
-    replace (i+1+r) with (i+(r+1)) by lia. apply IH; lia.
-Qed.
-Lemma pairs m a b c r : 0<=m /\ 0<=a /\ 0<=b /\ 0<=c /\ 0<=r ->
-  path (W a b (c+m) (r+m)) [] (W (a+m) (b+m) c r).
-Proof.
-  intros [M B]. revert a b B. pattern m. apply natlike_ind; [|intros i I IH|exact M].
-  - intros. rewrite !Z.add_0_r. apply stay.
-  - intros. unfold Z.succ. rewrite !Z.add_assoc. eapply prefix; [apply pair; lia|].
-    replace (a+i+1) with (a+1+i) by lia. replace (b+i+1) with (b+1+i) by lia.
-    apply IH; lia.
+  intros. box 8%nat (mask 2 0 0 0) (M 0 b f d) (W 0 0 2 1 0 4) (W 0 2 2 3 0 0).
 Qed.
 
-(* A fresh trial of divisor d against the candidate n. *)
-Definition trial n d := W 0 0 n d.
-Lemma prepare a b r : 0<=a -> 0<=b -> 0<=r ->
-  path (9*W a b 0 r) [] (trial (b+2) (a+r)).
+(* 6, (21221 or 22121), 221232345323: a failed trial. *)
+Lemma open_next a b f : 0<=a -> 0<=b -> 0<=f ->
+  path (W (1+a) (3+b) (1+f) 0 0 0) [] (W (4+a) b f 2 1 4).
 Proof.
-  intros. eapply prefix; [apply load5; lia|]. rewrite Z.add_0_r.
-  eapply prefix; [apply load2; [right;auto|lia..]|]. apply drop9; lia.
+  intros. box 1%nat (mask 0 0 0 2) (M a b f 0) (W 1 3 1 0 0 0) (W 4 0 0 2 1 4).
+Qed.
+Lemma next_unit a b f : 0<=a -> 0<=b -> 0<=f ->
+  path (W (1+a) b f 2 1 4) [] (W a b (1+f) 2 1 4).
+Proof.
+  intros. destruct (Z.eq_dec b 0) as [->|N].
+  - box 5%nat (mask 0 3 0 2) (M a 0 f 0) (W 1 0 0 2 1 4) (W 0 0 1 2 1 4).
+  - replace b with (1+(b-1)) by lia.
+    box 5%nat (mask 0 0 0 2) (M a (b-1) f 0) (W 1 1 0 2 1 4) (W 0 1 1 2 1 4).
+Qed.
+Lemma close_next b f : 0<=b -> 0<=f ->
+  path (W 0 b (4+f) 2 1 4) [] (W 0 b (3+f) 7 0 1).
+Proof.
+  intros. box 12%nat (mask 2 0 0 2) (M 0 b f 0) (W 0 0 4 2 1 4) (W 0 0 3 7 0 1).
 Qed.
 
-(* v is the part of n still to divide by d. A shortage of dividend
-   starts the very next trial; exact exhaustion leaves the answer. *)
-Definition round n d v := W 0 (n-v) v d.
-Lemma full_chunk n d v : 2<=d -> d<=v<=n ->
-  path (round n d v) [] (W d (n-(v-d)) (v-d) 0).
+Definition answer a b := W a b 0 0 0 0.
+Lemma clear_step a b : 0<=a -> 1<=b -> step (answer (a+1) b) = Some (answer a b).
 Proof.
-  intros D V. pose proof (pairs d 0 (n-v) (v-d) 0 ltac:(lia)) as H.
-  rewrite !Z.add_0_l, Z.sub_add in H. replace (n-(v-d)) with (n-v+d) by lia. exact H.
+  intros. unfold answer. replace b with (1+(b-1)) by lia.
+  replace (W (a+1) (1+(b-1)) 0 0 0 0) with (10*M a (b-1) 0 0) by scale.
+  replace (W a (1+(b-1)) 0 0 0 0) with (5*M a (b-1) 0 0) by scale.
+  apply (check_sound eight (mask 0 0 1 2)); [coprime|vm_compute;reflexivity].
 Qed.
-Lemma partial_chunk n d v : 2<=d<=n -> 0<v<d ->
-  path (round n d v) [] (trial n (d+1)).
+Lemma start_step b : 1<=b -> step (answer 0 b) = Some (W 0 b 2 1 0 1).
 Proof.
-  intros D V. pose proof (pairs v 0 (n-v) 0 (d-v) ltac:(lia)) as H.
-  rewrite !Z.add_0_l, !Z.sub_add in H. eapply prefix; [exact H|].
-  replace (W v n 0 (d-v)) with (W v (n-2+2) 0 (d-v-1+1)) by (f_equal;lia).
-  eapply prefix; [apply increment; lia|].
-  replace n with (n-2+2) at 2 by lia.
-  replace (d+1) with (v+2+(d-v-1)) by lia. apply prepare; lia.
+  intros. unfold answer. replace b with (1+(b-1)) by lia.
+  replace (W 0 (1+(b-1)) 0 0 0 0) with (5*M 0 (b-1) 0 0) by scale.
+  replace (W 0 (1+(b-1)) 2 1 0 1) with ((5*4719)*M 0 (b-1) 0 0) by scale.
+  apply (check_sound eight (mask 2 0 1 2)); [coprime|vm_compute;reflexivity].
 Qed.
-Lemma continue_chunk n d v : 2<=d -> d<v<=n ->
-  path (round n d v) [] (round n d (v-d)).
+
+(* Glue the boxes by linear arithmetic on exponents. *)
+Lemma endpoints x y x' y' : path x' [] y' -> x=x' -> y=y' -> path x [] y.
+Proof. now intros H -> ->. Qed.
+Ltac align H := apply (endpoints _ _ _ _ H); f_equal; lia.
+
+Definition ready n d k := W 0 (n-k) d (3*k-2) 0 1.
+Definition count n d a b := W a b (d-a) (3*(n-b)) 0 0.
+Definition trial n d := count n d 1 1.
+
+Lemma prepare n d k : 2<=d<=n -> 1<=k<=n -> path (ready n d k) [] (trial n d).
 Proof.
-  intros. eapply prefix; [apply full_chunk; lia|].
-  replace (W d (n-(v-d)) (v-d) 0) with (W d (n-(v-d)) (v-d-1+1) 0) by (f_equal;lia).
-  eapply prefix; [apply repeat_trial;lia|]. eapply prefix; [apply load2; [left;auto|lia..]|].
-  rewrite Z.add_0_r. eapply prefix; [apply drop3;lia|]. rewrite Z.sub_add. apply stay.
+  intros D K. remember (n-k) as fuel eqn:F. revert k F K.
+  induction fuel as [i IH] using (well_founded_ind (Z.lt_wf 0)). intros k F K.
+  destruct (Z.eq_dec k n) as [->|N].
+  - unfold ready, trial, count.
+    align (first_pair (d-2) (3*n-6) ltac:(lia) ltac:(lia)).
+  - eapply prefix with (y:=ready n d (k+1)).
+    + unfold ready. align (load_unit (n-k-1) (d-2) (3*k-3) ltac:(lia) ltac:(lia) ltac:(lia)).
+    + apply (IH (i-1)); lia.
 Qed.
-Lemma division n d v : 2<=d<=n -> 0<v<=n ->
-  ((d | v) /\ path (round n d v) [] (answer d n)) \/
-  (~(d | v) /\ path (round n d v) [] (trial n (d+1))).
+
+(* The two five-instruction transfers share the same induction. *)
+Lemma transfer b h x : 0<=b -> ((1<=h /\ x=0) \/ (h=2 /\ x=1)) ->
+  forall a f, 0<=a -> 0<=f -> path (W a b f h x 4) [] (W 0 b (a+f) h x 4).
 Proof.
-  intros D. induction v as [v IH] using (well_founded_ind (Z.lt_wf 1)). intros V.
-  destruct (Z.lt_trichotomy v d) as [L|[->|G]].
-  - right. split; [intros K; apply Z.divide_pos_le in K; lia|apply partial_chunk;lia].
-  - left. split; [apply Z.divide_refl|]. eapply prefix; [apply full_chunk; lia|].
-    rewrite Z.sub_diag, Z.sub_0_r. apply stay.
-  - destruct (IH (v-d) ltac:(lia) ltac:(lia)) as [[K H]|[K H]].
+  intros B H a. induction a as [a IH] using (well_founded_ind (Z.lt_wf 0)). intros f A F.
+  destruct (Z.eq_dec a 0) as [->|N]; [rewrite Z.add_0_l; apply stay|].
+  eapply prefix with (y:=W (a-1) b (1+f) h x 4).
+  - destruct H as [[D ->]|[-> ->]].
+    + align (reload_unit (a-1) b f (h-1) ltac:(lia) B F ltac:(lia)).
+    + align (next_unit (a-1) b f ltac:(lia) B F).
+  - replace (a+f) with (a-1+(1+f)) by lia. apply IH;lia.
+Qed.
+
+Lemma reload n d b : 2<=d<=b -> b<n -> path (count n d d b) [] (count n d 0 b).
+Proof.
+  intros D B. unfold count.
+  eapply prefix with (y:=W d (b-2) 0 (3*(n-b)-2) 0 4).
+  - align (open_reload (d-2) (b-2) (3*(n-b)-3) ltac:(lia) ltac:(lia) ltac:(lia)).
+  - eapply prefix; [apply transfer; [lia|left;lia|lia|lia]|].
+    align (close_reload (b-2) (d-2) (3*(n-b)-3) ltac:(lia) ltac:(lia) ltac:(lia)).
+Qed.
+Lemma pair n d a b : 0<=a<d -> 1<=b<n ->
+  path (count n d a b) [] (count n d (a+1) (b+1)).
+Proof.
+  intros A B. unfold count.
+  align (pair_unit a (b-1) (d-a-1) (3*(n-b)-3) ltac:(lia) ltac:(lia) ltac:(lia) ltac:(lia)).
+Qed.
+Lemma next_divisor n d a : 1<=a<d -> d<n ->
+  path (count n d a n) [] (trial n (d+1)).
+Proof.
+  intros A D. unfold count.
+  eapply prefix with (y:=W (a+3) (n-3) (d-a-1) 2 1 4).
+  - align (open_next (a-1) (n-3) (d-a-1) ltac:(lia) ltac:(lia) ltac:(lia)).
+  - eapply prefix; [apply transfer; [lia|right;lia|lia|lia]|].
+    eapply prefix with (y:=ready n (d+1) 3); [|apply prepare;lia].
+    unfold ready. align (close_next (n-3) (d-2) ltac:(lia) ltac:(lia)).
+Qed.
+
+(* Counting preserves d | b-a. Keep a=d, rather than zero, at the
+   end of a full block; reload only if there is more to count. *)
+Lemma division n d a b : 2<=d<=n -> 1<=a<=d -> a<=b<=n -> (d | b-a) ->
+  ((d | n) /\ path (count n d a b) [] (answer d n)) \/
+  (~(d | n) /\ path (count n d a b) [] (trial n (d+1))).
+Proof.
+  intros D. remember (n-b) as fuel eqn:F. revert a b F.
+  induction fuel as [i IH] using (well_founded_ind (Z.lt_wf 0)). intros a b F A B K.
+  destruct (Z.eq_dec b n) as [->|N].
+  - destruct (Z.eq_dec a d) as [->|G].
     + left. split.
-      * replace v with (v-d+d) by lia. auto using Z.divide_add_r, Z.divide_refl.
-      * eapply prefix; [apply continue_chunk;lia|exact H].
-    + right. split.
-      * intros J. apply K. auto using Z.divide_sub_r, Z.divide_refl.
-      * eapply prefix; [apply continue_chunk;lia|exact H].
+      * replace n with (n-d+d) by lia. auto using Z.divide_add_r, Z.divide_refl.
+      * unfold count, answer. replace (3*(n-n)) with 0 by lia. rewrite Z.sub_diag. apply stay.
+    + assert (M : ~(d | n)).
+      { intros J. assert (d | a) by (replace a with (n-(n-a)) by lia;auto using Z.divide_sub_r).
+        apply Z.divide_pos_le in H;lia. }
+      assert (d<>n) by (intros ->;apply M,Z.divide_refl).
+      right. split; [assumption|apply next_divisor;lia].
+  - assert (S : exists c, 1<=c<=d /\ c<=b+1 /\ (d | b+1-c) /\
+                path (count n d a b) [] (count n d c (b+1))).
+    { destruct (Z.eq_dec a d) as [->|G].
+      - exists 1. split; [lia|]. split; [lia|]. split.
+        + replace (b+1-1) with (b-d+d) by lia. auto using Z.divide_add_r,Z.divide_refl.
+        + eapply prefix; [apply reload;lia|]. apply (pair n d 0 b);lia.
+      - exists (a+1). split; [lia|]. split; [lia|]. split.
+        + replace (b+1-(a+1)) with (b-a) by lia. exact K.
+        + apply pair;lia. }
+    destruct S as (c&C&L&Q&H).
+    destruct (IH (i-1) ltac:(lia) c (b+1) ltac:(lia) C ltac:(lia) Q) as [[J T]|[J T]].
+    + left. split; [exact J|eapply prefix;eassumption].
+    + right. split; [exact J|eapply prefix;eassumption].
 Qed.
 
 Lemma search n d fuel : 2<=d<=n -> fuel=n-d ->
@@ -241,8 +284,8 @@ Lemma search n d fuel : 2<=d<=n -> fuel=n-d ->
     path (trial n d) [] (answer f n).
 Proof.
   revert d. induction fuel as [fuel IH] using (well_founded_ind (Z.lt_wf 0)).
-  intros d D F L. destruct (division n d n D ltac:(lia)) as [[K H]|[K H]];
-    unfold round in H; rewrite Z.sub_diag in H.
+  intros d D F L. assert (Z0 : (d | 1-1)) by (rewrite Z.sub_diag; apply Z.divide_0_r).
+  destruct (division n d 1 1 D ltac:(lia) ltac:(lia) Z0) as [[K H]|[K H]].
   - exists d. split; [lia|auto].
   - assert (d<>n) by (intros ->; apply K,Z.divide_refl).
     assert (N : forall k, 1<k<d+1 -> ~(k | n)).
@@ -254,11 +297,11 @@ Qed.
 
 Lemma diagonal n : answer n n = 10^n.
 Proof.
-  unfold answer,W. rewrite !Z.pow_0_r, !Z.mul_1_r, <- Z.pow_mul_l. reflexivity.
+  unfold answer,W,M. rewrite !Z.pow_0_r, !Z.mul_1_r, <- Z.pow_mul_l. reflexivity.
 Qed.
 Lemma off_diagonal a n : 0<=a<n -> quiet (answer a n).
 Proof.
-  intros A e E K. unfold answer,W in K. rewrite !Z.pow_0_r, !Z.mul_1_r in K.
+  intros A e E K. unfold answer,W,M in K. rewrite !Z.pow_0_r, !Z.mul_1_r in K.
   destruct (Z_le_gt_dec e a) as [L|G].
   - assert (10^e <= 10^a) by (apply Z.pow_le_mono_r;lia).
     rewrite <-K in H. change (2^a * 5^n <= (2*5)^a) in H. rewrite Z.pow_mul_l in H.
@@ -274,7 +317,7 @@ Proof.
 Qed.
 
 Lemma cleared n : answer 0 n = 5^n.
-Proof. unfold answer,W. rewrite !Z.pow_0_r. ring. Qed.
+Proof. unfold answer,W,M. rewrite !Z.pow_0_r. ring. Qed.
 Lemma clear a n : 0<=a<n -> path (answer a n) [] (5^n).
 Proof.
   induction a as [a IH] using (well_founded_ind (Z.lt_wf 0)). intros A.
@@ -286,9 +329,9 @@ Proof.
 Qed.
 Lemma start n : 2<=n -> path (5^(n-1)) [] (trial n 2).
 Proof.
-  intros. rewrite <-cleared. replace (n-1) with (n-2+1) by lia.
+  intros. rewrite <-cleared.
   eapply skip; [apply off_diagonal;lia|apply start_step;lia|].
-  eapply prefix; [apply prepare;lia|]. rewrite Z.sub_add. apply stay.
+  apply (prepare n 2 1);lia.
 Qed.
 Definition is_prime n := if prime_dec n then true else false.
 Lemma candidate n : 2<=n -> path (5^(n-1)) (filter is_prime [n]) (5^n).

@@ -1,62 +1,80 @@
-<h2>The least divisor as an output test</h2>
-<p>Devin Kilminster’s nine fractions are the benchmark here, not a new reduction. Conway’s original PRIMEGAME uses fourteen fractions, starts at \(2\) and signals primes with powers of \(2\). Kilminster starts at \(10\) and uses powers of \(10\). The two programs agree on the exponents after the seed, not on the intervening integers. The objective is fraction count with Kilminster’s input and output convention fixed.</p>
+<h2>One fraction fewer than Kilminster</h2>
+<p>This repository’s search found an eight-fraction generator with the same seed and output rule as Devin Kilminster’s nine-fraction program. Start at \(10\), skip the seed, and read \(p\) whenever the entire integer equals \(10^p\) for \(p&gt;0\). There is no other filter. The first six hits are at steps \(15,105,500,1311,3773,6546\), giving \(2,3,5,7,11,13\). The integer \(4719/1\) counts as a fraction. It always works but comes last, so it is used only when the other seven fail.</p>
+<p>The saving is in program length, not speed. Kilminster reaches \(10^2\) after 10 steps and \(10^3\) after 46. Conway’s original fourteen-fraction PRIMEGAME instead starts at \(2\) and uses powers of \(2\). The three programs agree on the output exponents, not on the intermediate integers. No minimum length is claimed.</p>
 
-<p>For each candidate \(n\ge 2\), let \(f\) be its least divisor greater than one. We will show that the machine visits</p>
-\[
-5^{n-1}\longrightarrow\cdots\longrightarrow 2^f5^n
-\longrightarrow\cdots\longrightarrow 5^n.
-\]
-<p>Only the middle state can be a positive power of ten, and it is one precisely when \(f=n\), that is, when \(n\) is prime. For example, the answers for \(3,4,5\) are \(1000,2500,100000\). The second has trailing zeros but is not a power of ten.</p>
-
-<h2>Two transfers, one reset</h2>
-<p>Write \(W(a,b,c,r)=2^a5^b7^c13^r\). The factors \(3\) and \(11\) control two loops. At \(9W\) move all units of \(b\) to \(c\), then all units of \(a\) to \(r\). At \(3W\) perform only the second transfer. Here is why, numbering fractions from the left:</p>
+<h2>How five instructions do three jobs</h2>
+<p>For a candidate \(n\ge 2\) try \(d=2,3,\ldots\) until the first divisor. The answer state is \(2^d5^n\). It signals a prime precisely when the two exponents agree. The problem is to divide by successive trial values and reach this state without passing through any other power of ten.</p>
+<p>Write \((A,B,F,D,X,Y)\) for the exponents of \((2,5,11,13,7,3)\), in that order. Each fraction adds the corresponding row below. Because the fractions are reduced, take the first row leaving all six entries nonnegative.</p>
 <table>
-<thead><tr><th>Guard</th><th>Instructions</th><th>Net multiplier</th></tr></thead>
+<thead><tr><th>Row</th><th>\(A\)</th><th>\(B\)</th><th>\(F\)</th><th>\(D\)</th><th>\(X\)</th><th>\(Y\)</th></tr></thead>
 <tbody>
-<tr><td>Two 3s and a 5</td><td>2, 1, 1</td><td>\(\frac{847}{45}(\frac3{11})^2=\frac75\)</td></tr>
-<tr><td>Otherwise a 3 and a 2</td><td>3, 1</td><td>\(\frac{143}{6}\frac3{11}=\frac{13}{2}\)</td></tr>
-<tr><td>Otherwise a 3</td><td>4</td><td>\(\frac73\)</td></tr>
+<tr><td>1</td><td>−2</td><td>−3</td><td>−1</td><td>0</td><td>−3</td><td>3</td></tr>
+<tr><td>2</td><td>1</td><td>2</td><td>1</td><td>0</td><td>2</td><td>−2</td></tr>
+<tr><td>3</td><td>−1</td><td>−2</td><td>−1</td><td>2</td><td>−2</td><td>1</td></tr>
+<tr><td>4</td><td>0</td><td>1</td><td>−1</td><td>−2</td><td>−1</td><td>−1</td></tr>
+<tr><td>5</td><td>1</td><td>0</td><td>0</td><td>−1</td><td>1</td><td>1</td></tr>
+<tr><td>6</td><td>3</td><td>−3</td><td>−1</td><td>2</td><td>1</td><td>4</td></tr>
+<tr><td>7</td><td>−1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>8</td><td>0</td><td>0</td><td>2</td><td>1</td><td>0</td><td>1</td></tr>
 </tbody>
 </table>
-<p>The first two rows borrow their required 3s and return the same number of 11s. Instruction 1 restores the 3s before anything else runs. Writing just the two net multipliers would lose the guards to cancellation. Once the transfers finish, instruction 4 converts the remaining one or two 3s into 7s. In particular,</p>
-\[
-9W(a,b,0,r)\longrightarrow\cdots\longrightarrow W(0,0,b+2,a+r).
-\]
-
-<h2>Trial division</h2>
-<p>The seed steps to \(5\) by instruction 8. At \(5^{n-1}\), instruction 9 produces \(9W(2,n-2,0,0)\). The transfers above give \(W(0,0,n,2)\): a full dividend \(n\) and trial divisor \(2\).</p>
-<p>More generally, a round of division by \(d\) starts at</p>
-\[
-W(0,n-v,v,d),\qquad 1\le v\le n,\quad 2\le d\le n.
-\]
-<p>Initially \(v=n\). Instruction 5 pairs a 7 and a 13 into a 2 and a 5, as often as possible. There are three exits.</p>
+<p>Kilminster uses separate instructions for moving between phases. The search instead looked for small walks in the \((X,Y)\) plane with several different cycles, then assigned changes to the other four exponents. Rows 1–5 preserve both \(A+F-X\) and \(3B+D-X+2Y\). A word such as <code>54</code> means row 5 followed by row 4. The following cycles return \(X,Y\) to their starting values:</p>
 <ul>
-<li><strong>More dividend, \(v&gt;d\).</strong> The state is \(W(d,n-v+d,v-d,0)\). Instruction 6 trades one 7 for a 3. The second transfer moves all \(d\) twos back to 13s and instruction 4 returns the borrowed 7. This starts another round with \(v-d\) in place of \(v\).</li>
-<li><strong>Exact exhaustion, \(v=d\).</strong> The state is \(W(d,n,0,0)=2^d5^n\). No 7 or 13 remains. This is the answer.</li>
-<li><strong>Short last round, \(v&lt;d\).</strong> The state is \(W(v,n,0,d-v)\). Instruction 7 uses one remaining 13 and two 5s to give \(9W(v+2,n-2,0,d-v-1)\). The two transfers rebuild the dividend and set the new divisor to \((v+2)+(d-v-1)=d+1\).</li>
+<li><code>5212323</code> converts one \(B\) into three \(D\), preparing the dividend.</li>
+<li><code>54</code> trades one \(F\) and three \(D\) for one \(A\) and one \(B\), counting a pair.</li>
+<li><code>22121</code> converts one \(A\) back to one \(F\), reloading the divisor.</li>
 </ul>
-<p>Each repeated round subtracts \(d\), so the exact exit occurs if and only if \(d\mid n\). Each failed trial increases \(d\), and \(n\) itself cannot fail. Thus the first answer uses exactly \(d=f\). All intermediate states before the answer have a factor from \(3,7,11,13\), apart from the starting power of 5. At the answer instruction 8 removes every 2, one by one. After the first removal the exponent of 2 is strictly below \(n\). No other output is possible, and \(5^n\) starts the next candidate.</p>
+<p>The cycles have different entry points. When a data counter runs short, priority sends the machine into a different part of the same five-row program. No separate instruction is needed just to select the next loop.</p>
 
-<h2>Can the three transfer instructions become two?</h2>
-<p>There is a local obstruction to eight fractions. Keep the six operations 4–9 as single fractions and replace instructions 1–3 by at most two arbitrary positive rationals. Allow any reordering, and allow the transfers to reuse any instructions, but preserve the transfer endpoints and costs: at most two steps for \(13/2\) and three for \(7/5\). Nine is optimal <em>in this model</em>. The following hand proof needs just five transitions from the actual run:</p>
+<h2>One candidate, from start to answer</h2>
+<h3>Prepare the dividend</h3>
+<p>Row 7 takes the seed to \(5\). In general, from \(5^{n-1}\), row 8 gives \(P(1)\) for \(d=2\), where</p>
+\[
+ P(k)=(0,n-k,d,3k-2,0,1),\qquad 1\le k\le n.
+\]
+<p>At \(k&lt;n\), <code>5212323</code> gives \(P(k+1)\). At \(k=n\), <code>5234</code> counts the first pair, leaving \(T(1,1)\) in the notation</p>
+\[
+ T(a,b)=(a,b,d-a,3(n-b),0,0).
+\]
+<h3>Count to the end of the dividend</h3>
+<p>At \(T(a,b)\) with \(a&lt;d\) and \(b&lt;n\), <code>54</code> gives \(T(a+1,b+1)\). Indeed \(X=Y=0\) initially rules out rows 1–4. Row 5 sets both to one, leaving at least two \(D\) and one \(F\); now row 4 wins.</p>
+<p>At \(T(d,b)\) with \(b&lt;n\), we have completed a block of \(d\) pairs, so \(b\ge d\ge2\). Reload without advancing \(b\):</p>
+<ol>
+<li><code>552121</code> gives \((d,b-2,0,3(n-b)-2,0,4)\).</li>
+<li>Repeat <code>22121</code> exactly \(d\) times to move all \(A\) into \(F\).</li>
+<li><code>22123234</code> gives \(T(0,b)\), ready for another pair.</li>
+</ol>
+<p>Thus after counting \(b\) pairs and before a possible reload, \(a=1+((b-1)\bmod d)\). In particular, at \(b=n\), we have \(a=d\) exactly when \(d\mid n\). The machine does not reload a completed block if there is nothing left to count.</p>
+<h3>Try the next divisor on failure</h3>
+<p>At \(T(a,n)\) with \(1\le a&lt;d\), necessarily \(d&lt;n\) and \(n\ge3\). Row 6 gives \((a+3,n-3,d-a-1,2,1,4)\). Again move every \(A\) into \(F\), this time with <code>21221</code> if \(n&gt;3\) or <code>22121</code> if \(n=3\). The latter case needs its own word because the \(B\) counter starts empty. Both leave</p>
+\[
+ (0,n-3,d+2,2,1,4).
+\]
+<p>Now <code>221232345323</code> gives \((0,n-3,d+1,7,0,1)\), exactly \(P(3)\) for the next divisor \(d+1\). The candidate stays fixed.</p>
+<h3>Observe and restart</h3>
+<p>The first success is \(T(d,n)=(d,n,0,0,0,0)\). We have found the least divisor greater than one, so the state equals \(10^n\) if and only if \(n\) is prime. For example the answers for \(3,4,5\) are \(1000,2500,100000\). Row 7 removes the twos one by one; after the first removal \(A&lt;B\), so no further output occurs. At \(5^n\), row 8 starts the next candidate. Each preparation advances \(k\), each counting round advances \(b\), and the reload loops drain \(A\). Failed trials increase \(d\), and \(n\) itself cannot fail.</p>
+
+<h2>Checking priority and ruling out hidden outputs</h2>
+<p>Net multipliers alone do not certify a word. The following table gives the coordinate minima for each use. Any nonnegative increments on the indicated free coordinates can be carried unchanged through the entire word. All other inputs are fixed at the displayed values.</p>
 <table>
-<thead><tr><th>Start step (seed = 0)</th><th>Required transition</th><th>Step budget</th></tr></thead>
+<thead><tr><th>Minimum \((A,B,F,D,X,Y)\)</th><th>Free</th><th>Word</th></tr></thead>
 <tbody>
-<tr><td>46</td><td>\(1000\to500\)</td><td>1</td></tr>
-<tr><td>24</td><td>\(700\to300\)</td><td>1</td></tr>
-<tr><td>8</td><td>\(8281\to910\)</td><td>1</td></tr>
-<tr><td>25</td><td>\(300\to1950\)</td><td>2</td></tr>
-<tr><td>50</td><td>\(900\to1260\)</td><td>3</td></tr>
+<tr><td>\((1,1,0,0,0,0)\)</td><td>AB</td><td><code>7</code></td></tr>
+<tr><td>\((0,1,0,0,0,0)\)</td><td>B</td><td><code>8</code></td></tr>
+<tr><td>\((0,1,2,1,0,1)\)</td><td>BFD</td><td><code>5212323</code></td></tr>
+<tr><td>\((0,0,2,4,0,1)\)</td><td>FD</td><td><code>5234</code></td></tr>
+<tr><td>\((0,1,1,3,0,0)\)</td><td>ABFD</td><td><code>54</code></td></tr>
+<tr><td>\((2,2,0,3,0,0)\)</td><td>ABD</td><td><code>552121</code></td></tr>
+<tr><td>\((1,0,0,1,0,4)\)</td><td>ABFD</td><td><code>22121</code></td></tr>
+<tr><td>\((0,0,2,1,0,4)\)</td><td>BFD</td><td><code>22123234</code></td></tr>
+<tr><td>\((1,3,1,0,0,0)\)</td><td>ABF</td><td><code>6</code></td></tr>
+<tr><td>\((1,1,0,2,1,4)\)</td><td>ABF</td><td><code>21221</code></td></tr>
+<tr><td>\((1,0,0,2,1,4)\)</td><td>AF</td><td><code>22121</code></td></tr>
+<tr><td>\((0,0,4,2,1,4)\)</td><td>BF</td><td><code>221232345323</code></td></tr>
 </tbody>
 </table>
-<p>Reduce every fraction. The first move at \(300\) must beat \(1/2\) and so cannot be enabled at \(1000\). Its denominator must consume the sole 3 in \(300\). It cannot be \(7/3\), since \(700\) goes straight back to \(300\). Call this new fraction \(U\) and put \(q=300U\). The second move must restore exactly one 3. Of the six fixed fractions only \(3/7\) does that, but it would require \(q=4550\), where \(10/91\) takes priority over \(3/7\) by the transition at \(8281=91^2\). Thus both new fractions are needed: \(U\) followed by \(V\), with \(UV=13/2\).</p>
-<p>Now \(900=3\cdot300\). No denominator contains two 3s, so the same first move gives \(3q\). At \(q\) the chosen rule is \(V\). At \(3q\) it must be \(V\) or a rule newly enabled by the extra 3, namely \(U\) or \(7/3\).</p>
-<ul>
-<li>With \(V\) the result is \(5850\), requiring \(14/65\) to finish. This is neither fixed nor new: both new fractions change the exponent of 3.</li>
-<li>With \(7/3\) the result is \(7q\). To reach \(1260\) the last rule must supply two 3s, hence be \(36/325\) or \(36/5\). Both denominators are coprime to 7. Any such rule enabled at \(7q\) was already enabled at \(q\), behind \(V\), which is still enabled.</li>
-<li>With \(U\) the last rule must again supply two 3s. This forces \(U^2=7/36\) or \(U^2=455/36\), neither a rational square since the exponent of 7 is odd.</li>
-</ul>
-<p>This rules out the proposed guard sharing, not longer transfers, other encodings or different algorithms. The nine-fraction listing is unchanged. Rocq checks its execution and outputs, not this restricted lower bound.</p>
+<p>To verify a row, start at the minimum and add the instruction vectors in order. Each chosen instruction succeeds there, and each earlier instruction would make a <em>fixed</em> coordinate negative. Every source within the words other than the single steps 7 and 8 has a positive \(F,D,X\) or \(Y\), hence a prime factor other than 2 or 5. In particular there is no hidden power of ten inside a transfer.</p>
+<p>Rocq does the check on integers. For a minimum integer \(x\), represent extra factors by \(t\) coprime to a mask \(q\) supported on fixed coordinates. A rejected fraction \(u/v\) has \(\gcd(v,q)\nmid xu\); multiplying by \(t\) cannot supply the missing factor. An accepted step simply carries \(t\) to the next state. The resulting paths log every positive power of ten at the source of a step. The theorem <code>primegame</code> gives the exact log from 5 to \(5^{m+1}\) for every \(m\ge0\); <code>infinite</code> proves nonhalting. The Python test independently checks the literal orbit against ordinary division, including the preparation and counting states.</p>
 
-<h2>Sources and checks</h2>
-<p>See J. H. Conway, <a href="https://doi.org/10.1007/978-1-4612-4808-8_2">FRACTRAN: A Simple Universal Programming Language for Arithmetic</a> (1987), and <a href="https://oeis.org/A007542">OEIS A007542</a> for the fourteen-fraction comparison. The <a href="https://esolangs.org/wiki/Fractran">Esolang article</a> credits Kilminster. Alois P. Heinz’s <a href="https://oeis.org/A183132">OEIS A183132</a> gives the same nine fractions, seed and output convention. The test checks the first 10,547 integers including the seed against a digest of <a href="https://oeis.org/A183132/b183132.txt">Heinz’s table</a>. OEIS content: The OEIS Foundation Inc., <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+<h2>Comparison and credit</h2>
+<p>The eight fractions come from the prime-generator search in this repository. For the earlier programs see J. H. Conway, <a href="https://doi.org/10.1007/978-1-4612-4808-8_2">FRACTRAN: A Simple Universal Programming Language for Arithmetic</a> (1987), <a href="https://oeis.org/A007542">OEIS A007542</a> and the <a href="https://esolangs.org/wiki/Fractran">Esolang account of Kilminster’s program</a>. Alois P. Heinz’s <a href="https://oeis.org/A183132">OEIS A183132</a> describes Kilminster’s nine-fraction orbit and the power-of-ten convention, not the new orbit. OEIS content: The OEIS Foundation Inc., <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>

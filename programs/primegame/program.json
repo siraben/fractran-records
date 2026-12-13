@@ -1,9 +1,9 @@
 {
-  "title": "Kilminster’s PRIMEGAME",
-  "summary": "A shared control reset lets two trial-division loops generate the primes in nine fractions.",
-  "fractions": ["3/11", "847/45", "143/6", "7/3", "10/91", "3/7", "36/325", "1/2", "36/5"],
+  "title": "Eight-fraction PRIMEGAME",
+  "summary": "Five shared instructions prepare the dividend, count off a divisor and reload it for another round.",
+  "fractions": ["27/1886500", "26950/9", "507/26950", "5/39039", "42/13", "766584/1375", "1/2", "4719/1"],
   "seed": "10",
   "output": "After the seed, record the exponent whenever the entire integer is a positive power of 10.",
   "example": "2, 3, 5, 7, 11, 13, 17, …",
-  "formal": "Rocq proves nonhalting from 10 and the exact output for every finite candidate range: the first step is 10 → 5, and for every m ≥ 0 the path from 5 to 5^(m+1) logs precisely the primes from 2 through m+1, in order. The local fraction-count bound is a separate hand proof."
+  "formal": "For these eight fractions, Rocq proves nonhalting from 10 and the exact outputs for every finite candidate range. The first step is 10 → 5. For every m ≥ 0 the path from 5 to 5^(m+1) logs precisely the prime exponents from 2 through m+1, in order."
 }
