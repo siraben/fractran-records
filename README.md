@@ -20,8 +20,20 @@ python3 -m unittest -v  # literal integer execution and guest-state traces
 ```
 
 [program.py](program.py) is the ordered, factored listing. [verify.py](verify.py)
-expands it, folds the two mode-restoration fractions, and batches repeated
-steps, including two-step loops with an unconditional return. It compares
+expands it. [accelerator.py](accelerator.py) folds the two mode-restoration
+fractions and precomputes eligible rules per mode. It detects exact repeated
+states and accelerates linear cycles, an idea also used by
+[pimlu's Fast FRACTRAN](https://github.com/pimlu/fractran).
+
+On returning to a mode, the simulator computes the net register change of
+the path. For every step it records the slack of every successful test and
+one failed test per higher-priority rule. A test with slack `s` losing `d>0`
+per repetition permits `floor(s/d)` more repetitions. The minimum bound
+is safe for the entire path; no finite bound means the path repeats forever.
+For batched stationary runs the simulator uses the tightest slack across
+the run. A 64-entry path window limits work, not correctness.
+
+The verifier compares
 halting and cycles against a direct guest interpreter. A timeout is an error,
 not evidence of divergence. [test_program.py](test_program.py) also runs
 small examples using just integer divisibility and multiplication, without
