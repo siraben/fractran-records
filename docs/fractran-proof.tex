@@ -1,0 +1,220 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm,top=25mm,bottom=24mm,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,tabularx,microtype,xcolor,tikz,fancyhdr,hyperref}
+\usetikzlibrary{positioning,arrows.meta}
+\definecolor{ink}{HTML}{142D40}
+\definecolor{sea}{HTML}{00685E}
+\definecolor{rust}{HTML}{99401D}
+\definecolor{mist}{HTML}{E8F4F0}
+\hypersetup{colorlinks=true,urlcolor=sea,linkcolor=sea,pdftitle={Nineteen fractions: a proof of FRACTRAN self-interpretation},pdfauthor={siraben / fractran-self-interp}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{sea}FRACTRAN\enspace /\enspace SELF-INTERPRETATION}
+\fancyhead[R]{\small\sffamily\color{ink}Correctness proof}
+\fancyfoot[L]{\small\sffamily\color{ink}siraben / fractran-self-interp}
+\fancyfoot[R]{\sffamily\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}\raggedbottom
+\setlength{\abovedisplayskip}{7pt}\setlength{\belowdisplayskip}{7pt}
+\setlength{\textfloatsep}{10pt}\setlength{\intextsep}{10pt}
+\newcommand{\topic}[2]{{\color{sea}\sffamily\bfseries #1}\par{\LARGE\bfseries\color{ink}#2\par}\smallskip}
+\newcommand{\lead}[1]{\par\smallskip{\sffamily\bfseries\color{sea}#1}\par\nopagebreak}
+\newcommand{\repo}[2]{\href{https://github.com/siraben/fractran-self-interp/blob/main/#1}{#2}}
+\newcommand{\run}{\mathrel{\longrightarrow}}
+\newcommand{\bx}[1]{\par\smallskip\begingroup\setlength{\fboxsep}{9pt}\noindent\colorbox{mist}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{#1}}\endgroup\par\smallskip}
+\tikzset{card/.style={draw=sea,rounded corners=3pt,fill=mist,minimum height=9mm,inner xsep=6pt,font=\small},flow/.style={-{Stealth[length=2.1mm]},thick,draw=ink},note/.style={font=\small\sffamily,text=ink}}
+\begin{document}\color{ink}
+\topic{01 / THE CLAIM}{Nineteen fractions that interpret FRACTRAN}
+A FRACTRAN program is a finite ordered list of positive fractions. Its entire state is one positive integer. Starting at $N$, scan from the left for the \emph{first} $a/d$ for which $Na$ is divisible by $d$. Replace $N$ by $Na/d$ and start the scan again. If none works, halt. For instance $[1/2]$ sends $12\run6\run3$ and stops, whereas $[1/1]$ runs forever. Fractions need not be supplied in lowest terms.
+
+\bx{\textbf{Theorem.} Let $G$ be any such program and $N>0$ an integer. Let $F$ be the encoding below. The fixed list $I$ on page 2, started at
+\[S(G,N)=11^F\,37^N\,2^2\,5^{36}\,13^5\,19^2,\]
+halts if and only if $G$ started at $N$ halts. This is a statement about termination, not equality of final integers or optimality of the length 19.}
+
+\lead{A program inside an exponent}
+Write the fractions in reverse order. Within each fraction write the numerator and then denominator in ordinary binary. Separate consecutive fields by the digit 2 and prefix one more 2. Read the result in base three. For the empty list set $F=0$. The least significant digit is read first, so the interpreter encounters the \emph{first denominator} first, with its least significant bit first. The leading 2 terminates the last field.
+
+Figure~\ref{fig:tape} shows the guest $G=[3/2,1/5]$. For $N=5$, the first product $15/2$ fails; the second succeeds, producing 1. The fresh scan at 1 fails twice and halts.
+\begin{figure}[ht]\centering
+\begin{tikzpicture}[cell/.style={card,minimum width=13mm,font=\large\ttfamily},sep/.style={cell,fill=white,draw=rust,text=rust,minimum width=8mm}]
+\node[sep] (s) {2};
+\node[cell,right=1mm of s] (a) {1};
+\node[sep,right=1mm of a] (sa) {2};
+\node[cell,right=1mm of sa] (b) {101};
+\node[sep,right=1mm of b] (sb) {2};
+\node[cell,right=1mm of sb] (c) {11};
+\node[sep,right=1mm of c] (sc) {2};
+\node[cell,right=1mm of sc] (d) {10};
+\foreach \v/\lab in {a/1,b/5,c/3,d/2} {\node[note,above=1mm of \v] {\lab};}
+\coordinate[below=4mm of d.south east] (start);
+\coordinate[below=4mm of s.south west] (stop);
+\draw[flow] (start) -- node[note,below]{read from right to left} (stop);
+\end{tikzpicture}
+\caption{The tape for $[3/2,1/5]$. Boxes containing 2 are separators. The binary fields have decimal values shown above. The whole string is $F=460614$.}\label{fig:tape}
+\end{figure}
+
+For example, dividing $460614$ repeatedly by three yields remainders $0,1,2,1,1,2$ in the first six steps. The first two bits contribute $0\cdot1+1\cdot2=2$; after the separator the next two contribute $1\cdot1+1\cdot2=3$. The remaining integer is 631, exactly the code of $[1/5]$. This is why a failed trial need not rewind the tape.
+
+\lead{What counts as a proof?}
+Call $G$ the guest and $I$ the interpreter. We exhibit a precise interpreter state at the start of each guest scan. A finite, nonempty run from there either returns to the same kind of state with the correct new guest integer, or reaches a genuine halt. We will account for every internal loop. Matching only a few examples would not rule out an interpreter that gets stuck on a different input.
+
+\newpage
+\topic{02 / THE MACHINE}{How to read the complete program}
+Write the current integer as a product of prime powers. The exponent of a prime is its \emph{register}. By unique factorization, multiplying by a reduced fraction adds its signed exponents exactly when no register would become negative. Thus $X-1,Y+1$ means divide by the prime for $X$ and multiply by that for $Y$, requiring $X\ge1$. Updates in a row happen together. Our data registers are
+\[
+\begin{array}{c|rrrrrrrrr}
+\text{register}&P&T&C&X&Y&A&B&D&R\\ \hline
+\text{prime}&31&13&11&17&37&19&29&41&23
+\end{array}
+\]
+$P,T,C$ store the tape. $X$ saves the guest state and $Y$ builds its replacement. $A,B$ hold a binary weight. $D,R$ encode the divisor and remainder.
+
+\lead{Four more primes encode the current mode}
+The first two fractions are $2/3$ and $5/7$. They run until no 3 or 7 remains. At that point the control factor is $2^m5^{38-m}$. For a row $[l,h]$ with jump $j$ in Table~\ref{tab:rules}, multiply the indicated data fraction by
+\[
+\frac{3^{l+j}7^{38-h-j}}{2^l5^{38-h}}.
+\]
+This tests $l\le m\le h$. After the two restorers finish, the exponent of 2 is $m-l+(l+j)=m+j$, and that of 5 is $38-m-j$. Initially $m=2$. We count a row and its finite restoration as one transition. A singleton interval is printed as one number.
+\begin{table}[ht]\centering\small
+\begin{tabular}{@{}rrrrl@{}}\toprule
+No. & Mode & $j$ & & Data changes in prime exponents\\\midrule
+3 & $2$--$13$ & $+25$ && $R-1,\ T+74,\ P+1,\ C-2,\ A-1,\ D+3$\\
+4 & $1$--$4$ & $0$ && $B-1$\\
+5 & $0$--$6$ & $0$ && $Y-1,\ B-1$\\
+6 & $2$--$6$ & $-2$ && $X-1,\ Y+1,\ B+1,\ T-2$\\
+7 & $2$ & $0$ && $C-1,\ T+28$\\
+8 & $6$ & $0$ && $D-2$\\
+9 & $7$ & $0$ && $Y-1,\ X+1,\ A+2$\\
+10 & $14$ & $0$ && $B-1,\ A+4,\ D+2$\\
+11 & $15$ & $0$ && $B-1,\ A+4,\ D-2,\ R+1$\\
+12 & $15$ & $-2$ && $B-1,\ A+4,\ Y+1,\ T-2$\\
+13 & $22$--$23$ & $0$ && $A-2,\ B+1$\\
+14 & $22$--$23$ & $0$ && $T-84,\ C+2,\ P+4$\\
+15 & $22$--$38$ & $-21$ && $T-77,\ C+2,\ D-1,\ A+1$\\
+16 & $22$--$23$ & $-8$ && $T-50,\ C+1,\ P+2$\\
+17 & $18$--$19$ & $0$ && $B-1,\ A+4$\\
+18 & $18$--$38$ & $-4$ && $P-1,\ T+3$\\
+19 & $0$--$21$ & $+2$ && $T+2$\\\bottomrule
+\end{tabular}
+\caption{The 17 data rows, in priority order after the two restorers. These are fractions, not subroutines. Row 19 is the only fallback.}\label{tab:rules}
+\end{table}
+
+For example, row 19 is $3^2 7^{15}13^2/5^{17}$. It needs at least 17 factors of 5, hence $m\le21$. The restorers put back 15 of them and add two factors of 2. The exponent of 13 increases by two: this single fraction advances both $m$ and $T$.
+
+\newpage
+\topic{03 / DECODING}{One ternary digit at a time}
+At the beginning of a fraction let $U$ be the integer encoding the still untried suffix. The following is the \emph{scan invariant} at mode 22:
+\[T=28U+25,\quad C=F-U,\quad Y=N,\quad A=2,\quad P=X=B=D=R=0.\]
+Initially $C=F$, $T=5$, $Y=N$, $A=2$ in mode 2. Row 7 converts each $C$ into 28 units of $T$. Ten fallbacks then lead to mode 22 and add 20 more $T$, establishing the invariant for $U=F$. The first input exponent is exactly $F$, not $28F$.
+
+\lead{Conservation and the reader}
+Every row in Table~\ref{tab:rules} preserves the following identity at restored modes:
+\begin{equation}T-m+7P+28C=28F+3.\label{eq:tape}\end{equation}
+For example row 3 changes the left side by $74-25+7-56=0$. At any digit boundary, use $e=0$ for the denominator and $e=1$ for the numerator. At mode $22+e$ we have $T=28U+25+e$, $P=B=0$ and $A=2w+e$, with weight $w$. Row 13 moves pairs of $A$ into $B$, leaving $B=w$, $A=e$.
+
+Write $U=3q+t$, where $t\in\{0,1,2\}$. Row 14 fires exactly $q$ times: $T$ falls by 84 per step to $28t+25+e<84$, $P$ becomes $4q$, and $C$ grows by $2q$. Figure~\ref{fig:digits} shows the remaining tests in priority order. Page 4 proves that $D\ge1$ at every real separator.
+\begin{figure}[ht]\centering
+\begin{tikzpicture}
+\node[card] (r) {$m=22+e$};
+\node[card,right=40mm of r] (one) {$14+e$: add weight};
+\node[card,above=9mm of one] (two) {$1+e$: finish field};
+\node[card,below=9mm of one] (zero) {$18+e$: double only};
+\draw[flow] (r.north) |- node[note,pos=.73,above] {$81+e$} (two.west);
+\draw[flow] (r.east) -- node[note,above] {$53+e$} (one.west);
+\draw[flow] (r.south) |- node[note,pos=.73,below] {$25+e,\ P>0$} (zero.west);
+\end{tikzpicture}
+\caption{Branching on the residual $T$. From top to bottom: rows 15, 16 and 18. At $T=25$, $P=0$, the exhausted denominator reader halts.}\label{fig:digits}
+\end{figure}
+
+\lead{Why the next digit is correct}
+On a one bit row 16 spends 50 $T$, adds two $P$ and one $C$. On a zero bit, $q>0$ because the highest digit is a separator; row 18 spends one $P$. Both paths consume $B$ before the load loop. From mode $18+e$, a load goes back four modes. With $B=0$, two fallbacks return, so each trip replaces one $P$ by seven $T$. Two final fallbacks reach $22+e$. Now $P=0$ and $C$ grew by $2q+t=U-q$, so~\eqref{eq:tape} gives $T=28q+25+e$. The same accounting applies across a separator unless the scan restarts. If $U=0$, neither a digit nor a load is possible; mode 22 has no fallback.
+
+\newpage
+\topic{04 / ARITHMETIC}{Multiplication and division during parsing}
+The least significant bit of a binary integer has weight 1. Successive weights are $1,2,4,\ldots$; summing the weights of its set bits gives the integer. Here each bit turns every unit of $B$ into four $A$. Since $A$ initially has the spare token $e$, its new value is $4w+e=2(2w)+e$. Thus the next weight doubles. Row 17 does this alone for zero bits. For set bits, rows 10--12 do arithmetic at the same time.
+
+\lead{Denominator $d$}
+Starting at $w=1$, row 10 adds $2w$ to $D$ for each set bit. Thus $D=2d>0$ at the separator. Row 15 uses one $D$ and adds one $A$, entering mode 1. Row 4 drops the spent $B$. Modes 3 and 5 see $X=0$, so row 6 cannot fire. In mode 7, row 9 converts each $Y$ into one $X$ and two $A$. The numerator now starts with
+\[X=N,\quad Y=R=0,\quad D=2d-1,\quad A=2N+1.\]
+Its first weight is $N$. This is how the interpreter multiplies by the guest state without first storing the numerator.
+
+\lead{Numerator $a$}
+Let $s$ count the units of set-bit weight processed so far. After each unit, including any carry, we claim
+\begin{equation}dY+R=s,\quad 0\le R<d,\quad D=2(d-1-R)+1.\label{eq:division}\end{equation}
+This holds at $s=0$. In mode 15, if $D\ge2$, then $R<d-1$. Row 11 moves two $D$ into one $R$. Otherwise $D=1$ and $R=d-1$. Row 12 increments $Y$ and enters mode 13. Resetting $R$ to zero adds $2(d-1)$ to $D$, as shown below. Both cases increase $dY+R$ by one. For $d=1$ every unit carries and no reset iterations are needed.
+
+\lead{Why a reset can borrow a separator}
+Row 16 left $T=4$ on this set bit. Row 12 spends two $T$. The cycle in Figure~\ref{fig:carry} runs once per unit of $R$. Row 3 can borrow two $C$ and one $A$: the denominator separator supplied two $C$, and the carry just added four $A$. Row 3 adds three $D$ and one $P$, enabling the next load. Row 15 returns the borrowed $C,A$ and takes back one $D$.
+\begin{figure}[ht]\centering
+\begin{tikzpicture}
+\node[card] (i) {$13:2$};
+\node[card,right=19mm of i] (j) {$38:76$};
+\node[card,right=19mm of j] (k) {$34:79$};
+\node[card,right=19mm of k] (l) {$13:2$};
+\draw[flow] (i) -- node[note,above]{row 3} (j);
+\draw[flow] (j) -- node[note,above]{row 18} (k);
+\draw[flow] (k) -- node[note,above]{row 15} (l);
+\end{tikzpicture}
+\caption{One carry-reset iteration, labelled $m:T$. At 76 the separator threshold 77 is missed; at 79 it is met. The net data change is $R-1,D+2$.}\label{fig:carry}
+\end{figure}
+
+When $R=0$, the fallback returns to 15 with $T=4$. At the end $s=Na$, so~\eqref{eq:division} gives the exact quotient and remainder. The odd $D$ allows row 15 to fire. It leaves $D=2(d-1-R)$ and adds one $A$ to the spare token, restoring $A=2$.
+
+\newpage
+\topic{05 / SHARED ERASURE}{One cancellation rule, two outcomes}
+At the numerator separator, mode 2 has $T=5$, $X=N$, $Y=\lfloor Na/d\rfloor$, $R=Na\bmod d$, and $B=N2^k$ for a $k$-bit numerator $a$. The final weight has already doubled past the highest bit. This gives a strict bound:
+\bx{\centering $\displaystyle B=N2^k>Na\ge\lfloor Na/d\rfloor=Y.$\par\smallskip
+\raggedright Even if the quotient is much larger than the input, enough $B$ remains to cancel every $Y$. For example, $N=5$, $a/d=31/2$ gives $B=160$, $Y=77$, $R=1$.}
+
+\lead{Success: preserve the quotient and erase the old state}
+If $R=0$, row 3 is disabled. Row 4 has priority over row 5 and discards all $B$. Row 6 then turns one $X$ into one $Y$ and one $B$, spending two $T$ to enter mode 0. There row 4 is unavailable, but row 5 cancels the new pair. The fallback returns to mode 2 with $T=5$. This repeats exactly $N$ times: $X$ disappears and $Y$ is unchanged. Row 7 now rewinds $C$ into $T$. Mode 6 clears the even $D$ by row 8. Once $P$ has drained, $C=0$ implies $U=F$ by~\eqref{eq:tape}. The first fraction will be tried on the quotient.
+
+\lead{Failure: erase the quotient and preserve the old state}
+If $R>0$, row 3 wins \emph{before} row 4 can discard $B$. Table~\ref{tab:reset} shows the key difference from a carry. The first trip skips the load and leaves one extra $P$. Each trip consumes one $R$ and adds two $D$ while restoring $A,C$. The real separator guaranteed $A=2$ and $C\ge2$.
+\begin{table}[ht]\centering
+\begin{tabular}{@{}lll@{}}\toprule
+Purpose & Path in $m:T$ & Rows\\\midrule
+Reject once & $2:5\to27:79\to6:2$ & 3, 15\\
+Drain remaining $R$ & $6:2\to31:76\to27:79\to6:2$ & 3, 18, 15\\
+Carry reset & $13:2\to38:76\to34:79\to13:2$ & 3, 18, 15\\\bottomrule
+\end{tabular}
+\caption{Three uses of row 3. The starting value of $T$ decides whether the borrowed separator can fire immediately.}\label{tab:reset}
+\end{table}
+
+In mode 6 row 5 now cancels all $Y$ against $B$. Row 6 converts one $X$ into $Y+B$ and goes to mode 4 with $T=0$. Here row 4 discards all $B$, including the initial surplus. Since $N>0$, there is always a first trip. Row 6 cannot fire again at $T=0$. The fallback returns to 6 with $T=2$ and $B=0$, so the recovered $Y$ survives. Exactly $N$ trips restore $Y=N$ and exhaust $X$. Row 8 clears $D$.
+
+The counterweight $C$ has not been rewound. After loading, equation~\eqref{eq:tape} restores exactly the untried suffix. Even a final failed fraction takes this path: the extra $P$ is loaded, leaving $T=25$ at 22, so the machine halts.
+
+\lead{The example from page 1}
+For $N=5$ and $3/2$, the computed pair is $(Y,R)=(7,1)$ and $B=20$. Seven cancellations leave $B=13$. The first trip through mode 4 drops those 13 units and one new unit. After five trips $Y=5$. The next trial, $1/5$, produces $(1,0)$, so the interpreter rewinds with $Y=1$ instead.
+
+\newpage
+\topic{06 / SIMULATION}{Why halting agrees in both directions}
+Let $E(G,N)$ denote the scan invariant at mode 22 with $U=F$, $C=0$. Write $\run^+$ for one or more interpreter applications, including any restorations. Figure~\ref{fig:sim} summarizes the correspondence we have proved.
+\begin{figure}[ht]\centering
+\begin{tikzpicture}
+\node[card,minimum width=32mm] (n) {guest $N$};
+\node[card,right=49mm of n,minimum width=32mm] (q) {guest $Q$};
+\node[card,below=15mm of n,minimum width=32mm] (en) {$E(G,N)$};
+\node[card,below=15mm of q,minimum width=32mm] (eq) {$E(G,Q)$};
+\draw[flow] (n) -- node[note,above]{one guest step} (q);
+\draw[flow] (en) -- node[note,above]{finite, nonempty run} (eq);
+\draw[flow,dashed] (n) -- node[note,left]{encode} (en);
+\draw[flow,dashed] (q) -- node[note,right]{encode} (eq);
+\end{tikzpicture}
+\caption{Simulation of a successful scan. Dashed arrows associate guest states with interpreter checkpoints; they are not execution steps.}\label{fig:sim}
+\end{figure}
+
+\lead{Scan lemma}
+Each transfer consumes a finite counter. A carry has finitely many resets, each set bit has finitely many weight units, and every decoded digit replaces positive $U$ by $\lfloor U/3\rfloor<U$. Every failed test removes exactly one guest fraction from the suffix. Thus no individual scan can run forever. By induction on the suffix length, a scan with no applicable fraction reaches a halt. Otherwise it selects the \emph{first} applicable fraction and reaches $E(G,Q)$ with its exact product $Q$. This run is nonempty: it passes through the denominator separator in mode 1, distinct from the starting mode 22.
+
+\lead{Theorem}
+Loading $S(G,N)$ reaches $E(G,N)$ in finitely many steps. If the guest halts after $h$ successful scans, induction on $h$ concatenates their finite simulations and the final unsuccessful scan. Conversely, suppose the interpreter halts after a finite number of applications. A successful guest scan forces the corresponding interpreter prefix by determinism. Its length is positive, leaving strictly fewer applications until halt. Induction on that remaining length implies guest termination. This argument covers a guest step with $Q=N$, even though its two checkpoints are identical.\hfill$\square$
+
+\lead{What this does not decide}
+The theorem gives a way to simulate a computation, not an algorithm that always answers whether it halts. On a nonterminating guest the interpreter itself runs forever. Nor does a smaller number of fractions imply faster execution: even the first load performs one transfer per unit of $F$.
+
+\lead{Check the argument independently}
+The \repo{proof/Theorem.v}{Rocq theorem} uses ordinary integer FRACTRAN on both sides. It checks the printed fractions, prime-exponent semantics, restoration, and the two inductions. From the \href{https://github.com/siraben/fractran-self-interp}{repository}, run \texttt{nix flake check}. To typeset this source, run \texttt{tectonic fractran-proof.tex}.
+
+{\small\textbf{Sources.} \href{https://codegolf.stackexchange.com/q/204779}{Bubbler's challenge} fixes the encoding and halting criterion. This construction adapts \href{https://codegolf.stackexchange.com/a/246682}{benrg's 24-fraction solution}, including its interval modes. The \repo{program.py}{19-fraction listing} and this exposition are distributed under \href{https://creativecommons.org/licenses/by-sa/4.0/}{CC BY-SA 4.0}.}
+\end{document}
