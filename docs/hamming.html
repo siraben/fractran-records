@@ -4,7 +4,8 @@
 <title>Hamming weight · FRACTRAN Records</title>
 <link rel="stylesheet" href="vendor/katex/katex.min.css"><link rel="stylesheet" href="style.css">
 <script defer src="vendor/katex/katex.min.js"></script><script defer src="vendor/katex/auto-render.min.js"></script>
-<script defer src="flow.js"></script><script defer src="gallery.js"></script>
+<script defer src="flow.js"></script><script defer src="control.js"></script>
+<script defer src="gallery.js"></script>
 </head><body>
 <header><a href="./" class="brand">FRACTRAN <span>/</span> Records</a>
 <nav aria-label="Main"><a href="./">Gallery</a><a href="evaluate.html">Evaluator</a><a href="https://github.com/siraben/fractran-records">GitHub</a></nav></header>
@@ -14,8 +15,11 @@
 <div class="actions"><a href="#run">Trace</a><a href="#listing">Listing</a><a href="#proof">Proof</a><a href="https://github.com/siraben/fractran-records/blob/main/programs/hamming/Proof.v">Rocq ↗</a></div></div>
 <section id="run"><h2>Follow the program</h2><p>Start at 2^n. The final integer is 13^h, where h is the number of ones in the binary expansion of n.</p>
 <p class="aside">Start at <code id="seed">8192</code>.</p>
-<figure><div class="flow" id="diagram"></div>
+<div class="switch" role="group" aria-label="Diagram view"><button id="whole" aria-pressed="true">Whole program</button><button id="choices" aria-pressed="false">Control node</button></div>
+<figure id="whole-view"><div class="flow" id="diagram"></div>
 <figcaption>Start at A. Try each group left to right. A single arrow returns to A with the first integral product. A double arrow skips a failed group without multiplying. The last exit halts.</figcaption></figure>
+<figure id="node-view" hidden><div class="flow" id="control"></div>
+<figcaption>Split off all factors of <span id="markers"></span>. The left node shows their product. Each arrow multiplies the remaining integer by its label (blank means 1) and replaces the control factor with the number at the right. Try arrows from top to bottom: single, double, triangle, triangle with chevron, then numbered priorities. A # marks the original rule.</figcaption></figure>
 <div class="console"><div aria-live="polite"><div class="tag" id="position"></div><div id="value"></div><div id="observation"></div><div id="operation"></div></div>
 <div class="buttons"><button id="back">← Back</button><button id="restart">Reset</button><button class="primary" id="step">Step →</button><button id="batch">100 steps</button><button id="observe">Next output</button></div></div>
 <noscript>Enable JavaScript for the flowchart and controls. The listing and proof are below.</noscript>

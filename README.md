@@ -6,7 +6,38 @@ FRACTRAN starts with a positive integer and an ordered list of positive
 fractions. Multiply by the first fraction that gives an integer, then start
 again at the left. If none works, halt.
 
-The gallery gives the ordered fractions, an interactive flowchart and a proof for each entry. The stated counts refer to particular input and output conventions; no global minimality is assumed.
+The [gallery](https://siraben.github.io/fractran-records/) gives the ordered fractions, an interactive Conway-style flowchart and a mathematical proof for each entry. **Next output** runs to the next observation or pauses at a step limit. Switch to **Control node** to see the priority tests at the current integer.
+
+| Program | Fractions | What the Rocq proof checks |
+|---|---:|---|
+| [Prime generator](https://siraben.github.io/fractran-records/primegame.html) | [8](programs/primegame/Proof.v) | All positive powers of ten after the seed, and nonhalting |
+| [Hamming weight](https://siraben.github.io/fractran-records/hamming.html) | [5](programs/hamming/Proof.v) | Output and exact running time for every natural number |
+| [Fibonacci pairs](https://siraben.github.io/fractran-records/fibonacci.html) | [6](programs/fibonacci/Proof.v) | First return from any pair and the infinite output stream |
+| [Self-interpreter](https://siraben.github.io/fractran-records/interpreter.html) | [14](proof/SharedTheorem.v) | Halting equivalence for all guests and positive inputs |
+| [PIGAME](https://siraben.github.io/fractran-records/pigame.html) | [22](programs/pigame/Proof.v) | First power of two, finite Wallis quotient and subsequent outputs |
+
+For PIGAME the [article](https://siraben.github.io/fractran-records/pigame.html#proof) proves the analytic comparison with π separately. Counts refer to the specified input and output conventions. None is a claim of global minimality.
+
+## Eight fractions for the primes
+
+Start at 10. After the seed, record the exponent whenever the **entire** integer is a positive power of 10.
+
+```
+27/1886500, 26950/9, 507/26950, 5/39039,
+42/13, 766584/1375, 1/2, 4719/1
+```
+
+The first three hits are 100, 1000 and 100000 at steps 15, 105 and 500.
+This uses one fewer fraction than [Kilminster’s nine](https://oeis.org/A183132)
+under the same convention. The last fraction always applies if reached.
+The [search notes](programs/prime-search/EIGHT.md) explain how five rules share
+three loops. The [formal proof](programs/primegame/Proof.v) checks the exact
+integer orbit, including the absence of spurious outputs.
+
+```sh
+python3 programs/prime-search/eight.py       # symbolic paths and a million literal steps
+python3 programs/prime-search/synthesize.py  # reconstruct the chosen control walk
+```
 
 ## Self-interpreter
 
@@ -60,7 +91,11 @@ exactly 1, so it restarts the guest at 1. Neither fraction works there.
 
 ## Verification
 
-[SharedTheorem.v](proof/SharedTheorem.v) proves halting equivalence for every
+`nix flake check` runs the Python and Node tests, checks the generated pages,
+compiles all five formalizations and checks them independently with `rocqchk`.
+The optional synthesis and exhaustive search programs are separate from this check.
+
+For the interpreter, [SharedTheorem.v](proof/SharedTheorem.v) proves halting equivalence for every
 finite guest program and positive input. It checks the decimal listing and
 seed above. See the [proof guide](proof/README.md) for the simulation argument.
 

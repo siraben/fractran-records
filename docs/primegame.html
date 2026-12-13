@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eight-fraction PRIMEGAME · FRACTRAN Records</title>
+<link rel="stylesheet" href="vendor/katex/katex.min.css"><link rel="stylesheet" href="style.css">
+<script defer src="vendor/katex/katex.min.js"></script><script defer src="vendor/katex/auto-render.min.js"></script>
+<script defer src="flow.js"></script><script defer src="control.js"></script>
+<script defer src="gallery.js"></script>
+</head><body>
+<header><a href="./" class="brand">FRACTRAN <span>/</span> Records</a>
+<nav aria-label="Main"><a href="./">Gallery</a><a href="evaluate.html">Evaluator</a><a href="https://github.com/siraben/fractran-records">GitHub</a></nav></header>
+<main class="entry" data-slug="primegame">
+<div class="hero"><div class="tag">8 fractions · <a href="./">All programs</a></div>
+<h1>Eight-fraction PRIMEGAME</h1><p class="intro">Five shared instructions prepare the dividend, count off a divisor and reload it for another round.</p>
+<div class="actions"><a href="#run">Trace</a><a href="#listing">Listing</a><a href="#proof">Proof</a><a href="https://github.com/siraben/fractran-records/blob/main/programs/primegame/Proof.v">Rocq ↗</a></div></div>
+<section id="run"><h2>Follow the program</h2><p>After the seed, record the exponent whenever the entire integer is a positive power of 10.</p>
+<p class="aside">Start at <code id="seed">10</code>.</p>
+<div class="switch" role="group" aria-label="Diagram view"><button id="whole" aria-pressed="true">Whole program</button><button id="choices" aria-pressed="false">Control node</button></div>
+<figure id="whole-view"><div class="flow" id="diagram"></div>
+<figcaption>Start at A. Try each group left to right. A single arrow returns to A with the first integral product. A double arrow skips a failed group without multiplying. The final integer rule always applies if reached.</figcaption></figure>
+<figure id="node-view" hidden><div class="flow" id="control"></div>
+<figcaption>Split off all factors of <span id="markers"></span>. The left node shows their product. Each arrow multiplies the remaining integer by its label (blank means 1) and replaces the control factor with the number at the right. Try arrows from top to bottom: single, double, triangle, triangle with chevron, then numbered priorities. A # marks the original rule.</figcaption></figure>
+<div class="console"><div aria-live="polite"><div class="tag" id="position"></div><div id="value"></div><div id="observation"></div><div id="operation"></div></div>
+<div class="buttons"><button id="back">← Back</button><button id="restart">Reset</button><button class="primary" id="step">Step →</button><button id="batch">100 steps</button><button id="observe">Next output</button></div></div>
+<noscript>Enable JavaScript for the flowchart and controls. The listing and proof are below.</noscript>
+<p class="aside">Next output stops at the next observation, halt or 50,000 steps. A pause is not a halt.</p>
+<h3 id="listing">The 8 fractions</h3><ol class="listing"><li><code>27/1886500</code></li><li><code>26950/9</code></li><li><code>507/26950</code></li><li><code>5/39039</code></li><li><code>42/13</code></li><li><code>766584/1375</code></li><li><code>1/2</code></li><li><code>4719/1</code></li></ol>
+<p class="aside"><a href="https://github.com/siraben/fractran-records/blob/main/programs/primegame/program.json">Program source ↗</a> · <a href="https://github.com/siraben/fractran-records/blob/main/programs/prime-search/EIGHT.md">Search and reconstruction ↗</a></p></section>
+<section id="proof"><h2>One fraction fewer than Kilminster</h2>
+<p>This repository’s search found an eight-fraction generator with the same seed and output rule as Devin Kilminster’s nine-fraction program. Start at \(10\), skip the seed, and read \(p\) whenever the entire integer equals \(10^p\) for \(p&gt;0\). There is no other filter. The first six hits are at steps \(15,105,500,1311,3773,6546\), giving \(2,3,5,7,11,13\). The integer \(4719/1\) counts as a fraction. It always works but comes last, so it is used only when the other seven fail.</p>
+<p>The saving is in program length, not speed. Kilminster reaches \(10^2\) after 10 steps and \(10^3\) after 46. Conway’s original fourteen-fraction PRIMEGAME instead starts at \(2\) and uses powers of \(2\). The three programs agree on the output exponents, not on the intermediate integers. No minimum length is claimed.</p>
+
+<h2>How five instructions do three jobs</h2>
+<p>For a candidate \(n\ge 2\) try \(d=2,3,\ldots\) until the first divisor. The answer state is \(2^d5^n\). It signals a prime precisely when the two exponents agree. The problem is to divide by successive trial values and reach this state without passing through any other power of ten.</p>
+<p>Write \((A,B,F,D,X,Y)\) for the exponents of \((2,5,11,13,7,3)\), in that order. Each fraction adds the corresponding row below. Because the fractions are reduced, take the first row leaving all six entries nonnegative.</p>
+<table>
+<thead><tr><th>Row</th><th>\(A\)</th><th>\(B\)</th><th>\(F\)</th><th>\(D\)</th><th>\(X\)</th><th>\(Y\)</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>−2</td><td>−3</td><td>−1</td><td>0</td><td>−3</td><td>3</td></tr>
+<tr><td>2</td><td>1</td><td>2</td><td>1</td><td>0</td><td>2</td><td>−2</td></tr>
+<tr><td>3</td><td>−1</td><td>−2</td><td>−1</td><td>2</td><td>−2</td><td>1</td></tr>
+<tr><td>4</td><td>0</td><td>1</td><td>−1</td><td>−2</td><td>−1</td><td>−1</td></tr>
+<tr><td>5</td><td>1</td><td>0</td><td>0</td><td>−1</td><td>1</td><td>1</td></tr>
+<tr><td>6</td><td>3</td><td>−3</td><td>−1</td><td>2</td><td>1</td><td>4</td></tr>
+<tr><td>7</td><td>−1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>8</td><td>0</td><td>0</td><td>2</td><td>1</td><td>0</td><td>1</td></tr>
+</tbody>
+</table>
+<p>Kilminster uses separate instructions for moving between phases. The search instead looked for small walks in the \((X,Y)\) plane with several different cycles, then assigned changes to the other four exponents. Rows 1–5 preserve both \(A+F-X\) and \(3B+D-X+2Y\). A word such as <code>54</code> means row 5 followed by row 4. The following cycles return \(X,Y\) to their starting values:</p>
+<ul>
+<li><code>5212323</code> converts one \(B\) into three \(D\), preparing the dividend.</li>
+<li><code>54</code> trades one \(F\) and three \(D\) for one \(A\) and one \(B\), counting a pair.</li>
+<li><code>22121</code> converts one \(A\) back to one \(F\), reloading the divisor.</li>
+</ul>
+<p>The cycles have different entry points. When a data counter runs short, priority sends the machine into a different part of the same five-row program. No separate instruction is needed just to select the next loop.</p>
+
+<h2>One candidate, from start to answer</h2>
+<h3>Prepare the dividend</h3>
+<p>Row 7 takes the seed to \(5\). In general, from \(5^{n-1}\), row 8 gives \(P(1)\) for \(d=2\), where</p>
+\[
+ P(k)=(0,n-k,d,3k-2,0,1),\qquad 1\le k\le n.
+\]
+<p>At \(k&lt;n\), <code>5212323</code> gives \(P(k+1)\). At \(k=n\), <code>5234</code> counts the first pair, leaving \(T(1,1)\) in the notation</p>
+\[
+ T(a,b)=(a,b,d-a,3(n-b),0,0).
+\]
+<h3>Count to the end of the dividend</h3>
+<p>At \(T(a,b)\) with \(a&lt;d\) and \(b&lt;n\), <code>54</code> gives \(T(a+1,b+1)\). Indeed \(X=Y=0\) initially rules out rows 1–4. Row 5 sets both to one, leaving at least two \(D\) and one \(F\); now row 4 wins.</p>
+<p>At \(T(d,b)\) with \(b&lt;n\), we have completed a block of \(d\) pairs, so \(b\ge d\ge2\). Reload without advancing \(b\):</p>
+<ol>
+<li><code>552121</code> gives \((d,b-2,0,3(n-b)-2,0,4)\).</li>
+<li>Repeat <code>22121</code> exactly \(d\) times to move all \(A\) into \(F\).</li>
+<li><code>22123234</code> gives \(T(0,b)\), ready for another pair.</li>
+</ol>
+<p>Thus after counting \(b\) pairs and before a possible reload, \(a=1+((b-1)\bmod d)\). In particular, at \(b=n\), we have \(a=d\) exactly when \(d\mid n\). The machine does not reload a completed block if there is nothing left to count.</p>
+<h3>Try the next divisor on failure</h3>
+<p>At \(T(a,n)\) with \(1\le a&lt;d\), necessarily \(d&lt;n\) and \(n\ge3\). Row 6 gives \((a+3,n-3,d-a-1,2,1,4)\). Again move every \(A\) into \(F\), this time with <code>21221</code> if \(n&gt;3\) or <code>22121</code> if \(n=3\). The latter case needs its own word because the \(B\) counter starts empty. Both leave</p>
+\[
+ (0,n-3,d+2,2,1,4).
+\]
+<p>Now <code>221232345323</code> gives \((0,n-3,d+1,7,0,1)\), exactly \(P(3)\) for the next divisor \(d+1\). The candidate stays fixed.</p>
+<h3>Observe and restart</h3>
+<p>The first success is \(T(d,n)=(d,n,0,0,0,0)\). We have found the least divisor greater than one, so the state equals \(10^n\) if and only if \(n\) is prime. For example the answers for \(3,4,5\) are \(1000,2500,100000\). Row 7 removes the twos one by one; after the first removal \(A&lt;B\), so no further output occurs. At \(5^n\), row 8 starts the next candidate. Each preparation advances \(k\), each counting round advances \(b\), and the reload loops drain \(A\). Failed trials increase \(d\), and \(n\) itself cannot fail.</p>
+
+<h2>Checking priority and ruling out hidden outputs</h2>
+<p>Net multipliers alone do not certify a word. The following table gives the coordinate minima for each use. Any nonnegative increments on the indicated free coordinates can be carried unchanged through the entire word. All other inputs are fixed at the displayed values.</p>
+<table>
+<thead><tr><th>Minimum \((A,B,F,D,X,Y)\)</th><th>Free</th><th>Word</th></tr></thead>
+<tbody>
+<tr><td>\((1,1,0,0,0,0)\)</td><td>AB</td><td><code>7</code></td></tr>
+<tr><td>\((0,1,0,0,0,0)\)</td><td>B</td><td><code>8</code></td></tr>
+<tr><td>\((0,1,2,1,0,1)\)</td><td>BFD</td><td><code>5212323</code></td></tr>
+<tr><td>\((0,0,2,4,0,1)\)</td><td>FD</td><td><code>5234</code></td></tr>
+<tr><td>\((0,1,1,3,0,0)\)</td><td>ABFD</td><td><code>54</code></td></tr>
+<tr><td>\((2,2,0,3,0,0)\)</td><td>ABD</td><td><code>552121</code></td></tr>
+<tr><td>\((1,0,0,1,0,4)\)</td><td>ABFD</td><td><code>22121</code></td></tr>
+<tr><td>\((0,0,2,1,0,4)\)</td><td>BFD</td><td><code>22123234</code></td></tr>
+<tr><td>\((1,3,1,0,0,0)\)</td><td>ABF</td><td><code>6</code></td></tr>
+<tr><td>\((1,1,0,2,1,4)\)</td><td>ABF</td><td><code>21221</code></td></tr>
+<tr><td>\((1,0,0,2,1,4)\)</td><td>AF</td><td><code>22121</code></td></tr>
+<tr><td>\((0,0,4,2,1,4)\)</td><td>BF</td><td><code>221232345323</code></td></tr>
+</tbody>
+</table>
+<p>To verify a row, start at the minimum and add the instruction vectors in order. Each chosen instruction succeeds there, and each earlier instruction would make a <em>fixed</em> coordinate negative. Every source within the words other than the single steps 7 and 8 has a positive \(F,D,X\) or \(Y\), hence a prime factor other than 2 or 5. In particular there is no hidden power of ten inside a transfer.</p>
+<p>Rocq does the check on integers. For a minimum integer \(x\), represent extra factors by \(t\) coprime to a mask \(q\) supported on fixed coordinates. A rejected fraction \(u/v\) has \(\gcd(v,q)\nmid xu\); multiplying by \(t\) cannot supply the missing factor. An accepted step simply carries \(t\) to the next state. The resulting paths log every positive power of ten at the source of a step. The theorem <code>primegame</code> gives the exact log from 5 to \(5^{m+1}\) for every \(m\ge0\); <code>infinite</code> proves nonhalting. The Python test independently checks the literal orbit against ordinary division, including the preparation and counting states.</p>
+
+<h2>Comparison and credit</h2>
+<p>The eight fractions come from the prime-generator search in this repository. For the earlier programs see J. H. Conway, <a href="https://doi.org/10.1007/978-1-4612-4808-8_2">FRACTRAN: A Simple Universal Programming Language for Arithmetic</a> (1987), <a href="https://oeis.org/A007542">OEIS A007542</a> and the <a href="https://esolangs.org/wiki/Fractran">Esolang account of Kilminster’s program</a>. Alois P. Heinz’s <a href="https://oeis.org/A183132">OEIS A183132</a> describes Kilminster’s nine-fraction orbit and the power-of-ten convention, not the new orbit. OEIS content: The OEIS Foundation Inc., <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+
+<aside class="scope"><h3>What Rocq checks</h3><p>For these eight fractions, Rocq proves nonhalting from 10 and the exact outputs for every finite candidate range. The first step is 10 → 5. For every m ≥ 0 the path from 5 to 5^(m+1) logs precisely the prime exponents from 2 through m+1, in order.</p>
+<a href="https://github.com/siraben/fractran-records/blob/main/programs/primegame/Proof.v">Read the formal proof ↗</a></aside></section></main>
+<footer>Flowchart notation after <a href="https://www.cs.unc.edu/~stotts/COMP210-s23/madMath/Conway87.pdf#page=10">John Conway, §7 (1987)</a> · <a href="https://github.com/siraben/fractran-records">Source and proofs</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></footer>
+</body></html>

@@ -6,6 +6,13 @@ if (window.renderMathInElement) {
 }
 const adder=document.getElementById('adder');
 if (adder) drawFlow(adder,['2/3'],0);
+const preview=document.querySelector('.prime-preview');
+if (preview) {
+  preview.classList.add('flow');
+  const fs=preview.dataset.fractions.split(' ');
+  const first=fs.findIndex(f=>{const [a,b]=f.split('/').map(BigInt);return 10n*a%b===0n;});
+  drawFlow(preview,fs,first);
+}
 const entry=document.querySelector('main.entry');
 if (entry) setup(entry);
 
@@ -46,11 +53,21 @@ function setup(root) {
       default: return '';
     }
   }
+  get('markers').textContent=controls[root.dataset.slug].join(', ');
+  for (const id of ['whole','choices']) get(id).onclick=()=>{
+    const whole=id==='whole';
+    get('whole-view').hidden=!whole;
+    get('node-view').hidden=whole;
+    get('whole').setAttribute('aria-pressed',String(whole));
+    get('choices').setAttribute('aria-pressed',String(!whole));
+    render();
+  };
   const history=[];
   let state=initial();
   function render(note='') {
     const i=select(state);
-    drawFlow(get('diagram'),fs,i);
+    if (get('whole-view').hidden) drawChoices(get('control'),root.dataset.slug,pairs,state,i);
+    else drawFlow(get('diagram'),fs,i);
     list.forEach((el,j)=>el.parentNode.classList.toggle('active',i===j));
     get('position').textContent=`Step ${state.steps.toLocaleString('en-US')} ${note?'· '+note:''}`;
     const value=get('value');

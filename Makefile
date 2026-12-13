@@ -6,7 +6,6 @@ all: proof/SharedTheorem.vo $(ENTRIES:%=programs/%/Proof.vo)
 
 regen:
 	python3 proof/generate.py > proof/SharedMachine.v.tmp && mv proof/SharedMachine.v.tmp proof/SharedMachine.v
-
 	python3 gallery.py
 
 programs/%/Proof.vo: programs/%/Proof.v proof/Simulation.vo
@@ -30,7 +29,9 @@ test:
 	python3 gallery.py --check
 	python3 -m unittest -v
 	set -e; for slug in $(ENTRIES); do python3 programs/$$slug/test.py; done
+	python3 programs/prime-search/eight.py
 	node test_evaluator.cjs
+	node test_gallery.cjs
 check: test all
 	rocqchk -silent -Q proof Fractran Fractran.SharedTheorem
 	set -e; for slug in $(ENTRIES); do rocqchk -silent -Q proof Fractran -Q programs/$$slug Gallery.$$slug Gallery.$$slug.Proof; done

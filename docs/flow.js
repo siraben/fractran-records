@@ -32,14 +32,14 @@ function drawFlow(host, fractions, next) {
     fractions.forEach((f,i)=>{
       const [a,b='1']=f.split('/');
       const w=12+10*Math.max(a.length,b.length);
-      if (!groups.length || groups.at(-1).width+w>124 || groups.at(-1).items.length===3)
+      if (!groups.length || groups.at(-1).width+w>146 || groups.at(-1).items.length===3)
         groups.push({items:[],width:0});
       const group=groups.at(-1);
       group.items.push({a,b,i,w}); group.width+=w;
     });
     // Break long programs into strips. A always denotes the original start.
     const span=Math.max(120,...groups.map(g=>g.width+16));
-    const columns=Math.max(1,Math.min(4,Math.floor((host.clientWidth-34)/span)));
+    const columns=Math.max(1,Math.min(4,Math.floor((host.clientWidth-32)/span)));
     for (let start=0;start<groups.length;start+=columns) {
       const strip=groups.slice(start,start+columns);
       const left=span/2+16, y=86+(strip.length-1)*25;
@@ -78,11 +78,13 @@ function drawFlow(host, fractions, next) {
           pos+=item.w;
           if (pos<x+w/2-1) add(g,'text',{x:pos,y:y+38},',');
         }
-        const fallback=add(svg,'g',{'data-miss':idx});
-        const length=j+1<strip.length?span:49;
-        path(fallback,`M${x} ${y} h${length}`); head(fallback,x+length/2+5,y,0,true);
-        if (j===strip.length-1 && idx+1<groups.length)
-          add(fallback,'text',{x:x+57,y:y+5},'…');
+        if (!items.some(({a,b})=>BigInt(a)%BigInt(b)===0n)) {
+          const fallback=add(svg,'g',{'data-miss':idx});
+          const length=j+1<strip.length?span:49;
+          path(fallback,`M${x} ${y} h${length}`); head(fallback,x+length/2+5,y,0,true);
+          if (j===strip.length-1 && idx+1<groups.length)
+            add(fallback,'text',{x:x+57,y:y+5},'…');
+        }
         add(svg,'circle',{cx:x,cy:y,r:4});
       });
     }

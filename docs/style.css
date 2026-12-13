@@ -90,6 +90,14 @@ header { flex-wrap:wrap }
 .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,25rem),1fr)); gap:1.25rem }
 .card { background:white; color:inherit; padding:clamp(1.25rem,3.5vw,2.2rem); border:1px solid var(--line); border-radius:.75rem; text-decoration:none; display:flex; flex-direction:column }
 .card:hover { border-color:var(--sea); color:var(--ink) }
+.card.primegame { grid-column:1/-1 }
+.card.primegame .prime-preview { display:none }
+@media(min-width:1100px) {
+  .card.primegame { display:grid; grid-template-columns:minmax(0,1fr) 520px; column-gap:1rem }
+  .card.primegame .tag { grid-column:1/-1 }
+  .card.primegame .prime-preview { display:block; grid-column:2; grid-row:2/5; align-self:center; margin:0; pointer-events:none; zoom:.75 }
+}
+.catalog h1 { word-spacing:.075em }
 .card:hover h2 { color:var(--sea) }
 .card .tag { display:flex; justify-content:space-between }
 .card h2 { margin:1rem 0 0; font-size:clamp(2rem,4.5vw,2.85rem) }
@@ -134,5 +142,12 @@ header { flex-wrap:wrap }
 .flow .ratio { fill:currentColor }
 .flow .ratio.taking text { fill:white }
 .flow .arc.taking > text { fill:var(--sea) }
+.flow .choice { fill:currentColor }
+.flow .choice rect { fill:#fbfcfa }
+.flow .choice.taking rect { fill:var(--mist) }
+.flow .choice.taking { font-weight:bold }
+.flow .choice.taking > path:first-child { stroke-width:3.5 }
+.flow .rank { font:12px var(--sans) }
+#observation:not(:empty) { font-weight:700; color:var(--sea); margin:.4rem 0 }
 @media(max-width:540px){.entry .hero {padding-top:2.5rem} .entry .actions{gap:.9rem} .entry .buttons{font-size:.85rem} .entry td,.entry th{font-size:.9rem; padding:.4rem .55rem} }
 @media(max-width:360px){ .bar { flex-wrap:wrap } }

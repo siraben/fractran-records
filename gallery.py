@@ -67,11 +67,14 @@ def count(data):
 
 def index(items):
     cards = []
-    for slug,data in items.items():
-        cards.append(f'''<a class="card" href="{slug}.html">
+    for slug,data in sorted(items.items(),key=lambda item:(item[0]!='primegame',len(item[1]['fractions']))):
+        preview = ''
+        if slug=='primegame':
+            preview = '<div class="prime-preview" data-fractions="'+' '.join(data['fractions'])+'"></div>'
+        cards.append(f'''<a class="card {slug}" href="{slug}.html">
 <div class="tag">{count(data)} <span aria-hidden="true">↗</span></div>
 <h2>{esc(data['title'])}</h2><p>{esc(data['summary'])}</p>
-<div class="sample">{esc(data['example'])}</div></a>''')
+<div class="sample">{esc(data['example'])}</div>{preview}</a>''')
     return page('Gallery',f'''<main class="catalog">
 <div class="hero"><div class="tag">Program gallery</div><h1>FRACTRAN Records</h1>
 <p class="intro">Take a positive integer. Multiply it by the first fraction that gives an integer, then try the list again from the beginning. If no fraction works, stop.</p>
@@ -96,18 +99,21 @@ def article(slug,data):
 <div class="actions"><a href="#run">Trace</a><a href="#listing">Listing</a><a href="#proof">Proof</a><a href="{source}{data['proof']}">Rocq ↗</a></div></div>
 <section id="run"><h2>Follow the program</h2><p>{esc(data['output'])}</p>
 <p class="aside">Start at <code id="seed">{esc(data['seed'])}</code>.</p>
-<figure><div class="flow" id="diagram"></div>
-<figcaption>Start at A. Try each group left to right. A single arrow returns to A with the first integral product. A double arrow skips a failed group without multiplying. The last exit halts.</figcaption></figure>
+<div class="switch" role="group" aria-label="Diagram view"><button id="whole" aria-pressed="true">Whole program</button><button id="choices" aria-pressed="false">Control node</button></div>
+<figure id="whole-view"><div class="flow" id="diagram"></div>
+<figcaption>Start at A. Try each group left to right. A single arrow returns to A with the first integral product. A double arrow skips a failed group without multiplying. {'The final integer rule always applies if reached.' if fs[-1].endswith('/1') else 'The last exit halts.'}</figcaption></figure>
+<figure id="node-view" hidden><div class="flow" id="control"></div>
+<figcaption>Split off all factors of <span id="markers"></span>. The left node shows their product. Each arrow multiplies the remaining integer by its label (blank means 1) and replaces the control factor with the number at the right. Try arrows from top to bottom: single, double, triangle, triangle with chevron, then numbered priorities. A # marks the original rule.</figcaption></figure>
 <div class="console"><div aria-live="polite"><div class="tag" id="position"></div><div id="value"></div><div id="observation"></div><div id="operation"></div></div>
 <div class="buttons"><button id="back">← Back</button><button id="restart">Reset</button><button class="primary" id="step">Step →</button>{buttons}</div></div>
 <noscript>Enable JavaScript for the flowchart and controls. The listing and proof are below.</noscript>
 <p class="aside">{'Next scan first loads the guest [3/2, 1/5] at 5. Then it runs to a restart or halt. <a href="evaluate.html">Change the guest.</a>' if is_self else 'Next output stops at the next observation, halt or 50,000 steps. A pause is not a halt.'}</p>
 <h3 id="listing">The {count(data)}</h3><ol class="listing">{listing}</ol>
-<p class="aside"><a href="{source}{data['source']}">Program source ↗</a></p></section>
+<p class="aside"><a href="{source}{data['source']}">Program source ↗</a>{' · <a href="'+source+'programs/prime-search/EIGHT.md">Search and reconstruction ↗</a>' if slug=='primegame' else ''}</p></section>
 <section id="proof">{data['article']}
 <aside class="scope"><h3>What Rocq checks</h3><p>{esc(data['formal'])}</p>
 <a href="{source}{data['proof']}">Read the formal proof ↗</a></aside></section></main>'''
-    return page(data['title'],body,['machine','trace'] if is_self else [])
+    return page(data['title'],body,['control'] + (['machine','trace'] if is_self else []))
 
 
 def pages():
