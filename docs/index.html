@@ -2,26 +2,25 @@
 <html lang="en"><head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Explore the 17-fraction unary FRACTRAN self-interpreter. Run it step by step or read the illustrated simulation proof and the Coq theorem.">
-  <title>Seventeen fractions · FRACTRAN self-interpretation</title>
+  <meta name="description" content="A 16-fraction FRACTRAN self-interpreter with unary fields, a step-by-step evaluator and a correctness proof in Coq.">
+  <title>A 16-fraction FRACTRAN self-interpreter</title>
   <link rel="stylesheet" href="style.css"><script src="trace.js" defer></script>
 </head><body>
-<header><a href="#top" class="brand">FRACTRAN <span>/</span> 17</a>
-  <nav aria-label="Main"><a href="evaluate.html">Evaluator</a><a href="#proof">Proof</a><a href="https://github.com/siraben/fractran-self-interp">GitHub ↗</a></nav>
+<header><a href="#top" class="brand">FRACTRAN <span>/</span> 16</a>
+  <nav aria-label="Main"><a href="evaluate.html">Evaluator</a><a href="#proof">Proof</a><a href="https://github.com/siraben/fractran-self-interp">GitHub</a></nav>
 </header>
 <main id="top">
   <div class="hero">
-    <div class="tag">Unary direct reader · Verified in Coq</div>
-    <h1>Seventeen fractions<span>.</span></h1>
-    <p class="intro">One fixed list of fractions can interpret any other FRACTRAN program. Pack the program and its input into a single integer. The interpreter halts <em>if and only if</em> the original program halts.</p>
-    <div class="actions"><a class="primary" href="evaluate.html">Open the evaluator →</a>
-    <a href="fractran-proof.pdf">Read the illustrated proof ↓</a></div>
+    <div class="tag">FRACTRAN in FRACTRAN</div>
+    <h1>A self-interpreter in 16 fractions</h1>
+    <p class="intro">Take any FRACTRAN program and a positive integer. Encode them together and run the same list of 16 fractions every time. This list halts if and only if the program you gave it halts.</p>
+    <div class="actions"><a class="primary" href="evaluate.html">Step through a program</a>
+    <a href="fractran-proof.pdf">Illustrated proof (PDF)</a></div>
   </div>
   <section id="trace">
-    <div class="tag">01 / The rule</div>
-    <h2>Try a fraction. Keep only integers.</h2>
-    <p>Start with a positive integer. Multiply it by the <strong>first</strong> fraction in the list that gives another integer. Restart at the left after every success. If no fraction works, halt.</p>
-    <p>Try the guest program below. At 5, the first trial gives 15/2. The remainder is 1, so we keep 5 and try the next fraction.</p>
+    <h2>What does a fraction do?</h2>
+    <p>A FRACTRAN program is an ordered list of positive fractions. Multiply the current integer by the <strong>first</strong> fraction that gives an integer. Start again at the left after each success. If no fraction works, halt.</p>
+    <p>Here the program is [3/2, 1/5]. Starting at 5, the first trial gives 15/2. The remainder is 1, so the second trial still starts at 5.</p>
     <div class="demo">
       <div class="bar"><strong>Guest program</strong><label>Start at <select id="start"><option>5</option><option>2</option><option>10</option><option>1</option></select></label></div>
       <div class="strip" aria-label="Guest fractions in order"><span id="first" class="active">3/2</span><span id="second">1/5</span></div>
@@ -31,52 +30,47 @@
       </div>
       <div class="stats"><div>Units counted<strong id="units">15</strong></div><div>Quotient Y<strong id="quotient">7</strong></div><div>Remainder R<strong id="remainder">1</strong></div></div>
       <div class="bar"><button id="prev" disabled>← Back</button><button id="reset">Reset</button><button id="next">Next trial →</button></div>
-      <noscript><p>At 5, the next trial gives 5 × 1/5 = 1. At 1 both trials fail and the guest halts. Enable JavaScript to change the input.</p></noscript>
+      <noscript><p>At 5 the next trial gives 5 × 1/5 = 1. At 1 both trials fail and the guest halts. Enable JavaScript to change the input.</p></noscript>
     </div>
-    <p class="aside">This example uses the division formulas directly. To run the actual 17 fractions or enter your own program, <a href="evaluate.html">open the step-by-step evaluator</a>.</p>
+    <p class="aside">This example shows one guest trial per click. The <a href="evaluate.html">evaluator</a> also lets you run the interpreter one multiplication at a time.</p>
   </section>
   <section>
-    <div class="tag">02 / The input</div>
-    <h2>Three zeroes mean “do it three times”</h2>
-    <p>The interpreter uses <strong>unary</strong>: a number is a run of that many zeroes. A one separates fields. For 3/2, write <code>1 000 1 00</code>. Reading this as a binary integer gives 68. Reading from the right gives the denominator first.</p>
-    <p>With several fractions, put the last one on the left. For our guest [3/2, 1/5], the 1/5 block comes first on paper, but the machine reaches 3/2 first.</p>
+    <h2>Encoding the guest</h2>
+    <p>Write 3/2 as <code>1 000 1 00</code>. The three zeroes stand for 3, the two zeroes for 2. Each one marks a boundary. Read this string as a binary integer and you get 68.</p>
+    <p>The machine reads from right to left. To make it try 3/2 before 1/5, put the block for 1/5 on the left:</p>
     <figure><div class="tape" aria-label="Binary tape: 1, 0, 1, 00000, 1, 000, 1, 00"><b>1</b><span>0</span><b>1</b><span>00000</span><b>1</b><span>000</span><b>1</b><span>00</span></div>
-    <figcaption>← Read from right to left · 1 marks a boundary</figcaption></figure>
-    <p>This string, read in base two, is <strong>F = 20548</strong>. With guest input N, the interpreter starts at</p>
-    <div class="formula">3<sup>12</sup> · 5 · 11<sup>F</sup> · 19<sup>N</sup></div>
-    <p>Why exponents? Multiplying by 3/2 removes one factor of 2 and adds one factor of 3. It works exactly when the exponent of 2 is positive. This makes each prime exponent a counter, and the denominator a test for whether enough units are available.</p>
+    <figcaption>One binary integer, F = 20548. Each field uses unary notation.</figcaption></figure>
+    <p>For guest input N the interpreter starts at</p>
+    <div class="formula">2 · 7<sup>13</sup> · 19 · 17<sup>F</sup> · 31<sup>N</sup></div>
+    <p>Each prime exponent is a counter. For example, multiplying by 2/3 subtracts one from the exponent of 3 and adds one to the exponent of 2. It works precisely when the integer contains a factor of 3.</p>
+    <p>The interpreter loads F from the exponent of 17. At each digit boundary the reader T holds 2U + 1, where U is the unread part. Removing groups of four from T leaves 1 for a zero bit and 3 for a one bit.</p>
   </section>
   <section>
-    <div class="tag">03 / The construction</div>
-    <h2>Divide as you read</h2>
-    <p>At the start, the exponent of 11 is the tape T. Removing two units of T at a time leaves either 0 or 1: the last binary digit. Each pair gives one unit to a temporary register P and one to a counterweight C. That preserves <strong>T + P + C = F</strong>, so even after reading many digits the program can be recovered.</p>
-    <ol class="steps">
-      <li><strong>Denominator.</strong> Count two units of D per zero. At the separator spend one D. For d = 2, D goes from 0 to 2 to 4, then to 3.</li>
-      <li><strong>Numerator.</strong> For every zero, move the guest number from X into a buffer B and back. Count the returning units into a running division. For 3/2 at N = 5 this gives three passes of five units each.</li>
-      <li><strong>Decision.</strong> Keep the quotient Y and rewind if the remainder R is zero. Otherwise discard Y and continue with X unchanged.</li>
-    </ol>
-    <table><caption>Dividing 5 × 3 by 2</caption><thead><tr><th>Marks read</th><th>Units</th><th>Y</th><th>R</th></tr></thead>
+    <h2>Dividing 15 by 2</h2>
+    <p>The first two zeroes give the denominator 2. Each of the next three zeroes tells the machine to count another five units. Every second unit adds one to the quotient Y. An unpaired unit stays in the remainder R.</p>
+    <table><caption>Trial of 3/2 at N = 5</caption><thead><tr><th>Numerator marks</th><th>Units</th><th>Y</th><th>R</th></tr></thead>
       <tbody><tr><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><td>1</td><td>5</td><td>2</td><td>1</td></tr><tr><td>2</td><td>10</td><td>5</td><td>0</td></tr><tr><td>3</td><td>15</td><td>7</td><td>1</td></tr></tbody>
     </table>
-    <p>The interpreter never stores the numerator or the product. The length of the run supplies the repetition count. The price is that a large numerator needs a very long tape.</p>
+    <p>After two marks the remainder is zero, but the numerator still has a third mark. Only the separator ends the trial. At that point R = 1, so the machine must throw away the quotient 7 and try 1/5 on the original 5.</p>
+    <h3>How the machine decides whether to keep Y</h3>
+    <p>During division, a carry resets the remainder and keeps the quotient. After a failed trial the machine resets the remainder and erases the quotient. Both paths start with fraction 3. It temporarily borrows a separator from the tape.</p>
+    <p>The control state, called the mode, determines which fractions can apply. A rejection visits mode 12, where fraction 7 erases Y. A carry goes through modes 13 and 11, missing 12 entirely. When the borrowed separator has been returned, the tape still represents the same suffix.</p>
+    <p><a href="https://github.com/siraben/fractran-self-interp/blob/main/CONTROL.md">Trace the register changes</a></p>
   </section>
   <section id="proof">
-    <div class="tag">04 / Correctness</div>
-    <h2>Why the two runs halt together</h2>
-    <p>Every trial starts with the remaining program in T and the current input in X. Each rejected trial leaves a shorter suffix. Each successful guest step takes a finite, <em>nonempty</em> run back to the full tape with the new integer. With no fractions left, the interpreter has no legal move.</p>
-    <p>A terminating guest therefore gives a finite interpreter run. Conversely, a terminating interpreter has only finitely many steps to spend, and each successful guest step costs at least one. That last point matters for [1/1]: the same integer comes back every time, but the machine still has to do work.</p>
-    <p>The Coq proof checks this argument using ordinary integer FRACTRAN on both sides, including the exact decimal fractions. It proves termination equivalence, not equality of final integers or minimality.</p>
-    <h3>Prime assignment</h3>
-    <p>Renaming prime counters consistently preserves every test and update. For these 17 rules, the smallest possible maximum numerator or denominator is <strong>87,002,376,692</strong>. The size of the input integer is not part of this calculation.</p>
+    <h2>Why halting agrees</h2>
+    <p>Every rejected trial leaves a shorter suffix. Every successful guest step takes a finite, nonempty sequence of interpreter steps back to the start of the tape with the new integer. When the suffix is empty, no interpreter fraction applies.</p>
+    <p>So a terminating guest gives a finite interpreter run. Conversely, if the interpreter halts after some finite number of steps, each guest step uses up at least one of them. This matters for programs like [1/1], where the same integer comes back on every step.</p>
+    <p>The Coq theorem checks the exact 16 fractions using the same integer semantics for both programs. It proves agreement on halting. The final integers can differ.</p>
     <div class="resources">
-      <a href="https://github.com/siraben/fractran-self-interp/blob/main/README.md#the-program">The 17 fractions <span>Listing ↗</span></a>
-      <a href="fractran-proof.pdf">Illustrated proof <span>PDF ↓</span></a>
-      <a href="fractran-proof.tex">Editable source <span>LaTeX + TikZ ↓</span></a>
-      <a href="https://github.com/siraben/fractran-self-interp/blob/main/proof/DirectTheorem.v">Formal theorem <span>Coq / Rocq ↗</span></a>
-      <a href="https://github.com/siraben/fractran-self-interp/tree/main/proof">Verification guide <span>Nix ↗</span></a>
+      <a href="https://github.com/siraben/fractran-self-interp/blob/main/README.md#the-program">The 16 fractions <span>Listing</span></a>
+      <a href="fractran-proof.pdf">Illustrated proof <span>PDF</span></a>
+      <a href="fractran-proof.tex">Source <span>LaTeX + TikZ</span></a>
+      <a href="https://github.com/siraben/fractran-self-interp/blob/main/proof/SharedTheorem.v">Formal theorem <span>Coq / Rocq</span></a>
+      <a href="https://github.com/siraben/fractran-self-interp/tree/main/proof">Verification guide <span>Nix</span></a>
     </div>
-    <p>Run <code>nix flake check</code> in the repository to reproduce the checks.</p>
+    <p>Run <code>nix flake check</code> in the repository to verify the proof and run the tests.</p>
   </section>
 </main>
-<footer>Adapted from <a href="https://codegolf.stackexchange.com/a/246682">benrg’s work</a> on <a href="https://codegolf.stackexchange.com/q/204779">Bubbler’s challenge</a>. This version uses unary fields; whether they qualify as base 1 under those rules is open. <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</footer>
+<footer>Adapted from <a href="https://codegolf.stackexchange.com/a/246682">benrg’s work</a> on <a href="https://codegolf.stackexchange.com/q/204779">Bubbler’s challenge</a>. Whether unary qualifies as base 1 under those rules is open. <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</footer>
 </body></html>

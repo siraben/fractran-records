@@ -1,7 +1,7 @@
-"""Compare the 17-fraction interpreter with ordinary guest execution."""
+"""Compare the 16-fraction interpreter with ordinary guest execution."""
 from itertools import product
 from accelerator import dispatch, run
-from program import code, encode, fractions, primes, reader, width
+from program import code, encode, fractions, primes, reader, start, width
 
 table = dispatch(code, width, primes.values())
 
@@ -25,7 +25,7 @@ def reference(program, n):
 def simulate(program,n, checkpoints=None, limit=100000):
     if n <= 0:
         raise ValueError('positive input required')
-    initial = dict(T=encode(program), X=n)
+    initial = dict(T=1, C=encode(program), Y=n)
     state = [initial.get(k, 0) for k in primes]
 
     def observe(values):
@@ -35,7 +35,7 @@ def simulate(program,n, checkpoints=None, limit=100000):
             return len(checkpoints)==10
 
     try:
-        return run(table, reader, state, limit, observe if checkpoints is not None else None, reader)
+        return run(table, start, state, limit, observe if checkpoints is not None else None, reader)
     except TimeoutError as exc:
         raise TimeoutError((program,n)) from exc
 

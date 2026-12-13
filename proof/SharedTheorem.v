@@ -3,61 +3,65 @@ From Fractran Require Export SharedScan UnaryLink.
 Lemma shared_modes : forall s, legal 14 s -> agrees shared_listing 14 shared_next s.
 Proof. check_modes shared_listing shared_next. Qed.
 
-(* Place the abstract coordinates on the compact prime basis. *)
-Definition perm v := match v with
-  V i j k l p t c x y a b d r => V j i l k p d c t r a b x y end.
-Lemma perm_valid s : valid (perm s) <-> valid s.
-Proof.
-  destruct s. cbv [valid perm digits]. repeat rewrite Forall_cons_iff. cbn [snd]. tauto.
-Qed.
-Lemma perm_mul s f : multiply (perm s) (perm f)=perm (multiply s f).
-Proof. destruct s,f; reflexivity. Qed.
-Lemma perm_select s fs : valid s ->
-  select (perm s) (List.map perm fs) = option_map perm (select s fs).
-Proof.
-  intros H. induction fs as [|f fs IH]; [reflexivity|]. cbn [List.map select].
-  assert (E : enabled (perm s) (perm f)=enabled s f).
-  { apply Bool.eq_true_iff_eq. rewrite enabled_ok by (apply perm_valid;auto).
-    rewrite enabled_ok by auto. rewrite perm_mul,perm_valid. reflexivity. }
-  rewrite E,perm_mul. destruct (enabled s f); auto.
-Qed.
-Lemma rename_halts fs s : valid s ->
-  (halts (guest (List.map literal (List.map perm fs))) (value (perm s)) <->
-   halts (guest (List.map literal fs)) (value s)).
-Proof.
-  intros V0. transitivity (halts (raw_step fs) s).
-  - apply (simulation (raw_step fs) _ valid (fun t => value (perm t))); [|exact V0].
-    intros t T. pose proof (integer_step (perm t) (List.map perm fs) (proj2 (perm_valid t) T)) as E.
-    rewrite perm_select in E by auto. unfold raw_step.
-    destruct (select t fs) as [v|] eqn:K; cbn [option_map] in E.
-    + split; [exact (preserves _ _ _ T K)|]. exists (value (perm v)). split; [exact E|constructor].
-    + exists (value (perm t)). split; [constructor|exact E].
-  - symmetry. apply (simulation (raw_step fs) _ valid value); [|exact V0].
-    intros t T. pose proof (integer_step t fs T) as E. unfold raw_step.
-    destruct (select t fs) as [v|] eqn:K; cbn [option_map] in E.
-    + split; [exact (preserves _ _ _ T K)|]. exists (value v). split; [exact E|constructor].
-    + exists (value t). split; [constructor|exact E].
-Qed.
-Theorem shared_listing_exact : shared_published = List.map literal (List.map perm shared_listing).
+Theorem shared_listing_exact : shared_published = List.map literal shared_listing.
 Proof. vm_compute. reflexivity. Qed.
 Theorem sixteen : length shared_published = 16%nat.
 Proof. reflexivity. Qed.
+
 Definition shared_seed f n := 2 * 7^13 * 19 * 17^f * 31^n.
-Lemma shared_input f n : 0<=f -> 0<n -> value (perm (packed 14 (start16 f n))) = shared_seed f n.
+Lemma shared_input f n : 0<=f -> 0<n -> value (packed 14 (start16 f n)) = shared_seed f n.
 Proof.
-  intros. cbv [value top perm packed start16 digits prod shared_seed].
+  intros. cbv [value top packed start16 digits prod shared_seed].
   repeat rewrite Z.mul_1_l. repeat rewrite Z.max_r by lia.
   change (14-1) with 13. repeat rewrite Z.pow_0_r. repeat rewrite Z.pow_1_r. ring.
 Qed.
+
 Theorem shared_self_interpretation (g:program) (n:Z) : 0<n ->
   (halts (guest shared_published) (shared_seed (tape g) n) <-> halts (guest g) n).
 Proof.
   intros N. pose proof (tape_pos g) as F.
   rewrite shared_listing_exact, <- (shared_input _ _ F N), <- (shared_machine_correct g n N).
-  assert (H : valid (packed 14 (start16 (tape g) n))) by
-    (cbv [valid packed start16 digits]; repeat constructor; cbn; lia).
-  rewrite rename_halts by exact H.
   apply (integer_bridge shared_listing 14 shared_next eq_refl shared_modes);
-    [cbv [legal start16];lia|exact H].
+    cbv [legal valid packed start16 digits]; repeat constructor; cbn; lia.
 Qed.
 Print Assumptions shared_self_interpretation.
+
+(* The same rules with both pending updates encoded in base 14 on prime 3.
+   Check each restoration literally, keeping the data counters symbolic. *)
+Lemma compact_control_modes s : legal 14 s ->
+  matches (raw_step compact_control_listing) (legal 14) (packed 14)
+    (packed 14 s) (shared_next s).
+Proof.
+  enough (forall t, legal 14 t ->
+    match raw_step compact_control_listing (packed 14 t), shared_next t with
+    | None, None => True
+    | Some v, Some u => legal 14 u /\ runs (raw_step compact_control_listing) v (packed 14 u)
+    | _, _ => False end) as H.
+  { intro L. specialize (H s L). unfold matches, finishes, advances.
+    destruct (raw_step _ _) as [v|] eqn:E, (shared_next s); try contradiction.
+    - destruct H. split; [assumption | exists v; auto].
+    - eexists; split; [constructor|exact E]. }
+  clear s. each_mode ltac:(fun _ =>
+    cbv beta iota delta [packed];
+    match goal with |- context[14 - ?m] => let v := eval vm_compute in (14-m) in change (14-m) with v end;
+    cbv beta iota zeta delta [shared_next matches advances finishes raw_step select
+      compact_control_listing enabled guard control multiply plusZ Z.compare Pos.compare
+      Pos.compare_cont andb];
+    repeat lazymatch goal with
+    | |- match (if ?g then _ else _) with Some _ => _ | None => _ end => destruct g; cbv beta iota
+    end;
+    first [exact I | split; [cbv [legal]; lia|];
+      repeat first [apply runs_eq; reflexivity | eapply more; [reflexivity|]]]).
+Qed.
+
+Theorem compact_control_self_interpretation (g:program) (n:Z) : 0<n ->
+  (halts (guest (map literal compact_control_listing)) (shared_seed (tape g) n)
+   <-> halts (guest g) n).
+Proof.
+  intros N. pose proof (tape_pos g) as F.
+  rewrite <- (shared_input _ _ F N), <- (shared_machine_correct g n N).
+  rewrite literal_run by (cbv [valid packed start16 digits]; repeat constructor; cbn; lia).
+  apply (simulation shared_next _ (legal 14) (packed 14) compact_control_modes).
+  cbv [legal start16]; lia.
+Qed.
+Print Assumptions compact_control_self_interpretation.

@@ -1,7 +1,7 @@
 'use strict';
 const el = id => document.getElementById(id);
-const reg = ['3','2','5','7','P','T','C','X','Y','B','D','R'];
-const descriptions = ['Restore mode (3/2)','Restore mode (5/7)','Reject fraction','Drop old input','Rewind tape','Commit quotient','Drop rejected quotient','Reset remainder','Clear divisor','Count one unit','Carry into quotient','Extract a binary digit','Consume separator','Count denominator mark','Copy X into B','Reload tape','Advance mode'];
+const reg = ['2','3','7','5','P','T','C','X','Y','B','D','R'];
+const descriptions = ['Restore mode (2/3)','Restore mode (7/5)','Borrow a separator','Discard old input','Load the tape','Transfer Y to X','Discard rejected quotient','Clear divisor','Count one unit','Carry into quotient','Extract a binary digit','Consume separator','Count denominator mark','Move X to B','Reload tape','Advance mode'];
 const guest = {past:[]}, machine = {past:[]};
 let data, current=guest;
 function node(tag,text,parent=el('panel')) {
@@ -56,13 +56,13 @@ function renderMachine() {
   const changesNext=chosen===-1?'No fraction applies. The guest halts.':`Next: #${chosen+1} · ${descriptions[chosen]}`;
   setStatus(title,changesNext,chosen===-1);
   if (readerReady(x)) {
-    const unread=x[5];
+    const unread=(x[5]-1n)/2n;
     const digit=unread%2n?'separator':'unary mark';
-    node('p',unread===0n?'End of tape.':`${x[0]===12n?'Denominator':'Numerator'} · ${digit} · unread code ${unread}`);
+    node('p',unread===0n?'End of tape.':`${x[0]===9n?'Denominator':'Numerator'} · ${digit} · unread code ${unread}`);
   }
   const detail=node('details','');node('summary','Input encoding',detail);
   node('p',`Tape: ${data.tape || 'empty'} · F = ${data.f}`,detail);
-  node('p',`3¹² × 5 × 11^${data.f} × 19^${data.n}`,detail);
+  node('p',`2 × 7¹³ × 19 × 17^${data.f} × 31^${data.n}`,detail);
   node('h3','Prime exponents');
   const line=table(['Register','Prime','Exponent','Next Δ']);
   const labels=['Mode','Restore','Mode','Restore','Unread P','Reader T','Spent C','Saved X','Quotient Y','Buffer B','Divisor D','Remainder R'];
@@ -70,7 +70,7 @@ function renderMachine() {
     const delta=rows[chosen]?.[i] || 0n;
     line([labels[i],primes[i],v,delta===0n?'—':delta>0n?`+${delta}`:delta],delta!==0n);
   });
-  node('h3','The 17 rules');
+  node('h3','The 16 rules');
   node('p','Numbers 2, 3, 5 and 7 stand for the four control exponents. A rule is eligible when none of its updates makes a counter negative.');
   const rules=table(['#','Effect','Exponent changes']);
   rows.forEach((row,i)=>rules([i+1,descriptions[i],changes(row)],i===chosen));

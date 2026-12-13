@@ -2,14 +2,14 @@
 
 
 def dispatch(code, width, primes):
-    # Fold the initial 3/2 and 5/7 restorations into every transition.
-    assert code[:2] == [{3: 1, 2: -1}, {5: 1, 7: -1}]
+    # Fold the initial 2/3 and 7/5 restorations into every transition.
+    assert code[:2] == [{2: 1, 3: -1}, {7: 1, 5: -1}]
     table = [[] for _ in range(width + 1)]
     for row in code[2:]:
         change = {i: row[p] for i, p in enumerate(primes) if p in row}
         need = [(i, -v) for i, v in change.items() if v < 0]
         jump = row.get(2, 0) + row.get(3, 0)
-        for m in range(-row.get(3, 0), width + row.get(5, 0) + 1):
+        for m in range(-row.get(2, 0), width + row.get(7, 0) + 1):
             table[m].append((need, change, m + jump))
     return table
 
@@ -34,7 +34,7 @@ def leap(history, index, state):
     return repeats
 
 
-def run(table, mode, state, limit, observe=None, scan_mode=12):
+def run(table, mode, state, limit, observe=None, scan_mode=9):
     seen = set()
     history, last = [], {}
     for _ in range(limit):

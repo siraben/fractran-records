@@ -1,15 +1,15 @@
 <!doctype html>
 <html lang="en"><head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Step-by-step evaluator · FRACTRAN / 17</title>
+  <title>Step-by-step evaluator · FRACTRAN / 16</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="machine.js"></script><script defer src="evaluate.js"></script>
 </head><body>
-<header><a href="./" class="brand">FRACTRAN <span>/</span> 17</a><nav aria-label="Main"><a href="./">Explanation</a><a href="fractran-proof.pdf">PDF ↗</a></nav></header>
+<header><a href="./" class="brand">FRACTRAN <span>/</span> 16</a><nav aria-label="Main"><a href="./">Explanation</a><a href="fractran-proof.pdf">PDF ↗</a></nav></header>
 <main class="evaluator">
-  <div class="tag">Interactive laboratory</div>
+  <div class="tag">FRACTRAN</div>
   <h1>Step‑by‑step evaluator</h1>
-  <p>Run your program directly, or watch the 17 fractions interpret it. Both machines start from the same example but advance independently.</p>
+  <p>Enter a program and a starting integer. Step through the guest program or switch to the interpreter to see which of the 16 fractions applies next. Each view keeps its own position.</p>
   <form id="load" class="demo">
     <label>Guest program <input id="program" value="3/2, 1/5" maxlength="2100" autocomplete="off" spellcheck="false"></label>
     <label>Input N <input id="input" value="5" inputmode="numeric" autocomplete="off" maxlength="30" required></label>
@@ -18,7 +18,7 @@
     <div class="examples">Examples: <button type="button" data-program="1/2" data-n="12">Halving</button> <button type="button" data-program="3/2, 1/5" data-n="5">Reject &amp; retry</button> <button type="button" data-program="1/1" data-n="1">Self-loop</button></div>
     <div id="error" role="alert"></div>
   </form>
-  <div class="switch" role="group" aria-label="Choose a machine"><button id="direct" aria-pressed="true">Guest</button><button id="raw" aria-pressed="false">17-fraction interpreter</button></div>
+  <div class="switch" role="group" aria-label="Choose a machine"><button id="direct" aria-pressed="true">Guest</button><button id="raw" aria-pressed="false">16-fraction interpreter</button></div>
   <div class="demo machine">
     <div id="summary" class="hint"></div>
     <div aria-live="polite" aria-atomic="true">
@@ -35,8 +35,8 @@
   </div>
   <details><summary>How to read the evaluator</summary>
     <p><strong>Guest:</strong> Step applies the first fraction whose product is an integer. The table lists the tests in order, including skipped fractions. The machine can run forever, even if the number stays the same.</p>
-    <p><strong>Interpreter:</strong> Step applies exactly one of the 17 fractions, including the two restoration fractions. The current integer is the product of the primes raised to the displayed exponents. The highlighted rule is next, not the one already applied.</p>
-    <p><strong>Next digit</strong> advances to a reader boundary. <strong>Next scan</strong> advances to a full restart after a successful guest step, or to a halt. At a full scan, X is the current guest integer. At a halt the final interpreter integer need not equal the guest’s.</p>
+    <p><strong>Interpreter:</strong> Step applies exactly one of the 16 fractions, including the two restoration fractions. The current integer is the product of the primes raised to the displayed exponents. The highlighted rule is next, not the one already applied.</p>
+    <p><strong>Next digit</strong> advances to a reader boundary. The first click on <strong>Next scan</strong> loads the program. Each subsequent click advances to a full restart after a successful guest step, or to a halt. At the start of each scan, X holds the guest integer and T holds twice the tape code plus one.</p>
     <p>Fast-forward uses exact integer arithmetic and skips repeated register updates only while their priority tests remain valid. It pauses after 10,000 internal iterations per click. A pause is not a halt. Back undoes one click, including a fast-forward. Each view keeps the last 100 actions.</p>
   </details>
   <noscript>This evaluator needs JavaScript. The <a href="./#trace">worked example</a> also has a text explanation.</noscript>

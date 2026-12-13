@@ -1,23 +1,22 @@
-// Signed exponent changes in priority order, checked against verify.compile_rules.
-const primes = [3,2,5,7,37,11,17,19,29,23,13,31];
+// Signed exponent changes in priority order, checked against program.compile_rules.
+const primes = [2,3,7,5,37,19,17,13,31,23,11,29];
 const rows = [
   [1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   [0, 0, 1, -1, 0, 0, 0, 0, 0, 0, 0, 0],
-  [-2, 6, -11, 7, 0, 0, 0, 0, 0, 0, 0, -1],
-  [-2, 2, -11, 11, 0, 0, 0, -1, 0, 0, 0, 0],
-  [-2, 2, -11, 11, 0, 1, -1, 0, 0, 0, 0, 0],
-  [-4, 4, -9, 9, 0, 0, 0, 1, -1, 0, 0, 0],
-  [-6, 6, -7, 7, 0, 0, 0, 0, -1, 0, 0, 0],
-  [-6, 6, -6, 6, 0, 0, 0, 0, 0, 0, 2, -1],
-  [-6, 6, -7, 7, 0, 0, 0, 0, 0, 0, -2, 0],
-  [-11, 11, -2, 2, 0, 0, 0, 1, 0, -1, -2, 1],
-  [-11, 7, -2, 6, 0, 0, 0, 1, 1, -1, 0, 0],
-  [-12, 12, 0, 0, 1, -2, 1, 0, 0, 0, 0, 0],
-  [-12, 1, 0, 11, 0, -1, 1, 0, 0, 0, -1, 0],
-  [-12, 10, -1, 3, -1, 1, 0, 0, 0, 0, 2, 0],
-  [-13, 13, 0, 0, 0, 0, 0, -1, 0, 1, 0, 0],
-  [-10, 8, 0, 2, -1, 1, 0, 0, 0, 0, 0, 0],
-  [-1, 3, -2, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [-1, 12, -11, 0, 1, 1, -1, 0, 0, 0, 3, -1],
+  [-1, 1, -13, 13, 0, 0, 0, -1, 0, 0, 0, 0],
+  [-1, 1, -13, 13, 0, 2, -1, 0, 0, 0, 0, 0],
+  [-3, 3, -11, 11, 0, 0, 0, 1, -1, 0, 0, 0],
+  [-12, 12, -2, 2, 0, 0, 0, 0, -1, 0, 0, 0],
+  [-3, 3, -11, 11, 0, 0, 0, 0, 0, 0, -2, 0],
+  [-8, 8, -6, 6, 0, 0, 0, 1, 0, -1, -2, 1],
+  [-8, 2, -6, 12, 0, 0, 0, 1, 1, -1, 0, 0],
+  [-9, 9, -4, 4, 2, -4, 1, 0, 0, 0, 0, 0],
+  [-9, 0, -2, 11, 0, -2, 1, 0, 0, 0, -1, 0],
+  [-9, 7, -5, 7, -1, 1, 0, 0, 0, 0, 2, 0],
+  [-10, 10, -4, 4, 0, 0, 0, -1, 0, 1, 0, 0],
+  [-7, 5, 0, 2, -1, 1, 0, 0, 0, 0, 0, 0],
+  [0, 2, -6, 4, 0, 0, 0, 0, 0, 0, 0, 0],
 ].map(row => row.map(BigInt));
 
 function parseProgram(text, input) {
@@ -39,7 +38,7 @@ function parseProgram(text, input) {
   return {guest, n:positive(input.trim()), tape, f};
 }
 function boot({n,f}) {
-  return {x:[12n,0n,1n,0n,0n,f,0n,n,0n,0n,0n,0n], steps:0n};
+  return {x:[1n,0n,13n,0n,0n,1n,f,0n,n,0n,0n,0n], steps:0n};
 }
 const needs = rows.map(row => row.flatMap((v,i) => v<0n ? [[i,-v]] : []));
 function choose(x, guards) {
@@ -64,10 +63,10 @@ function restore(state) {
   x[0]+=x[1]; x[2]+=x[3]; x[1]=x[3]=0n;
 }
 function readerReady(x) {
-  return (x[0]===12n || x[0]===13n) && !x[1] && !x[3] && !x[4] && !x[9];
+  return (x[0]===9n || x[0]===10n) && !x[1] && !x[3] && !x[4] && !x[9];
 }
 function scanReady(x) {
-  return readerReady(x) && x[0]===12n && !x[6];
+  return readerReady(x) && x[0]===9n && !x[6];
 }
 // At a mode revisit the entire path can be translated by its net delta.
 // Skip only repetitions for which every guard witness still holds.
@@ -111,11 +110,11 @@ function advance(state,kind) {
       restore(state);
       const dest=state.x[0];
       // Never skip over entry to either reader, even in a repeating guest.
-      if (dest!==m && (dest===12n || dest===13n)) clear();
+      if (dest!==m && (dest===9n || dest===10n)) clear();
       else if (last.has(dest) && skipCycles(state,history,last.get(dest))) clear();
       if (history.length>=64) clear();
     }
-    if (readerReady(state.x) && !state.x[5]) return 'Halted';
+    if (readerReady(state.x) && state.x[5]===1n) return 'Halted';
     if (scanReady(state.x)) return 'Full scan';
     if (kind==='digit' && readerReady(state.x)) return 'Digit boundary';
   }

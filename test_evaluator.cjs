@@ -36,13 +36,15 @@ for (const [program,n] of [['3/2, 1/5','5'],['1/2, 3/5, 1/3','45'],['1/1','7'],[
   const data=parseProgram(program,n);
   const state=boot(data);
   let expected=data.n;
+  assert.equal(advance(state,'scan'),'Full scan');
+  assert.equal(state.x[5],2n*data.f+1n);
   for (let i=0;i<10;i++) {
     assert.equal(scanReady(state.x),true);
     assert.equal(state.x[7],expected);
     const selected=data.guest.find(([a,d])=>expected*a%d===0n);
     if (!selected) {
       assert.equal(advance(state,'scan'),'Halted');
-      if (n==='45') assert.equal(state.steps,260333591n);
+      if (n==='45') assert.equal(state.steps,391828319n);
       break;
     }
     expected=expected*selected[0]/selected[1];
