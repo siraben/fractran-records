@@ -3,58 +3,96 @@
 \[
  d_n=\lfloor 10^n\pi\rfloor\bmod 10.
 \]
-<p>Thus the units digit is query zero, and \(1=2^0\) is a possible answer. The machine never halts. Running on from an answer asks for digit \(d_n\), not digit \(n+1\). For example, from 1 it reaches 89 in one step and 8 in 708 steps. Starting directly at \(89\cdot2^n\) saves that first step.</p>
+<p>Thus the units digit is query zero, and \(1=2^0\) is a possible answer. The machine never halts. Running on from an answer asks for digit \(d_n\), not digit \(n+1\). For example, from 1 it reaches 89 in one step and 8 in 1,850 steps. Starting directly at \(89\cdot2^n\) saves that first step.</p>
 
 <h3>A seed discrepancy in the original</h3>
 <p>John H. Conway’s <a href="https://doi.org/10.1007/978-1-4612-4808-8_2">FRACTRAN: A Simple Universal Programming Language for Arithmetic</a> (1987, <a href="https://gwern.net/doc/cs/computable/1987-conway.pdf">scan</a>) gives 40 fractions in Theorem 2, p. 5. The printed seed is \(2^n\), but fraction 38 is \(1/1024\), before the final \(89/1\). For \(n=10\), for instance, the very next state is 1, whereas digit ten is 5. Section 9, pp. 17–20, analyzes the core starting at \(89\cdot2^n\). Use that tagged seed with the original list. Its first answer from 89 takes 775 steps.</p>
-<p>Conway’s Figure 3 and §9 split the calculation into building a scale and even cutoff, forming the numerator and denominator of a truncated Wallis product, and dividing. The proof there drops the restart and suppresses a factor 97 used to mark the final division loop. We keep Conway’s Wallis product and the tagged interface, and make the pure-power interface work for all indices too. The objective is fraction count, not the size of each fraction or the number of steps. There is no claim of minimality.</p>
+<p>Conway’s Figure 3 and §9 split the calculation into building a scale and even cutoff, forming the numerator and denominator of a truncated Wallis product, and dividing. The proof there drops the restart and suppresses a factor 97 used to mark the final division loop. We keep Conway’s Wallis product and the tagged interface, change the cutoff, and make the pure-power interface work for all indices too. The objective is fraction count, not the size of each fraction or the number of steps. There is no claim of minimality.</p>
+
+<h2>From forty fractions to twenty-two</h2>
+<p>A first reduction to 35 used a shared transfer loop and a divisor stored one short. It still spent two rows per tagged loop body: a tag cannot guard a fraction if it cancels out. Using two common restoration rows instead allows many loops to share guards and exits. Reversing the roles of the two products also lets one transfer serve scaling, product rotation and division. This gave 24 rows. Two further changes save one each:</p>
+<ul>
+<li>Count down by <em>half</em> a factor at a time. Both halves now use the same decrement-and-jump row.</li>
+<li>Keep five extra factors of 7 during setup. Its exit now uses the multiplier’s existing instruction for exchanging five 7s for two 13s.</li>
+</ul>
+<p>These changes increase the cost of a query. Even digit zero takes more than twice as many steps as in Conway’s program.</p>
+
+<h3>Control by intervals</h3>
+<p>Write the number as
+\[
+ c\,2^q 3^t 7^w 11^y 13^x 17^e.
+\]
+The control factor is 89 during expansion, 1 during untagged division or restart, and otherwise, after rows 1–2 run,</p>
+\[
+ c_m=5^m19^{6-m},\qquad 0\le m\le6.
+\]
+<p>Thus \(5^a19^{6-b}\) in a reduced denominator tests \(a\le m\le b\). To return to the same mode without cancelling the guard, emit \(23^a29^{6-b}\) instead. Rows 1–2 convert 23 to 5 and 29 to 19 before any other instruction runs. This interval technique follows <a href="https://codegolf.stackexchange.com/a/246682">benrg’s construction</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), with a different mode assignment, data layout and transitions here.</p>
+<p>The table gives the ordered rules after those conversions. A subtraction also tests that the units exist. A dash means no change; “off” means \(c=1\). In the last seven rows the mode column describes reachable uses, not additional tests: for example row 16 only needs a 17. Earlier rows protect the numbered modes.</p>
 <table>
-<thead><tr><th>Operation</th><th>Conway</th><th>Here</th></tr></thead>
+<thead><tr><th>Row</th><th>Mode</th><th>Next</th><th>Register changes</th></tr></thead>
 <tbody>
-<tr><td>Initialization and products</td><td>29</td><td>26</td></tr>
-<tr><td>Division and cleanup</td><td>10</td><td>8</td></tr>
-<tr><td>Restart</td><td>1</td><td>1</td></tr>
-<tr><td>Total</td><td>40</td><td>35</td></tr>
+<tr><td>3</td><td>0</td><td>0</td><td>\(e-2,\ x+1,\ t+2\)</td></tr>
+<tr><td>4</td><td>1</td><td>1</td><td>\(e-2,\ y+1,\ t+2\)</td></tr>
+<tr><td>5</td><td>4–5</td><td>same</td><td>\(y-1,\ w+5\)</td></tr>
+<tr><td>6</td><td>2–6</td><td>same</td><td>\(t-1,\ e+1\)</td></tr>
+<tr><td>7</td><td>3</td><td>1</td><td>\(x-1,\ e-2,\ y+1,\ t+2\)</td></tr>
+<tr><td>8</td><td>4</td><td>6</td><td>\(q-1,\ x-2,\ w+5\)</td></tr>
+<tr><td>9</td><td>3–4</td><td>\(m-1\)</td><td>\(e-1\)</td></tr>
+<tr><td>10</td><td>3</td><td>off</td><td>\(w-5\)</td></tr>
+<tr><td>11</td><td>6</td><td>89</td><td>\(w-7\)</td></tr>
+<tr><td>12</td><td>5</td><td>off</td><td>\(q-10\)</td></tr>
+<tr><td>13</td><td>5</td><td>off</td><td>—</td></tr>
+<tr><td>14</td><td>2–6</td><td>\(m-2\)</td><td>\(w-5,\ x+2\)</td></tr>
+<tr><td>15</td><td>0–4</td><td>\(m+2\)</td><td>—</td></tr>
+<tr><td>16</td><td>89</td><td>89</td><td>\(e-1,\ t+4\)</td></tr>
+<tr><td>17</td><td>89</td><td>6</td><td>\(y+4,\ t+7,\ w+5\)</td></tr>
+<tr><td>18</td><td>off</td><td>off</td><td>\(x-1,\ w-5,\ y+1\)</td></tr>
+<tr><td>19</td><td>off</td><td>5</td><td>\(x-1,\ q+1\)</td></tr>
+<tr><td>20</td><td>off</td><td>off</td><td>\(w-5\)</td></tr>
+<tr><td>21</td><td>off</td><td>off</td><td>\(y-1\)</td></tr>
+<tr><td>22</td><td>off</td><td>89</td><td>—</td></tr>
 </tbody></table>
 
-<h2>Reading the 35 fractions</h2>
-<p>Throughout a query write the integer as</p>
-\[
- c\,2^q 3^e 5^x 7^y 11^w 13^t.
-\]
-<p>The control factor \(c\) is normally a single prime, or 1 for the divider. All fractions are reduced, so each denominator directly tests for the factors it removes. All row numbers below start at 1.</p>
-<p><strong>Shared transfer (1–3).</strong> Three callers, \(c=29,41,53\), can be suspended by multiplying their tag by 17. Rows 1 and 2 repeatedly exchange \(17\cdot13\) for \(19\cdot3\) and 19 for 17, transferring the entire register \(t\) into \(e\). Row 3 then removes 17. Because these rows come first, no caller runs until the transfer returns. This replaces separate restore loops in the two multipliers and also serves initialization.</p>
-
-<h3>Scaling and precision (4–12)</h3>
+<h2>Scaling and precision</h2>
+<p>Only row 22 applies to a pure power of two. Start now with tag 89, \(q=n\) and the other registers empty. A visit to 89 transfers \(e\) to \(4e\) units of \(t\) and takes row 17. Mode 6 transfers \(t\) back to \(e\) by row 6. Together these replace \(e\) by \(4e+7\), add four to \(y\) and add five to \(w\).</p>
+<p>Suppose mode 6 has \(w=5, y=4z\) with \(x=t=0\). This holds initially for \(z=1\). Row 11 fails, so row 14 spends the reserve of five to enter mode 4 with \(x=2\). Row 5 transfers \(y\) to \(w=20z\).</p>
 <ul>
-<li>At 89, rows 4–5 transfer each unit of \(e\) to two units of \(t\). Row 6 adds four more to \(t\), adds two to \(x\), and suspends 29 under 17. With \(t=0\) on entry, the net result is \((e,x)\mapsto(2e+4,x+2)\).</li>
-<li>At 29, row 7 first spends a unit of \(w\), if possible, to repeat the visit to 89. Otherwise row 8 spends one unit of \(q\) to enter 31. Rows 10–12 transfer \(x\) to \(5x\) units of \(w\) and return to 29. Only when both \(w=q=0\) does row 9 start the product at 41 with \(w=1\).</li>
+<li>If \(q>0\), row 8 decrements it, clears \(x\) and returns to 6 with \(w=20z+5\). While \(w\ge7\), row 11 gives another visit to 89 at a net cost of two units of \(w\). Exactly \(10z\) visits restore the invariant with \(z\) replaced by \(10z\).</li>
+<li>If \(q=0\), row 9 spends one unit of \(e\) to start mode 3 with \(x=2, w=20\cdot10^n\).</li>
 </ul>
-<p>Initially \(q=n\) and all other registers are zero. The first visit gives \(x=2\); each unit of \(q\) then multiplies \(x\) by ten. The numbers of visits to 89 are 1 initially and \(10^j\) for the \(j\)-th multiplication. Since \(e+4\) doubles per visit, the product starts with</p>
+<p>Let \(H=10+10^2+\cdots+10^n\), zero when \(n=0\). The first expansion gives \(e=7\) and there are \(H\) further expansions. Writing \(e=2E-1\) before row 9, each expansion changes \(E\) to \(4E+2\), starting at 4. Thus</p>
 \[
- h=\sum_{j=0}^n10^j,\qquad E=4(2^h-1),\qquad
- (e,x,w)=(E,2\cdot10^n,1).
+ 3E+2=14\cdot4^H,\qquad e_{\text{entry}}=2E-2.
 \]
-<p>In particular \(E=4\) at index zero, but already \(E=8188\) at index one. This is not a practical digit extractor.</p>
+<p>The cutoff \(E\) is even, and for \(n>0\) it is at least \(4\cdot4^H\ge4\cdot2^{10^n}\). Already \(E=4{,}893{,}354\) for digit one.</p>
 
-<h3>Alternating products (13–26)</h3>
-<p>At 41 let \((e,x,w)=(s,a,b)\) with \(s\ge1\) and \(q=y=t=0\). For each unit of \(x\), row 13 enters 43. Rows 14–16 transfer every unit of \(e\) to one each of \(t,y\), then invoke the shared transfer back to 41. Thus \(y=as\) and \(e=s\) when \(x\) is exhausted.</p>
-<p>For \(s\ge2\), row 17 removes two units of \(e\) and restores one via \(t\), entering 53. Merely putting a factor 3 in both numerator and denominator would cancel and lose the two-unit test. Rows 19–23 similarly multiply \(w\) by \(s-1\) into \(x\); rows 24–26 move \(y\) into \(w\). One complete pass is therefore</p>
+<h2>Alternating products</h2>
+<p>From now on count blocks \(W=w/5\). Consider mode 3 with</p>
 \[
- (s,a,b)\longmapsto(s-1,b(s-1),as).
+ (e,W,x)=(2s-2,a,b),\qquad q=y=t=0.
 \]
-<p>Two passes multiply the first accumulator by \(s(s-2)\) and the second by \((s-1)^2\). The final pass at \(s=2\) swaps them. At \(s=1\) the upper multiplication still runs, but row 17 fails and row 18 removes the last unit of \(e\), the control tag and one unit of \(y\). Writing \(k!!=k(k-2)\cdots\) down to 1 or 2, this leaves \(w=N, y=D-1\) with</p>
+<p>For \(s\ge2\), the next visit with the same empty registers implements</p>
 \[
- N=2\cdot10^n E\big((E-2)!!\big)^2,\qquad D=\big((E-1)!!\big)^2.
+ (s,a,b)\longmapsto (s-1,b(s-1),as).
 \]
-<p>Indeed the numerator factors are \(E,E-2,E-2,\ldots,2,2\), while the denominator contains each intervening odd factor twice. In particular \(D\ge1\), so row 18 can always fire.</p>
+<ol>
+<li>Row 7 consumes one \(x\) and the first pair of \(e\). Mode 1 consumes the remaining pairs. Each pair contributes one \(y\) and two \(t\). Row 15 returns to 3, where row 6 restores \(e\). Repeating to exhaustion gives \(y=b(s-1)\).</li>
+<li>Row 9 takes mode 3 to 2 with \(e=2s-3\). Each block of \(W\) takes row 14, giving two units of \(x\). Mode 0 consumes \(s-2\) pairs, leaving one unit of \(e\) and adding \(s-2\) more to \(x\). Rows 15 and 6 return and restore as before. Thus \(x=as\).</li>
+<li>With \(W=0\), row 15 takes mode 2 to 4. Row 5 transfers \(y\) to \(W\). Row 8 cannot fire because \(q=0\). Row 9 now takes mode 4 to 3 and removes the odd unit of \(e\).</li>
+</ol>
+<p>Two descents multiply the first accumulator by \(s(s-2)\) and the second by \((s-1)^2\). The last descent at 2 swaps the roles once more. At \(s=1\), \(e=0\) disables rows 7 and 9. Starting from \((E,4\cdot10^n,2)\), the registers just before row 10 are therefore</p>
+\[
+ x=N=4\cdot10^n E\big((E-2)!!\big)^2,\qquad
+ W=D=2\big((E-1)!!\big)^2.
+\]
+<p>Here \(j!!\) multiplies every other integer from \(j\) down to 1 or 2. In particular \(D>0\), so row 10 drops the mode and leaves \(D-1\) blocks.</p>
 
-<h3>Why store one less? (27–35)</h3>
-<p>Without a tag, row 31 cancels \(w,y\) in pairs, counting them in \(e\). If \(w\) is still positive, row 32 takes one more unit of \(w\), increments \(q\), and enters 73. Exactly \(D\) units have now been subtracted. Rows 27–28 restore \(y=D-1\) from \(e\); rows 29–30 drop the tag, subtracting ten from \(q\) precisely when it has reached ten. In particular, the modulo test cannot touch the input.</p>
-<p>If \(w\) runs out during pairing, the remaining dividend was strictly below \(D\). Rows 33–34 erase \(e,y\), exposing \(2^q\) with \(q=\lfloor N/D\rfloor\bmod10\). This includes exact multiples: a last successful subtraction can leave zero. All earlier states after restart contain a tag or a nonzero odd-prime register. Row 35 is the only rule applicable to a pure power of two. The bias removes a separate test for a completed subtraction; the two cleanup loops need no control tags.</p>
+<h3>Division with one block missing</h3>
+<p>Row 18 cancels \(x,W\) in pairs, counting them in \(y\). If \(x\) is still positive, row 19 takes one more unit: exactly \(D\) have been subtracted. It increments \(q\) and enters 5. Row 5 restores \(W=D-1\) from \(y\); rows 12–13 drop the mode, subtracting ten from \(q\) precisely when it has reached ten. The modulo test cannot touch the input.</p>
+<p>If \(x\) runs out, the dividend entering the last pairing was below \(D\). Rows 20–21 erase \(W,y\), exposing \(2^q\) with \(q=\lfloor N/D\rfloor\bmod10\). This includes exact multiples: a successful subtraction can leave zero. Every earlier state after restart contains a tag or an odd-prime register. For \(n=0\) the division is \(64/18\), giving 3.</p>
 
 <h2>From finite arithmetic to the digit of pi</h2>
-<p>The Rocq proof ends with the finite quotient and a bound on \(E\). It checks the ordered integer steps, including failed earlier fractions and the absence of intervening powers of two. Here is the remaining mathematical argument.</p>
+<p>Rocq checks the finite quotient and the cutoff formulas. The theorem <code>first_power</code> checks the ordered integer steps, including failed earlier fractions and the absence of intervening powers of two. The theorem <code>all_powers</code> identifies exactly the reachable power exponents as iterates of the finite digit function, starting with the input. Here is the remaining mathematical argument.</p>
 <p>Put \(\pi_E=N/(10^n D)\). For \(I_j=\int_0^{\pi/2}\sin^j u\,du\), integration by parts gives \(I_j=(j-1)I_{j-2}/j\) for \(j\ge2\), with \(I_0=\pi/2\), \(I_1=1\). Hence</p>
 \[
  \frac{\pi_E}{\pi}=\frac{I_{E-1}}{I_E},\qquad
