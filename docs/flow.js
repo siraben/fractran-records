@@ -45,11 +45,11 @@ function makeChart(host,fs,key) {
   const preview=host.classList.contains('prime-preview') || host.id==='adder';
   const viewport=document.createElement('div');
   viewport.className='viewport'; host.append(viewport);
-  const y=135, height=174;
+  const y=143, height=188;
   const items=fs.map(f=>{
     const [n,d]=f.split('/').map(BigInt);
     const a=factorText(n), b=factorText(d);
-    const w=16+10*Math.max(a.length,b.length);
+    const w=18+11*Math.max(a.length,b.length);
     return {a,b,w,always:n%d===0n};
   });
   let width=35;
@@ -70,11 +70,11 @@ function makeChart(host,fs,key) {
   parts.push(`<path d="M${first} ${y+30}v-30"/>${head(first,y+17,-90)}<text class="start" x="${first-16}" y="${y+23}">A</text>`);
   items.forEach(({x,w,a,b,always},i)=>{
     const prior=i?items[i-1].x:0;
-    const rail=i?`M${x} 14 H${prior}`:`M${x} 14 H32 Q12 14 12 34 V115 Q12 ${y} 32 ${y} H${x}`;
+    const rail=i?`M${x} 14 H${prior}`:`M${x} 14 H32 Q12 14 12 34 V${y-20} Q12 ${y} 32 ${y} H${x}`;
     parts.push(`<g data-return="${i}"><path d="${rail}"/>${i?head((x+prior)/2,14,180):head(12,74,90)}</g>`);
-    parts.push(`<g class="arc" data-group="${i}"><path d="M${x} ${y} V14"/>${head(x,108,-90)}<g class="ratio" data-index="${i}"><rect x="${x-w/2}" y="36" width="${w}" height="54" rx="5"/>`);
+    parts.push(`<g class="arc" data-group="${i}"><path d="M${x} ${y} V14"/>${head(x,116,-90)}<g class="ratio" data-index="${i}"><rect x="${x-w/2}" y="33" width="${w}" height="62" rx="5"/>`);
     if (b==='1') parts.push(`<text x="${x}" y="69">${a}</text>`);
-    else parts.push(`<text x="${x}" y="55">${a}</text><path d="M${x-w/2+5} 63h${w-10}"/><text x="${x}" y="82">${b}</text>`);
+    else parts.push(`<text x="${x}" y="55">${a}</text><path d="M${x-w/2+5} 63h${w-10}"/><text x="${x}" y="85">${b}</text>`);
     parts.push(`</g></g>`);
     if (!always) {
       const end=items[i+1]?.x ?? width-8;
@@ -135,9 +135,8 @@ function canvas(host,viewport,svg,width,height,preview,fit,focus) {
     };
     viewport.onlostpointercapture=()=>{viewport.onpointermove=null;};
   }
-  let lastWidth=host.clientWidth;
   size();
-  return {resize(){if (lastWidth!==host.clientWidth) {lastWidth=host.clientWidth;size();}},focus(){focus(scale);}};
+  return {resize:size,focus(){focus(scale);}};
 }
 if (typeof window!=='undefined') {
   const observer=new ResizeObserver(entries=>entries.forEach(({target})=>target.chart?.resize()));

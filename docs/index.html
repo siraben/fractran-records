@@ -4,18 +4,19 @@
 <title>Gallery · FRACTRAN Records</title>
 <link rel="stylesheet" href="vendor/katex/katex.min.css"><link rel="stylesheet" href="style.css">
 <script defer src="vendor/katex/katex.min.js"></script><script defer src="vendor/katex/auto-render.min.js"></script>
-<script defer src="flow.js"></script><script defer src="control.js"></script><script defer src="network.js"></script><script defer src="gallery.js"></script>
+<script defer src="flow.js"></script><script defer src="control.js"></script><script defer src="network.js"></script><script defer src="machine.js"></script>
+<script defer src="gallery.js"></script>
 </head><body>
 <header><a href="./" class="brand">FRACTRAN <span>/</span> Records</a>
 <nav aria-label="Main"><a href="./">Gallery</a><a href="evaluate.html">Evaluator</a><a href="https://github.com/siraben/fractran-records">GitHub</a></nav></header>
 <main class="catalog">
 <div class="hero"><div class="tag">Program gallery</div><h1>FRACTRAN Records</h1>
 <p class="intro">Take a positive integer. Multiply it by the first fraction that gives an integer, then try the list again from the beginning. If no fraction works, stop.</p>
-<p>Choose a program to follow its arrows, try a run and read the proof. The counts show reference → current listing, not a lower bound.</p></div>
-<div class="cards"><a class="card primegame" href="primegame.html">
-<div class="tag"><span>9 → 8 fractions</span> <span aria-hidden="true">↗</span></div>
-<h2>Eight-fraction PRIMEGAME</h2><p>Five shared instructions prepare the dividend, count off a divisor and reload it for another round.</p>
-<div class="sample">2, 3, 5, 7, 11, 13, 17, …<small>Reference: Kilminster</small></div><div class="prime-preview" data-fractions="27/1886500 26950/9 507/26950 5/39039 42/13 766584/1375 1/2 4719/1"></div></a><a class="card hamming" href="hamming.html">
+<p>Start with the self-interpreter: fourteen fractions run a program encoded in the input itself. The counts below show reference → current listing, not a lower bound.</p></div>
+<div class="cards"><a class="card interpreter" href="interpreter.html">
+<div class="tag"><span>24 → 14 fractions</span> <span aria-hidden="true">↗</span></div>
+<h2>Self-interpreter</h2><p>Run a FRACTRAN program encoded in the prime exponents of a single integer.</p>
+<div class="sample">[3/2, 1/5] at 5 → 1 → halt<small>Reference: benrg · different encoding</small></div><div class="featured-preview flow"></div></a><a class="card hamming" href="hamming.html">
 <div class="tag"><span>7 → 5 fractions</span> <span aria-hidden="true">↗</span></div>
 <h2>Hamming weight</h2><p>Count the ones in a binary expansion by marking the next one before reaching it.</p>
 <div class="sample">13 = 1101₂ → 3 ones<small>Reference: Wikipedia</small></div></a><a class="card fibonacci" href="fibonacci.html">
@@ -24,19 +25,19 @@
 <div class="sample">(0, 1), (1, 1), (1, 2), (2, 3), (3, 5), …<small>Reference: French Wikipedia</small></div></a><a class="card gcd" href="gcd.html">
 <div class="tag"><span>10 → 8 fractions</span> <span aria-hidden="true">↗</span></div>
 <h2>Greatest common divisor</h2><p>A subtraction step stores the difference in the output register and reuses one unit of the minimum to start the next round.</p>
-<div class="sample">2^6 × 3^4 → … → 5^2 = 25<small>Reference: Our comparison program</small></div></a><a class="card rootgame" href="rootgame.html">
+<div class="sample">2^6 × 3^4 → … → 5^2 = 25<small>Reference: Our comparison program</small></div></a><a class="card primegame" href="primegame.html">
+<div class="tag"><span>9 → 8 fractions</span> <span aria-hidden="true">↗</span></div>
+<h2>Eight-fraction PRIMEGAME</h2><p>Five shared instructions prepare the dividend, count off a divisor and reload it for another round.</p>
+<div class="sample">2, 3, 5, 7, 11, 13, 17, …<small>Reference: Kilminster</small></div></a><a class="card rootgame" href="rootgame.html">
 <div class="tag"><span>59 → 12 fractions</span> <span aria-hidden="true">↗</span></div>
 <h2>ROOTGAME</h2><p>Find a decimal digit of √2 by subtracting odd numbers. A residue modulo nine makes the cleanup work.</p>
-<div class="sample">√2 = 1.41421356… · 346 → … → 16<small>Reference: Kaushik, Murphy and Weed</small></div></a><a class="card interpreter" href="interpreter.html">
-<div class="tag"><span>24 → 14 fractions</span> <span aria-hidden="true">↗</span></div>
-<h2>Self-interpreter</h2><p>Run a FRACTRAN program encoded in the prime exponents of a single integer.</p>
-<div class="sample">[3/2, 1/5] at 5 → 1 → halt<small>Reference: benrg · different encoding</small></div></a><a class="card pigame" href="pigame.html">
+<div class="sample">√2 = 1.41421356… · 346 → … → 16<small>Reference: Kaushik, Murphy and Weed</small></div></a><a class="card pigame" href="pigame.html">
 <div class="tag"><span>40 → 22 fractions</span> <span aria-hidden="true">↗</span></div>
 <h2>PIGAME</h2><p>A shorter version of Conway’s Wallis product machine computes one decimal digit of pi per query.</p>
 <div class="sample">1 → … → 8 = 2³<small>Reference: Conway</small></div></a></div>
 <section><h2>Reading a flowchart</h2>
 <p>Conway’s adder starts at \(2^a 3^b\). Each trip around the loop trades one factor of 3 for one factor of 2. The last number is \(2^{a+b}\).</p>
-<figure><div class="flow" id="adder"></div><figcaption>The single arrow has priority. When 2/3 no longer applies, take the double arrow to stop.</figcaption></figure>
+<figure><div class="flow" id="adder"></div><figcaption>The loop has priority. When 2/3 no longer applies, take the exit to stop.</figcaption></figure>
 <p>For example, starting at 18 gives \(18 \to 12 \to 8\). The exponents start at 1 and 2 and finish at 3 and 0. <a href="evaluate.html">Try a program of your own.</a></p></section></main>
 <footer>Flowchart notation after <a href="https://www.cs.unc.edu/~stotts/COMP210-s23/madMath/Conway87.pdf#page=10">John Conway, §7 (1987)</a> · <a href="https://github.com/siraben/fractran-records">Source and proofs</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></footer>
 </body></html>

@@ -88,11 +88,11 @@ def count(data):
 
 def index(items):
     cards = []
-    for slug,data in sorted(items.items(),key=lambda item:(item[0]!='primegame',len(item[1]['fractions']))):
+    for slug,data in sorted(items.items(),key=lambda item:(item[0]!='interpreter',len(item[1]['fractions']))):
         before,name,_ = REFERENCES[slug]
         preview = ''
-        if slug=='primegame':
-            preview = '<div class="prime-preview" data-fractions="'+' '.join(data['fractions'])+'"></div>'
+        if slug=='interpreter':
+            preview = '<div class="featured-preview flow"></div>'
         cards.append(f'''<a class="card {slug}" href="{slug}.html">
 <div class="tag"><span>{before} → {count(data)}</span> <span aria-hidden="true">↗</span></div>
 <h2>{esc(data['title'])}</h2><p>{esc(data['summary'])}</p>
@@ -100,12 +100,12 @@ def index(items):
     return page('Gallery',f'''<main class="catalog">
 <div class="hero"><div class="tag">Program gallery</div><h1>FRACTRAN Records</h1>
 <p class="intro">Take a positive integer. Multiply it by the first fraction that gives an integer, then try the list again from the beginning. If no fraction works, stop.</p>
-<p>Choose a program to follow its arrows, try a run and read the proof. The counts show reference → current listing, not a lower bound.</p></div>
+<p>Start with the self-interpreter: fourteen fractions run a program encoded in the input itself. The counts below show reference → current listing, not a lower bound.</p></div>
 <div class="cards">{''.join(cards)}</div>
 <section><h2>Reading a flowchart</h2>
 <p>Conway’s adder starts at \\(2^a 3^b\\). Each trip around the loop trades one factor of 3 for one factor of 2. The last number is \\(2^{{a+b}}\\).</p>
-<figure><div class="flow" id="adder"></div><figcaption>The single arrow has priority. When 2/3 no longer applies, take the double arrow to stop.</figcaption></figure>
-<p>For example, starting at 18 gives \\(18 \\to 12 \\to 8\\). The exponents start at 1 and 2 and finish at 3 and 0. <a href="evaluate.html">Try a program of your own.</a></p></section></main>''')
+<figure><div class="flow" id="adder"></div><figcaption>The loop has priority. When 2/3 no longer applies, take the exit to stop.</figcaption></figure>
+<p>For example, starting at 18 gives \\(18 \\to 12 \\to 8\\). The exponents start at 1 and 2 and finish at 3 and 0. <a href="evaluate.html">Try a program of your own.</a></p></section></main>''',['machine'])
 
 
 def article(slug,data):

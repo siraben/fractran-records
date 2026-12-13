@@ -145,6 +145,9 @@ those fixed primes.
 ## Site and attribution
 
 GitHub Pages serves `docs/` from `main`. Preview with `python3 -m http.server -d docs`.
+For an optional layout check, run `node test_diagrams.mjs` with Chromium on
+`PATH` or set `CHROMIUM` to its executable. It checks SVG text bounds,
+arrow clearance and label overlap in the gallery and guest evaluator.
 Run `python3 gallery.py` after editing `site/interpreter.html`, a program’s
 `proof.html` or its `program.json`. The articles use LaTeX expressions
 rendered locally with [KaTeX](docs/vendor/katex/LICENSE) 0.16.28 (WOFF2 fonts).

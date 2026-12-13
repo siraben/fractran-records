@@ -27,10 +27,27 @@ function setStatus(title,message,halt) {
   for (const id of ['step','digit','scan']) el(id).disabled=halt;
 }
 function guestChoice(n) { return data.guest.findIndex(([a,d])=>n*a%d===0n); }
+let chart;
+function renderChart(chosen) {
+  const raw=current===machine;
+  el('raw-key').hidden=!raw;
+  el('guest-key').hidden=raw;
+  if (el('network-view').hidden) {
+    drawFlow(el('diagram'),raw?machineFractions:data.guest.map(pair=>pair.join('/')),chosen);
+    return;
+  }
+  if (!chart || chart.owner!==current || chart.input!==data) {
+    const host=el('network');
+    host.replaceChildren();
+    const pairs=raw?machineFractions.map(f=>f.split('/').map(BigInt)):data.guest;
+    chart={owner:current,input:data,update:network(host,raw?'interpreter':'guest',pairs)};
+  }
+  chart.update(current.state,chosen);
+}
 function renderGuest() {
   const {n}=guest.state;
   const chosen=guestChoice(n);
-  drawFlow(el('diagram'),data.guest.map(pair=>pair.join('/')),chosen);
+  renderChart(chosen);
   if (chosen===-1) setStatus(`Halted at ${n}`,'No fraction produces an integer.',true);
   else {
     const [a,d]=data.guest[chosen];
@@ -52,7 +69,7 @@ function changes(row) {
 function renderMachine() {
   const {x}=machine.state;
   const chosen=choose(x);
-  drawFlow(el('diagram'),machineFractions,chosen);
+  renderChart(chosen);
   const restoring=x[1] || x[3];
   const title=chosen===-1?'Interpreter halted':scanReady(x)?`Full scan · X = ${x[7]}`:
     restoring?'Restoring mode':`Mode ${x[0]}`;
@@ -121,6 +138,14 @@ function step(kind) {
 el('load').onsubmit=event=>{event.preventDefault();load()};
 for (const b of document.querySelectorAll('[data-program]')) b.onclick=()=>{
   el('program').value=b.dataset.program; el('input').value=b.dataset.n; load();
+};
+for (const id of ['map','whole']) el(id).onclick=()=>{
+  const map=id==='map';
+  el('network-view').hidden=!map;
+  el('priority-view').hidden=map;
+  el('map').setAttribute('aria-pressed',String(map));
+  el('whole').setAttribute('aria-pressed',String(!map));
+  render();
 };
 el('direct').onclick=()=>{current=guest;render()};
 el('raw').onclick=()=>{current=machine;render()};

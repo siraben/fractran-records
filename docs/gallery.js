@@ -5,13 +5,12 @@ if (window.renderMathInElement) {
   ], throwOnError:false, trust:false});
 }
 const adder=document.getElementById('adder');
-if (adder) drawFlow(adder,['2/3'],0);
-const preview=document.querySelector('.prime-preview');
+if (adder) network(adder,'guest',[[2n,3n]],true)(null,0);
+const preview=document.querySelector('.featured-preview');
 if (preview) {
-  preview.classList.add('flow');
-  new ResizeObserver(()=>preview.chart?.resize()).observe(preview);
-  const pairs=preview.dataset.fractions.split(' ').map(f=>f.split('/').map(BigInt));
-  network(preview,'primegame',pairs,true)({n:10n},6);
+  const state=boot(parseProgram('3/2, 1/5','5'));
+  const pairs=machineFractions.map(f=>f.split('/').map(BigInt));
+  network(preview,'interpreter',pairs,true)(state,choose(state.x));
 }
 const entry=document.querySelector('main.entry');
 if (entry) setup(entry);
