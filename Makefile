@@ -1,9 +1,10 @@
 ROCQ ?= rocq
 COMPILE = $(ROCQ) compile -Q proof Fractran
 .PHONY: all check test clean regen
-all: proof/DirectTheorem.vo
+all: proof/DirectTheorem.vo proof/SharedTheorem.vo
 
 regen:
+	python3 proof/generate.py --shared > proof/SharedMachine.v.tmp && mv proof/SharedMachine.v.tmp proof/SharedMachine.v
 	python3 proof/generate.py > proof/DirectMachine.v.tmp && mv proof/DirectMachine.v.tmp proof/DirectMachine.v
 
 proof/%.vo: proof/%.v
@@ -18,11 +19,18 @@ proof/DirectPaths.vo: proof/DirectMachine.vo proof/UnaryTape.vo
 proof/DirectScan.vo: proof/DirectPaths.vo
 proof/DirectTheorem.vo: proof/DirectScan.vo proof/UnaryLink.vo
 
+proof/SharedMachine.vo: proof/Semantics.vo
+proof/SharedPaths.vo: proof/SharedMachine.vo proof/UnaryTape.vo
+proof/SharedScan.vo: proof/SharedPaths.vo
+proof/SharedTheorem.vo: proof/SharedScan.vo proof/UnaryLink.vo
+
 test:
+	python3 proof/generate.py --shared | diff -u proof/SharedMachine.v -
+	python3 sixteen.py
 	python3 proof/generate.py | diff -u proof/DirectMachine.v -
 	python3 -m unittest -v
 	node test_evaluator.cjs
 check: test all
-	rocqchk -silent -Q proof Fractran Fractran.DirectTheorem
+	rocqchk -silent -Q proof Fractran Fractran.DirectTheorem Fractran.SharedTheorem
 clean:
 	rm -f proof/*Machine.v.tmp proof/*.vo proof/*.glob proof/*.vos proof/*.vok proof/.*.aux .lia.cache .nia.cache
