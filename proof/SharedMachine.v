@@ -4,69 +4,48 @@ Definition shared_next (s:state) : option state :=
   match s with St m p t c x y a b d r =>
     match m with
     | 0 =>
-      if (true)%bool then Some (St 2 p t c x y a b d r) (* 16 *) else
+      if ((1 <=? c) && ((1 <=? r) && (true)))%bool then Some (St 6 (p+1) (t+1) (c-1) x y a b (d+1) (r-1)) (* 3 *) else
+      if ((1 <=? x) && (true))%bool then Some (St 0 p t c (x-1) y a b d r) (* 4 *) else
+      if ((1 <=? c) && (true))%bool then Some (St 0 p (t+2) (c-1) x y a b d r) (* 5 *) else
+      if (true)%bool then Some (St 1 p t c x y a b d r) (* 14 *) else
       None
     | 1 =>
-      if ((1 <=? c) && ((1 <=? r) && (true)))%bool then Some (St 12 (p+1) (t+1) (c-1) x y a b (d+3) (r-1)) (* 3 *) else
-      if ((1 <=? x) && (true))%bool then Some (St 1 p t c (x-1) y a b d r) (* 4 *) else
-      if ((1 <=? c) && (true))%bool then Some (St 1 p (t+2) (c-1) x y a b d r) (* 5 *) else
-      if (true)%bool then Some (St 3 p t c x y a b d r) (* 16 *) else
+      if ((1 <=? c) && ((1 <=? r) && (true)))%bool then Some (St 7 (p+1) (t+1) (c-1) x y a b (d+1) (r-1)) (* 3 *) else
+      if ((1 <=? y) && (true))%bool then Some (St 1 p t c (x+1) (y-1) a b d r) (* 6 *) else
+      if (true)%bool then Some (St 2 p t c x y a b d r) (* 14 *) else
       None
     | 2 =>
-      if ((1 <=? c) && ((1 <=? r) && (true)))%bool then Some (St 13 (p+1) (t+1) (c-1) x y a b (d+3) (r-1)) (* 3 *) else
-      if (true)%bool then Some (St 4 p t c x y a b d r) (* 16 *) else
+      if ((1 <=? c) && ((1 <=? r) && (true)))%bool then Some (St 8 (p+1) (t+1) (c-1) x y a b (d+1) (r-1)) (* 3 *) else
+      if (true)%bool then Some (St 3 p t c x y a b d r) (* 14 *) else
       None
     | 3 =>
-      if ((1 <=? c) && ((1 <=? r) && (true)))%bool then Some (St 14 (p+1) (t+1) (c-1) x y a b (d+3) (r-1)) (* 3 *) else
-      if ((1 <=? y) && (true))%bool then Some (St 3 p t c (x+1) (y-1) a b d r) (* 6 *) else
-      if ((2 <=? d) && (true))%bool then Some (St 3 p t c x y a b (d-2) r) (* 8 *) else
-      if (true)%bool then Some (St 5 p t c x y a b d r) (* 16 *) else
+      if (true)%bool then Some (St 4 p t c x y a b d r) (* 14 *) else
       None
     | 4 =>
-      if (true)%bool then Some (St 6 p t c x y a b d r) (* 16 *) else
+      if ((1 <=? b) && ((1 <=? d) && (true)))%bool then Some (St 4 p t c (x+1) y a (b-1) (d-1) (r+1)) (* 8 *) else
+      if ((1 <=? b) && (true))%bool then Some (St 2 p t c (x+1) (y+1) a (b-1) d r) (* 9 *) else
+      if ((1 <=? p) && (true))%bool then Some (St 3 (p-1) (t+1) c x y a b d r) (* 13 *) else
+      if (true)%bool then Some (St 5 p t c x y a b d r) (* 14 *) else
       None
     | 5 =>
-      if (true)%bool then Some (St 7 p t c x y a b d r) (* 16 *) else
+      if ((4 <=? t) && (true))%bool then Some (St 5 (p+2) (t-4) (c+1) x y a b d r) (* 10 *) else
+      if ((2 <=? t) && (true))%bool then Some (St 0 p (t-2) (c+1) x y a b d r) (* 11 *) else
+      if ((1 <=? x) && (true))%bool then Some (St 5 p t c (x-1) y a (b+1) d r) (* 12 *) else
+      if ((1 <=? p) && (true))%bool then Some (St 4 (p-1) (t+1) c x y a b d r) (* 13 *) else
       None
     | 6 =>
-      if (true)%bool then Some (St 8 p t c x y a b d r) (* 16 *) else
+      if ((1 <=? y) && (true))%bool then Some (St 6 p t c x (y-1) a b d r) (* 7 *) else
+      if ((4 <=? t) && (true))%bool then Some (St 6 (p+2) (t-4) (c+1) x y a b d r) (* 10 *) else
+      if ((2 <=? t) && (true))%bool then Some (St 1 p (t-2) (c+1) x y a b d r) (* 11 *) else
+      if ((1 <=? x) && (true))%bool then Some (St 6 p t c (x-1) y a (b+1) d r) (* 12 *) else
+      if ((1 <=? p) && (true))%bool then Some (St 5 (p-1) (t+1) c x y a b d r) (* 13 *) else
       None
     | 7 =>
-      if ((1 <=? p) && (true))%bool then Some (St 5 (p-1) (t+1) c x y a b d r) (* 15 *) else
-      if (true)%bool then Some (St 9 p t c x y a b d r) (* 16 *) else
+      if ((2 <=? t) && (true))%bool then Some (St 2 p (t-2) (c+1) x y a b d r) (* 11 *) else
+      if ((1 <=? p) && (true))%bool then Some (St 6 (p-1) (t+1) c x y a b d r) (* 13 *) else
       None
     | 8 =>
-      if ((1 <=? b) && ((2 <=? d) && (true)))%bool then Some (St 8 p t c (x+1) y a (b-1) (d-2) (r+1)) (* 9 *) else
-      if ((1 <=? b) && (true))%bool then Some (St 2 p t c (x+1) (y+1) a (b-1) d r) (* 10 *) else
-      if ((1 <=? p) && (true))%bool then Some (St 6 (p-1) (t+1) c x y a b d r) (* 15 *) else
-      if (true)%bool then Some (St 10 p t c x y a b d r) (* 16 *) else
-      None
-    | 9 =>
-      if ((4 <=? t) && (true))%bool then Some (St 9 (p+2) (t-4) (c+1) x y a b d r) (* 11 *) else
-      if ((2 <=? t) && ((1 <=? d) && (true)))%bool then Some (St 0 p (t-2) (c+1) x y a b (d-1) r) (* 12 *) else
-      if ((1 <=? p) && (true))%bool then Some (St 7 (p-1) (t+1) c x y a b (d+2) r) (* 13 *) else
-      if ((1 <=? p) && (true))%bool then Some (St 7 (p-1) (t+1) c x y a b d r) (* 15 *) else
-      None
-    | 10 =>
-      if ((4 <=? t) && (true))%bool then Some (St 10 (p+2) (t-4) (c+1) x y a b d r) (* 11 *) else
-      if ((2 <=? t) && ((1 <=? d) && (true)))%bool then Some (St 1 p (t-2) (c+1) x y a b (d-1) r) (* 12 *) else
-      if ((1 <=? x) && (true))%bool then Some (St 10 p t c (x-1) y a (b+1) d r) (* 14 *) else
-      if ((1 <=? p) && (true))%bool then Some (St 8 (p-1) (t+1) c x y a b d r) (* 15 *) else
-      None
-    | 11 =>
-      if ((2 <=? t) && ((1 <=? d) && (true)))%bool then Some (St 2 p (t-2) (c+1) x y a b (d-1) r) (* 12 *) else
-      if ((1 <=? p) && (true))%bool then Some (St 9 (p-1) (t+1) c x y a b d r) (* 15 *) else
-      None
-    | 12 =>
-      if ((1 <=? y) && (true))%bool then Some (St 12 p t c x (y-1) a b d r) (* 7 *) else
-      if ((2 <=? t) && ((1 <=? d) && (true)))%bool then Some (St 3 p (t-2) (c+1) x y a b (d-1) r) (* 12 *) else
-      if ((1 <=? p) && (true))%bool then Some (St 10 (p-1) (t+1) c x y a b d r) (* 15 *) else
-      None
-    | 13 =>
-      if ((1 <=? p) && (true))%bool then Some (St 11 (p-1) (t+1) c x y a b d r) (* 15 *) else
-      None
-    | 14 =>
-      if ((1 <=? p) && (true))%bool then Some (St 12 (p-1) (t+1) c x y a b d r) (* 15 *) else
+      if ((1 <=? p) && (true))%bool then Some (St 7 (p-1) (t+1) c x y a b d r) (* 13 *) else
       None
     | _ => None
     end
@@ -75,36 +54,32 @@ Import ListNotations.
 Definition shared_published : list (positive*positive) := [
   (2%positive, 3%positive);
   (7%positive, 5%positive);
-  (497265623613%positive, 1949644168598%positive);
-  (3662109375%positive, 2519114270582%positive);
-  (1322021484375%positive, 3294226353838%positive);
-  (17138671875%positive, 490377032264%positive);
-  (13286025%positive, 6221824%positive);
-  (1318359375%positive, 1914052287224%positive);
-  (38648390625%positive, 83818794752%positive);
-  (885498046875%positive, 692717312%positive);
-  (286301536875%positive, 160205169152%positive);
-  (830078125%positive, 99624448%positive);
-  (392805703125%positive, 318391808%positive);
-  (848829375%positive, 31962112%positive);
-  (115425%positive, 4736%positive);
-  (5625%positive, 117649%positive)].
+  (5637357%positive, 62001023%positive);
+  (390625%positive, 74942413%positive);
+  (47265625%positive, 98001617%positive);
+  (3046875%positive, 47765494%positive);
+  (18225%positive, 90944%positive);
+  (20401875%positive, 32692016%positive);
+  (53015625%positive, 883568%positive);
+  (37282275%positive, 22957088%positive);
+  (265625%positive, 27104%positive);
+  (139725%positive, 20384%positive);
+  (1485%positive, 304%positive);
+  (375%positive, 2401%positive)].
 
-(* Signed exponents in prime order 2,3,7,5,37,19,17,13,31,41,23,11,29. *)
+(* Signed exponents in prime order 2,3,7,5,19,11,17,13,29,41,23,37,31. *)
 Definition shared_listing : list vector := [
   V 1 (-1) 0 0 0 0 0 0 0 0 0 0 0;
   V 0 0 1 (-1) 0 0 0 0 0 0 0 0 0;
-  V (-1) 12 (-11) 0 1 1 (-1) 0 0 0 0 3 (-1);
-  V (-1) 1 (-13) 13 0 0 0 (-1) 0 0 0 0 0;
-  V (-1) 1 (-13) 13 0 2 (-1) 0 0 0 0 0 0;
-  V (-3) 3 (-11) 11 0 0 0 1 (-1) 0 0 0 0;
-  V (-12) 12 (-2) 2 0 0 0 0 (-1) 0 0 0 0;
-  V (-3) 3 (-11) 11 0 0 0 0 0 0 0 (-2) 0;
-  V (-8) 8 (-6) 6 0 0 0 1 0 0 (-1) (-2) 1;
-  V (-8) 2 (-6) 12 0 0 0 1 1 0 (-1) 0 0;
-  V (-9) 9 (-4) 4 2 (-4) 1 0 0 0 0 0 0;
-  V (-9) 0 (-2) 11 0 (-2) 1 0 0 0 0 (-1) 0;
-  V (-9) 7 (-5) 7 (-1) 1 0 0 0 0 0 2 0;
-  V (-10) 10 (-4) 4 0 0 0 (-1) 0 0 1 0 0;
-  V (-7) 5 0 2 (-1) 1 0 0 0 0 0 0 0;
-  V 0 2 (-6) 4 0 0 0 0 0 0 0 0 0].
+  V 0 6 (-6) 0 1 1 (-1) 0 0 0 0 1 (-1);
+  V 0 0 (-8) 8 0 0 0 (-1) 0 0 0 0 0;
+  V 0 0 (-8) 8 0 2 (-1) 0 0 0 0 0 0;
+  V (-1) 1 (-7) 7 0 0 0 1 (-1) 0 0 0 0;
+  V (-6) 6 (-2) 2 0 0 0 0 (-1) 0 0 0 0;
+  V (-4) 4 (-4) 4 0 0 0 1 0 0 (-1) (-1) 1;
+  V (-4) 2 (-4) 6 0 0 0 1 1 0 (-1) 0 0;
+  V (-5) 5 (-2) 2 2 (-4) 1 0 0 0 0 0 0;
+  V (-5) 0 (-1) 6 0 (-2) 1 0 0 0 0 0 0;
+  V (-5) 5 (-2) 2 0 0 0 (-1) 0 0 1 0 0;
+  V (-4) 3 0 1 (-1) 1 0 0 0 0 0 0 0;
+  V 0 1 (-4) 3 0 0 0 0 0 0 0 0 0].

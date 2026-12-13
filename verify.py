@@ -1,4 +1,4 @@
-"""Compare the 16-fraction interpreter with ordinary guest execution."""
+"""Compare the 14-fraction interpreter with ordinary guest execution."""
 from itertools import product
 from accelerator import dispatch, run
 from program import code, encode, fractions, primes, reader, start, width
@@ -25,7 +25,8 @@ def reference(program, n):
 def simulate(program,n, checkpoints=None, limit=100000):
     if n <= 0:
         raise ValueError('positive input required')
-    initial = dict(T=1, C=encode(program), Y=n)
+    f,d = encode(program)
+    initial = dict(T=1, C=f, Y=n, D=d-1)
     state = [initial.get(k, 0) for k in primes]
 
     def observe(values):
@@ -41,10 +42,10 @@ def simulate(program,n, checkpoints=None, limit=100000):
 
 
 def check():
-    cases = [([(a,b)],n) for a,b,n in product(range(1,8),range(1,10),range(1,10))]
+    cases = [([(a,b)],n) for a,b,n in product(range(1,10),range(1,10),range(1,10))]
     pairs = list(product(range(1,4),repeat=2))
     cases += [([a,b],n) for a,b,n in product(pairs,pairs,range(1,6))]
-    cases += [([(1,2),(3,5),(1,3)],45), ([(2,3),(3,2)],3)]
+    cases += [([],1), ([(1,2),(3,5),(1,3)],45), ([(2,3),(3,2)],3)]
     tested = 0
     for program,n in cases:
         expected = reference(program,n)

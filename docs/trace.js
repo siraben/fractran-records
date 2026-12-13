@@ -1,7 +1,8 @@
 'use strict';
 
 const byId = id => document.getElementById(id);
-const fractions = [[3, 2], [1, 5]];
+// The interpreter counts both trials in tenths.
+const fractions = [[15, 10], [2, 10]];
 
 // Each success decreases the exponent of 2 or 5, so these traces are finite.
 function trials(n) {

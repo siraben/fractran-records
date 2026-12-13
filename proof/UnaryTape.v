@@ -1,13 +1,23 @@
 From Fractran Require Export Simulation.
 Import ListNotations.
 
-(* Appending one separator and k unary marks in binary: s | 1 | 0^k. *)
 Definition marks k s := (2*s+1)*2^k.
-Fixpoint tape (g:program) : Z :=
+Fixpoint divisor (g:program) : Z :=
+  match g with
+  | [] => 1
+  | (_,b)::tail => Z.lcm (Z.pos b) (divisor tail)
+  end.
+Fixpoint tape (d:Z) (g:program) : Z :=
   match g with
   | [] => 0
-  | (a,d)::tail => marks (Z.pos d) (marks (Z.pos a) (tape tail))
+  | (a,b)::tail => marks (Z.pos a * (d / Z.pos b)) (tape d tail)
   end.
+Lemma divisor_pos g : 0<divisor g.
+Proof.
+  induction g as [|[a b] g IH]; cbn [divisor]; [lia|].
+  pose proof (Z.lcm_nonneg (Z.pos b) (divisor g)).
+  assert (Z.lcm (Z.pos b) (divisor g) <> 0) by (rewrite Z.lcm_eq_0; lia). lia.
+Qed.
 Lemma marks_zero s : marks 0 s = 2*s+1.
 Proof. unfold marks; rewrite Z.pow_0_r; ring. Qed.
 Lemma marks_more k s : 0<=k -> marks (Z.succ k) s = 2*marks k s.
@@ -17,14 +27,13 @@ Proof.
   intros S K. pattern k. apply natlike_ind; [rewrite marks_zero;lia| |assumption].
   intros i L IH. rewrite marks_more by lia. lia.
 Qed.
-Lemma tape_pos g : 0<=tape g.
+Lemma tape_pos d g : 0<d -> 0<=tape d g.
 Proof.
-  induction g as [|[a d] g IH]; cbn [tape]; [lia|].
-  pose proof (marks_gt (Z.pos a) _ IH ltac:(lia)).
-  pose proof (marks_gt (Z.pos d) (marks (Z.pos a) (tape g)) ltac:(lia) ltac:(lia)). lia.
+  intros D. induction g as [|[a b] g IH]; cbn [tape]; [lia|].
+  pose proof (Z.div_pos d (Z.pos b) ltac:(lia) ltac:(lia)).
+  pose proof (marks_gt (Z.pos a * (d / Z.pos b)) _ IH ltac:(nia)). lia.
 Qed.
 
-(* Symbolic execution of a mode's priority chain. *)
 Ltac decide_for f :=
   cbv beta iota delta [f]; repeat rewrite Bool.andb_true_r;
   repeat lazymatch goal with

@@ -1,7 +1,7 @@
 'use strict';
 const el = id => document.getElementById(id);
 const reg = ['2','3','7','5','P','T','C','X','Y','B','D','R'];
-const descriptions = ['Restore mode (2/3)','Restore mode (7/5)','Borrow a separator','Discard old input','Load the tape','Transfer Y to X','Discard rejected quotient','Clear divisor','Count one unit','Carry into quotient','Extract a binary digit','Consume separator','Count denominator mark','Move X to B','Reload tape','Advance mode'];
+const descriptions = ['Restore mode (2/3)','Restore mode (7/5)','Borrow a separator','Discard old input','Load the tape','Transfer Y to X','Discard rejected quotient','Count one unit','Carry into quotient','Extract a binary digit','Consume separator','Move X to B','Reload tape','Advance mode'];
 const guest = {past:[]}, machine = {past:[]};
 let data, current=guest;
 function node(tag,text,parent=el('panel')) {
@@ -58,19 +58,19 @@ function renderMachine() {
   if (readerReady(x)) {
     const unread=(x[5]-1n)/2n;
     const digit=unread%2n?'separator':'unary mark';
-    node('p',unread===0n?'End of tape.':`${x[0]===9n?'Denominator':'Numerator'} · ${digit} · unread code ${unread}`);
+    node('p',unread===0n?'End of tape.':`Scaled numerator · ${digit} · unread code ${unread}`);
   }
   const detail=node('details','');node('summary','Input encoding',detail);
   node('p',`Tape: ${data.tape || 'empty'} · F = ${data.f}`,detail);
-  node('p',`2 × 7¹³ × 19 × 17^${data.f} × 31^${data.n}`,detail);
+  node('p',`Common denominator d = ${data.d}. Seed: 7⁸ × 11 × 17^${data.f} × 29^${data.n} × 37^${data.d-1n}`,detail);
   node('h3','Prime exponents');
   const line=table(['Register','Prime','Exponent','Next Δ']);
-  const labels=['Mode','Restore','Mode','Restore','Unread P','Reader T','Spent C','Saved X','Quotient Y','Buffer B','Divisor D','Remainder R'];
+  const labels=['Mode','Restore','Mode','Restore','Unread P','Reader T','Spent C','Saved X','Quotient Y','Buffer B','Countdown D','Remainder R'];
   x.forEach((v,i)=>{
     const delta=rows[chosen]?.[i] || 0n;
     line([labels[i],primes[i],v,delta===0n?'—':delta>0n?`+${delta}`:delta],delta!==0n);
   });
-  node('h3','The 16 rules');
+  node('h3','The 14 rules');
   node('p','Numbers 2, 3, 5 and 7 stand for the four control exponents. A rule is eligible when none of its updates makes a counter negative.');
   const rules=table(['#','Effect','Exponent changes']);
   rows.forEach((row,i)=>rules([i+1,descriptions[i],changes(row)],i===chosen));

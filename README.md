@@ -1,64 +1,64 @@
-# A 16-fraction FRACTRAN self-interpreter
+# A 14-fraction FRACTRAN self-interpreter
 
-[Evaluator](https://siraben.github.io/fractran-self-interp/evaluate.html) · [Proof (PDF)](docs/fractran-proof.pdf) · [LaTeX](docs/fractran-proof.tex) · [Coq theorem](proof/SharedTheorem.v)
+[Step through a program](https://siraben.github.io/fractran-self-interp/evaluate.html) · [Illustrated proof](docs/fractran-proof.pdf) · [Rocq theorem](proof/SharedTheorem.v)
 
-A FRACTRAN program tries its fractions in order. It multiplies the current
-integer by the first fraction that gives an integer, then starts again at the
-beginning of the list. If none works, it halts.
+FRACTRAN starts with a positive integer and an ordered list of positive
+fractions. Multiply by the first fraction that gives an integer, then start
+again at the left. If none works, halt.
 
-The 16 fractions below take another FRACTRAN program and its input, encoded
-in a single integer. They halt if and only if that program halts. The two
-final integers need not agree.
+The 14 fractions below run another FRACTRAN program, the guest. Given the
+encoded guest and input, the interpreter halts if and only if the guest
+halts. Their final integers need not agree.
 
 ## Input
 
-Write each fraction `a/d` as a `1`, then `a` zeroes, another `1`, then `d`
-zeroes. Concatenate the blocks in reverse order and read the result in base
-two. Call this integer F. The empty list has F = 0. For guest input N > 0,
-start the interpreter at
+Let `d` be the least common multiple of the denominators as written.
+Write each guest fraction `a/b` as `k/d`, where `k = a(d/b)`. Encode it
+as a one followed by `k` zero bits. Concatenate the blocks in reverse list
+order and read the result as a binary integer `F`. For the empty program
+use `d = 1` and `F = 0`.
+
+For example, `[3/2, 1/5]` becomes `[15/10, 2/10]`. The tape is
+`100 1000000000000000`, so `F = 294912`. For guest input `N > 0`, start at
 
 ```
-2 · 7^13 · 19 · 17^F · 31^N
+7^8 · 11 · 17^F · 29^N · 37^(d−1)
 ```
 
-For example, `3/2` gives `1|000|1|00`, or 68. The program `[3/2, 1/5]`
-gives `10100000 1000100`, or 20548. At N = 5, the first trial fails because
-15 leaves remainder 1 on division by 2. The second succeeds, producing 1.
-Neither fraction works at 1, so the program halts.
+```python
+from program import encode
+f, d = encode([(3, 2), (1, 5)])  # (294912, 10)
+```
 
-The fields are unary: a value k takes k zeroes. Whether this counts as base 1
-under [Bubbler's challenge](https://codegolf.stackexchange.com/q/204779) is
-an open question about the rules. The proof uses the encoding specified here.
+The tape uses unary numerators. Relatively prime denominators can make
+it very large. Whether this encoding qualifies under
+[Bubbler's challenge](https://codegolf.stackexchange.com/q/204779) is unresolved.
 
 ## The program
 
 ```
-2/3, 7/5, 497265623613/1949644168598, 3662109375/2519114270582,
-1322021484375/3294226353838, 17138671875/490377032264, 13286025/6221824,
-1318359375/1914052287224, 38648390625/83818794752, 885498046875/692717312,
-286301536875/160205169152, 830078125/99624448, 392805703125/318391808,
-848829375/31962112, 115425/4736, 5625/117649
+2/3, 7/5, 5637357/62001023, 390625/74942413, 47265625/98001617,
+3046875/47765494, 18225/90944, 20401875/32692016, 53015625/883568,
+37282275/22957088, 265625/27104, 139725/20384, 1485/304, 375/2401
 ```
 
 ## How it works
 
-The exponent of each prime acts as a counter. Reading a zero in the numerator
-means counting N units into a running division. For `3/2` at 5, three passes
-through the input give quotient and remainder pairs `(2,1)`, `(5,0)`, `(7,1)`.
-Only the last pair decides whether the fraction applies.
+Each prime exponent is a counter. The interpreter reads the tape from the
+right. Each zero tells it to count another `N` units into a running division
+by `d`. A one ends the trial. At `N = 5`, the first trial counts 75 units.
+Dividing by 10 gives 7 with remainder 5. The interpreter discards the 7 and
+tries the next fraction on the original 5. Two passes of five units give
+exactly 1, so it restarts the guest at 1. Neither fraction works there.
 
-On a carry the machine needs to reset the remainder and keep the quotient.
-On a failed trial it needs to reset the remainder and discard the quotient.
-Both operations start with fraction 3. The difference is where the tape
-reader sends control next. [CONTROL.md](CONTROL.md) traces both paths using
-the [factored listing](program.py).
+[CONTROL.md](CONTROL.md) traces the reader and the shared remainder reset.
+[program.py](program.py) gives the fractions as changes to prime exponents.
 
 ## Verification
 
 [SharedTheorem.v](proof/SharedTheorem.v) proves halting equivalence for every
-finite list of positive fractions and every positive input. It checks the
-decimal listing and seed above. The [proof guide](proof/README.md) explains
-the simulation argument and the Ltac scripts.
+finite guest program and positive input. It checks the decimal listing and
+seed above. See the [proof guide](proof/README.md) for the simulation argument.
 
 ```sh
 python3 program.py       # print the fractions
@@ -70,19 +70,18 @@ nix develop              # shell for make check
 
 ## Prime assignment
 
-Renaming primes consistently preserves every divisibility test and update.
-For this set of exponent changes, [compact.py](compact.py) minimizes the
-largest numerator or denominator, breaking ties by total decimal digits and
-then by sum. The maximum is 3,294,226,353,838. The 32 integers occupy 281
-digits. The search excludes the input integer.
+For these exponent changes, [compact.py](compact.py) minimizes the largest
+numerator or denominator, breaking ties by total decimal digits and then by
+sum. The maximum is 98,001,617. The 28 integers occupy 156 digits. This
+search excludes the input integer and does not establish a minimum fraction count.
 
+Renaming primes consistently preserves every divisibility test and update.
 It suffices to try the twelve smallest primes: a larger one could be replaced
 by an unused smaller one. For each partially assigned numerator or denominator,
 pair its largest remaining exponents with the smallest unused primes. Swapping
 an inverted pair cannot increase the product, so this bounds that side from
 below. If the bounds already rule out an improvement, the search skips the
-remaining assignments in that branch. This argument says nothing about the
-minimum number of fractions.
+remaining assignments in that branch.
 
 ## Site and attribution
 
@@ -90,5 +89,5 @@ GitHub Pages serves `docs/` from `main`. Preview with `python3 -m http.server -d
 To rebuild the PDF, run `cd docs && nix shell nixpkgs#tectonic -c tectonic --keep-logs fractran-proof.tex`.
 
 The control intervals follow [benrg's construction](https://codegolf.stackexchange.com/a/246682).
-This adaptation uses unary fields, a shared remainder reset and a different
-prime assignment. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+This adaptation uses a common denominator, unary numerators, a shared remainder
+reset and a different prime assignment. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

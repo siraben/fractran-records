@@ -6,9 +6,9 @@
 \definecolor{sea}{HTML}{00685E}
 \definecolor{rust}{HTML}{99401D}
 \definecolor{mist}{HTML}{E8F4F0}
-\hypersetup{colorlinks=true,urlcolor=sea,linkcolor=sea,pdftitle={A 16-fraction FRACTRAN self-interpreter},pdfauthor={siraben / fractran-self-interp}}
+\hypersetup{colorlinks=true,urlcolor=sea,linkcolor=sea,pdftitle={A 14-fraction FRACTRAN self-interpreter},pdfauthor={siraben / fractran-self-interp}}
 \pagestyle{fancy}\fancyhf{}
-\fancyhead[L]{\small\sffamily\color{sea}FRACTRAN\enspace /\enspace UNARY FIELDS}
+\fancyhead[L]{\small\sffamily\color{sea}FRACTRAN\enspace /\enspace UNARY NUMERATORS}
 \fancyhead[R]{\small\sffamily\color{ink}Correctness proof}
 \fancyfoot[L]{\small\sffamily\color{ink}siraben / fractran-self-interp}
 \fancyfoot[R]{\sffamily\thepage}
@@ -21,186 +21,184 @@
 \newcommand{\bx}[1]{\par\smallskip\begingroup\setlength{\fboxsep}{9pt}\noindent\colorbox{mist}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{#1}}\endgroup\par\smallskip}
 \tikzset{card/.style={draw=sea,rounded corners=3pt,fill=mist,minimum height=9mm,inner xsep=6pt,font=\small},flow/.style={-{Stealth[length=2.1mm]},thick,draw=ink},note/.style={font=\small\sffamily,text=ink}}
 \begin{document}\color{ink}
-\topic{01 / FRACTRAN}{A self-interpreter in 16 fractions}
+\topic{01 / FRACTRAN}{A self-interpreter in 14 fractions}
 Take the list $[3/2,1/5]$ and start with 5. The first fraction gives $15/2$, so try the second one on the same 5. It gives 1. Start over at the left. Neither fraction works at 1, so the program halts.
 
 This is the entire rule of FRACTRAN: multiply the current positive integer by the \emph{first} fraction that gives an integer. Restart the scan after every success. Halt if the whole list fails. For example, $[1/2]$ sends $12\to6\to3$ and stops, whereas $[1/1]$ runs forever.
 
 The interpreter is itself a FRACTRAN program. Its input encodes another program, called the guest, and the integer on which to run it.
 
-\bx{\textbf{Theorem.} Let $G$ be a finite list of positive fractions, possibly unreduced. Let $F$ be its tape encoding below. For every positive integer $N$, the program on page 2 with initial integer
-\[S(G,N)=2\cdot7^{13}\cdot19\cdot17^F\cdot31^N\]
+\bx{\textbf{Theorem.} Let $G$ be a finite list of positive fractions, possibly unreduced. Let $d$ and $F$ be its common denominator and tape code as defined below. For every positive integer $N$, the program on page 2 with initial integer
+\[S(G,N)=7^8\cdot11\cdot17^F\cdot29^N\cdot37^{d-1}\]
 halts if and only if $G$ halts at $N$. The final integers need not agree.}
 
-\lead{Unary fields on a binary tape}
-Write each positive integer $k$ as a run of $k$ zeroes. For a fraction, write a one, the numerator run, a one, and the denominator run. Concatenate the blocks in reverse fraction order and read the string as a binary integer $F$. The empty list has $F=0$.
+\lead{One field per fraction}
+Take $d$ to be the least common multiple of the denominators as written. Express each $a/b$ as $k/d$ with $k=a(d/b)$. Write a one followed by $k$ zeroes. Concatenate the blocks in reverse list order and read the result as a binary integer $F$. For the empty list take $d=1$ and $F=0$.
+
+For $[3/2,1/5]$ we have $d=10$. The fractions become $15/10$ and $2/10$, so the two runs of zeroes in Figure~\ref{fig:tape} have lengths 15 and 2.
 \begin{figure}[ht]\centering
-\begin{tikzpicture}[cell/.style={card,minimum width=13mm,font=\large\ttfamily},sep/.style={cell,fill=white,draw=rust,text=rust,minimum width=8mm}]
+\begin{tikzpicture}[cell/.style={card,font=\large\ttfamily},sep/.style={cell,fill=white,draw=rust,text=rust}]
 \node[sep] (s) {1};
-\node[cell,right=1mm of s] (a) {0};
+\node[cell,right=1mm of s] (a) {00};
 \node[sep,right=1mm of a] (sa) {1};
-\node[cell,right=1mm of sa] (b) {00000};
-\node[sep,right=1mm of b] (sb) {1};
-\node[cell,right=1mm of sb] (c) {000};
-\node[sep,right=1mm of c] (sc) {1};
-\node[cell,right=1mm of sc] (d) {00};
-\foreach \v/\lab in {a/1,b/5,c/3,d/2} {\node[note,above=1mm of \v] {\lab};}
-\coordinate[below=4mm of d.south east] (start);
+\node[cell,right=1mm of sa] (b) {000000000000000};
+\node[note,above=1mm of a] {2};\node[note,above=1mm of b] {15};
+\coordinate[below=4mm of b.south east] (start);
 \coordinate[below=4mm of s.south west] (stop);
 \draw[flow] (start) -- node[note,below]{read from right to left} (stop);
 \end{tikzpicture}
-\caption{The tape for $[3/2,1/5]$. Labels give the lengths of the zero runs. Each one marks the end of a field when read from the right.}\label{fig:tape}
+\caption{The first fraction occupies the rightmost 16 bits. Each one ends a field when read from the right.}\label{fig:tape}
 \end{figure}
 
-The rightmost seven bits in Figure~\ref{fig:tape} encode $3/2$ as $1000100_2=68$. The remaining bits give $160$, the code of $[1/5]$. Thus $F=160\cdot 2^7+68=20548$.
-
-The machine encounters the first denominator first. Each zero in the numerator tells it to count $N$ units into a running division. For $3/2$ at 5, it counts three passes of five units. The length of the field supplies the repetition count.
+The left block is $100_2=4$. Thus $F=4\cdot2^{16}+2^{15}=294912$. Each zero tells the machine to count another $N$ units into a running division by $d$. For the first trial at 5, it counts fifteen passes of five units each.
 
 \newpage
 \topic{02 / THE LISTING}{How a fraction acts on counters}
-Every positive integer has a unique prime factorization. Treat each prime exponent as a nonnegative counter. Multiplication by $2/3$, for example, decreases the exponent of 3 by one and increases the exponent of 2 by one. For any reduced fraction the product is integral exactly when none of the resulting exponents is negative.
+Every positive integer has a unique prime factorization. Treat each prime exponent as a nonnegative counter. Multiplication by $2/3$, for example, decreases the exponent of 3 by one and increases the exponent of 2 by one. For a reduced fraction the product is integral exactly when none of the resulting exponents is negative.
 
 The eight data counters have the following prime assignments:
 \[
 \begin{array}{c|rrrrrrrr}
 \text{counter}&P&T&C&X&Y&B&D&R\\ \hline
-\text{prime}&37&19&17&13&31&23&11&29
+\text{prime}&19&11&17&13&29&23&37&31
 \end{array}
 \]
 $P,T,C$ store the tape. $X$ holds the current guest integer, $B$ is its buffer, and $Y$ accumulates the quotient. $D$ is a countdown and $R$ the remainder.
 
 \lead{Control modes}
-Fractions 1 and 2 are $2/3$ and $7/5$. They exhaust all factors of 3 and 5 before any later fraction can apply. At each such decision point the control factor is $2^m7^{14-m}$. The integer $m$ is the mode. The initial mode is 1.
+Fractions 1 and 2 are $2/3$ and $7/5$. They exhaust all factors of 3 and 5 before any later fraction can apply. At each such decision point the control factor is $2^m7^{8-m}$. The integer $m$ is the mode. The initial mode is 0.
 
 Each row in Table~\ref{tab:rules} specifies a single fraction. For an interval $[l,h]$ and jump $j$, multiply the indicated data changes by the control fraction
 \[
-\frac{3^{l+j}5^{14-h-j}}{2^l7^{14-h}}.
+\frac{3^{l+j}5^{8-h-j}}{2^l7^{8-h}}.
 \]
-The denominator tests $l\le m\le h$. After fractions 1 and 2 restore the control factor, the exponent of 2 is $m-l+(l+j)=m+j$ and that of 7 is $14-m-j$. A single mode means $l=h$.
+The denominator tests $l\le m\le h$. After fractions 1 and 2 restore the control factor, the exponent of 2 is $m-l+(l+j)=m+j$ and that of 7 is $8-m-j$. A single mode means $l=h$.
 \begin{table}[ht]\centering
 \begin{tabular}{@{}rrrl@{}}\toprule
 No. & Mode & $j$ & Data changes in prime exponents\\\midrule
-3 & $1$--$3$ & $+11$ & $R-1,\ D+3,\ T+1,\ P+1,\ C-1$\\
-4 & $1$ & $0$ & $X-1$\\
-5 & $1$ & $0$ & $C-1,\ T+2$\\
-6 & $3$ & $0$ & $Y-1,\ X+1$\\
-7 & $12$ & $0$ & $Y-1$\\
-8 & $3$ & $0$ & $D-2$\\
-9 & $8$ & $0$ & $B-1,\ X+1,\ D-2,\ R+1$\\
-10 & $8$ & $-6$ & $B-1,\ X+1,\ Y+1$\\
-11 & $9$--$10$ & $0$ & $T-4,\ C+1,\ P+2$\\
-12 & $9$--$12$ & $-9$ & $T-2,\ C+1,\ D-1$\\
-13 & $9$ & $-2$ & $P-1,\ T+1,\ D+2$\\
-14 & $10$ & $0$ & $X-1,\ B+1$\\
-15 & $7$--$14$ & $-2$ & $P-1,\ T+1$\\
-16 & $0$--$8$ & $+2$ & none\\\bottomrule
+3 & $0$--$2$ & $+6$ & $R-1,\ D+1,\ T+1,\ P+1,\ C-1$\\
+4 & $0$ & $0$ & $X-1$\\
+5 & $0$ & $0$ & $C-1,\ T+2$\\
+6 & $1$ & $0$ & $Y-1,\ X+1$\\
+7 & $6$ & $0$ & $Y-1$\\
+8 & $4$ & $0$ & $B-1,\ X+1,\ D-1,\ R+1$\\
+9 & $4$ & $-2$ & $B-1,\ X+1,\ Y+1$\\
+10 & $5$--$6$ & $0$ & $T-4,\ C+1,\ P+2$\\
+11 & $5$--$7$ & $-5$ & $T-2,\ C+1$\\
+12 & $5$--$6$ & $0$ & $X-1,\ B+1$\\
+13 & $4$--$8$ & $-1$ & $P-1,\ T+1$\\
+14 & $0$--$4$ & $+1$ & none\\\bottomrule
 \end{tabular}
-\caption{Fractions 3 through 16 in priority order. For example, $X-1$ contributes $1/13$. Each row acts on all its listed counters at once.}\label{tab:rules}
+\caption{Fractions 3 through 14 in priority order. For example, $X-1$ contributes $1/13$. Each row acts on all its listed counters at once.}\label{tab:rules}
 \end{table}
 
-As a check, row 16 gives $3^2 5^4/7^6=5625/117649$. It advances the mode by two without changing any data. It cannot fire in either reader mode, 9 or 10.
+As a check, row 14 gives $3\cdot 5^3/7^4=375/2401$. It advances the mode by one without changing any data. It cannot fire in reader mode 5.
 
 \newpage
 \topic{03 / THE READER}{How to read a bit and still rewind}
-The seed sets $C=F$, $T=1$ and $Y=N$. All other data counters start at zero. In mode 1, row 5 turns each $C$ into two $T$. Row 16 advances to 3, where row 6 moves $Y$ into $X$. The path $3\to5\to7\to9$ reaches the first denominator.
+The seed sets $C=F$, $T=1$, $Y=N$ and $D=d-1$. All other data counters start at zero. In mode 0, row 5 turns each $C$ into two $T$. Row 14 advances to 1, where row 6 moves $Y$ into $X$. The path $1\to2\to3\to4\to5$ reaches the first field.
 
-At the start of each trial let $U$ be the integer encoding the remaining list. The checkpoint we want at mode 9 is
-\[T=2U+1,\quad C=F-U,\quad X=N,\quad P=Y=B=D=R=0.\]
-Loading establishes it for $U=F$. Every row preserves the identity
-\begin{equation}P+T+2C=2F+1.\label{eq:tape}\end{equation}
-For instance, row 3 adds one each to $P$ and $T$ and spends one $C$. The extra unit in $T$ lets the machine use the same arithmetic for reading a field separator and returning from a remainder reset.
+At the start of each trial let $U$ be the integer encoding the remaining list, using the same $d$ throughout. The checkpoint at mode 5 is
+\[T=2U+1,\quad C=F-U,\quad X=N,\quad D=d-1,\quad P=Y=B=R=0.\]
+Loading establishes it for $U=F$. Every row preserves the identities
+\begin{equation}P+T+2C=2F+1,\qquad D+R=d-1.\label{eq:tape}\end{equation}
+For instance, row 3 adds one each to $P$ and $T$ and spends one $C$. It also trades one $R$ for one $D$. The first identity lets the machine reconstruct the tape. The second keeps the divisor available on every trial.
 
 \lead{Extracting the low bit}
-At each digit boundary $P=0$ and $T=2U+1$. Write $U=2q+t$ with $t=0$ or 1. Then $T=4q+2t+1$. Row 11 takes four $T$ at a time until $P=2q$ and $T=2t+1$. It adds $q$ to $C$. Figure~\ref{fig:reader} shows the remaining choices for a nonempty tape.
+At each digit boundary $P=0$ and $T=2U+1$. Write $U=2q+t$ with $t=0$ or 1. Then $T=4q+2t+1$. Row 10 takes four $T$ at a time until $P=2q$ and $T=2t+1$. It adds $q$ to $C$. Figure~\ref{fig:reader} shows the remaining choices.
 \begin{figure}[ht]\centering
 \begin{tikzpicture}
 \node[card] (r) {$P=2q$};
-\node[card,right=45mm of r] (one) {separator: $9\to0$ or $10\to1$};
-\node[card,above=9mm of one] (den) {mark: $9\to7$, add two $D$};
-\node[card,below=9mm of one] (num) {mark: $10\to8$, process $B$};
-\draw[flow] (r.north) |- node[note,pos=.73,above] {$T=1$, denominator} (den.west);
+\node[card,right=46mm of r] (one) {end trial: $5\to0$};
+\node[card,above=9mm of one] (mark) {count a pass: $5\to4$};
+\node[card,below=9mm of one] (end) {empty tape: halt in 5};
+\draw[flow] (r.north) |- node[note,pos=.73,above] {$T=1$, $P>0$} (mark.west);
 \draw[flow] (r.east) -- node[note,above] {$T=3$} (one.west);
-\draw[flow] (r.south) |- node[note,pos=.73,below] {$T=1$, numerator} (num.west);
+\draw[flow] (r.south) |- node[note,pos=.73,below] {$T=1$, $P=0$} (end.west);
 \end{tikzpicture}
-\caption{The reader after row 11 finishes. The numbers inside the boxes are modes. The numerator branch first transfers $X$ to $B$.}\label{fig:reader}
+\caption{The reader after row 10 finishes. Both branches with $T=1$ first move $X$ to $B$. On these branches a mode change requires one $P$ for row 13.}\label{fig:reader}
 \end{figure}
 
-\textbf{Separator.} With $T=3$, row 12 turns two $T$ into one $C$ and spends one $D$. Page 4 shows why $D\ge1$ here. This row takes priority over counting another mark.
+\textbf{Separator.} With $T=3$, row 11 turns two $T$ into one $C$ and enters mode 0. This row takes priority over counting another mark.
 
-\textbf{Mark.} With $T=1$ and $U>0$, we have $q>0$. Both mark branches can therefore spend one $P$ to put one unit back into $T$. After the arithmetic, each remaining $P$ moves into $T$ via $7\to5\to7$ or $8\to6\to8$. With $B=0$ these loops cannot change the division. Row 16 then returns to the reader with $T=2q+1$.
+\textbf{Mark.} With $T=1$ and $q>0$, row 12 moves all $X$ to $B$. Row 13 spends one $P$ to put one unit back into $T$. After the arithmetic on page 4, each remaining $P$ moves into $T$ via $4\to3\to4$. With $B=0$ these loops cannot change the division. Row 14 returns to the reader with $T=2q+1$.
 
-\textbf{End of tape.} At $U=0$ in mode 9, $T=1$ and $P=0$. No row applies. The empty guest also reaches this state.
+\textbf{End of tape.} At $U=0$, $T=1$ and $P=0$. Once row 12 empties $X$, no row applies. The empty guest also reaches this state.
 
 \newpage
 \topic{04 / DIVISION}{Counting one numerator mark}
-For a trial $a/d$, each denominator mark contributes two $D$ by row 13. The separator finds $D=2d>0$ and leaves $D=2d-1$. For $d=2$ the successive values are $0,2,4,3$. The path $0\to2\to4\to6\to8$ loads the numerator. Here $R=B=0$, so no reset or division step applies.
-
-At each numerator mark, row 14 moves all $X$ into $B$. Row 15 then takes the machine from mode 10 to 8 with $T=2$. Each unit of $B$ returns to $X$ by row 9 or 10. Figure~\ref{fig:pass} shows one pass at $N=5$.
+Each mark takes the machine to mode 4 with $T=2$ and $B=N$. Rows 8 and 9 return the units of $B$ to $X$ one by one. Figure~\ref{fig:pass} shows a pass at $N=5$.
 \begin{figure}[ht]\centering
 \begin{tikzpicture}
 \node[card] (i) {$X=5,\ B=0$};
 \node[card,right=24mm of i] (j) {$X=0,\ B=5$};
 \node[card,right=24mm of j] (k) {$X=5,\ B=0$};
-\draw[flow] (i) -- node[note,above]{row 14} (j);
-\draw[flow] (j) -- node[note,above]{9 or 10} (k);
+\draw[flow] (i) -- node[note,above]{row 12} (j);
+\draw[flow] (j) -- node[note,above]{8 or 9} (k);
 \end{tikzpicture}
 \caption{Each arrow groups five transfers. On the return trip, each unit counts toward the quotient and remainder.}\label{fig:pass}
 \end{figure}
 
-Let $s$ count the units returned across all passes. We claim that after each unit, including any carry reset,
-\begin{equation}dY+R=s,\qquad 0\le R<d,\qquad D=2(d-1-R)+1.\label{eq:div}\end{equation}
-Initially $Y=R=s=0$. If $D\ge2$, then $R<d-1$. Row 9 consumes two $D$ and increments $R$. Otherwise $D=1$ and $R=d-1$. Row 10 increments $Y$ and jumps to 2. The reset on page 5 converts each $R$ into two $D$ and preserves $Y$. This restores $D=2d-1$ and $R=0$. For $d=1$ every unit carries and there is nothing to reset.
+Let $s$ count the units returned across all passes in a trial. After each unit, including any carry reset, the following equations hold:
+\begin{equation}dY+R=s,\qquad 0\le R<d,\qquad D=d-1-R.\label{eq:div}\end{equation}
+Initially $Y=R=s=0$. If $D>0$, then $R<d-1$. Row 8 consumes one $D$ and increments $R$. Otherwise $D=0$ and $R=d-1$. Row 9 increments $Y$ and jumps to 2. The reset on page 5 converts each $R$ into one $D$ and preserves $Y$. This restores $D=d-1$ and $R=0$. For $d=1$ every unit carries and there is nothing to reset.
 
-In either case $dY+R$ increases by one. Ordinary loads from 8 only go back to 6, so a partial remainder survives between marks. For example, after the second pass in Table~\ref{tab:count} the remainder is zero. There is still a third mark to process.
+In either case $dY+R$ increases by one. Ordinary loads from 4 only go back to 3, so a partial remainder survives between marks. For example, after the fourteenth pass in Table~\ref{tab:count} the remainder is zero. There is still a fifteenth mark to process.
 \begin{table}[ht]\centering
 \begin{tabular}{@{}rrrrr@{}}\toprule
 Marks & Units $s$ & Quotient $Y$ & Remainder $R$ & Countdown $D$\\\midrule
-0 & 0 & 0 & 0 & 3\\
-1 & 5 & 2 & 1 & 1\\
-2 & 10 & 5 & 0 & 3\\
-3 & 15 & 7 & 1 & 1\\\bottomrule
+0 & 0 & 0 & 0 & 9\\
+1 & 5 & 0 & 5 & 4\\
+2 & 10 & 1 & 0 & 9\\
+14 & 70 & 7 & 0 & 9\\
+15 & 75 & 7 & 5 & 4\\\bottomrule
 \end{tabular}
-\caption{Trial $3/2$ at $N=5$. Only the final remainder decides acceptance.}\label{tab:count}
+\caption{Selected passes for $3/2=15/10$ at $N=5$. Only the final remainder decides acceptance.}\label{tab:count}
 \end{table}
 
-After $a$ passes $X=N$ and $s=Na$. Equation~\eqref{eq:div} gives $Y=\lfloor Na/d\rfloor$ and $R=Na\bmod d$. Since $D$ is positive and odd, the numerator separator can spend one $D$ and enter mode 1 with an even countdown.
+\lead{Why scaling preserves the trial}
+For $a/b$ put $h=d/b$, so the field contains $k=ah$ marks. At its end $X=N$ and $s=Nk$. If $Na=bQ+r$ with $0\le r<b$, then
+\[Nk=dQ+hr,\qquad 0\le hr<d.\]
+By uniqueness of division, equation~\eqref{eq:div} gives $Y=Q$ and $R=hr$. Since $h>0$, the remainder vanishes exactly when $Na/b$ is an integer. In that case $Y$ is the required guest result.
 
 \newpage
 \topic{05 / SHARING A RESET}{When should the quotient survive?}
-During a carry the machine must reset the remainder and keep the quotient. A failed trial also calls for a reset, but this time the quotient must go. Both operations start with row 3. To see how they differ, follow the mode and the reader $T$ in Figure~\ref{fig:reset}.
+During a carry the machine must reset the remainder and keep the quotient. A failed trial also calls for a reset, but this time the quotient must go. Both operations start with row 3. Follow the mode and reader $T$ in Figure~\ref{fig:reset}.
 \begin{figure}[ht]\centering
 \begin{tikzpicture}[box/.style={card,minimum width=16mm}]
 \node[box] (a) {$2:2$};
-\node[box,right=15mm of a] (b) {$13:3$};
-\node[box,right=15mm of b] (c) {$11:4$};
+\node[box,right=15mm of a] (b) {$8:3$};
+\node[box,right=15mm of b] (c) {$7:4$};
 \node[box,right=15mm of c] (d) {$2:2$};
 \node[note,left=2mm of a] {Carry};
-\node[box,below=9mm of a] (e) {$3:0$};
-\node[box,right=15mm of e] (f) {$14:1$};
-\node[box,right=15mm of f,draw=rust,fill=white] (g) {$12:2$};
-\node[box,right=15mm of g] (h) {$3:0$};
+\node[box,below=9mm of a] (e) {$1:0$};
+\node[box,right=15mm of e] (f) {$7:1$};
+\node[box,right=15mm of f,draw=rust,fill=white] (g) {$6:2$};
+\node[box,right=15mm of g] (h) {$1:0$};
 \node[note,left=2mm of e] {Drain};
-\node[box,below=9mm of g] (i) {$1:1$};
+\node[box,below=9mm of g] (i) {$0:1$};
 \node[note,left=2mm of i] {First rejection unit};
-\foreach \src/\dst/\op in {a/b/3,b/c/15,c/d/12,e/f/3,f/g/15,g/h/12}{\draw[flow] (\src) -- node[note,above]{\op} (\dst);}
+\foreach \src/\dst/\op in {a/b/3,b/c/13,c/d/11,e/f/3,f/g/13,g/h/11}{\draw[flow] (\src) -- node[note,above]{\op} (\dst);}
 \draw[flow] (i) -- node[note,right]{3} (g);
 \end{tikzpicture}
-\caption{Boxes show $m:T$ and arrows give fraction numbers. At $12:2$, row 7 erases $Y$ before row 12 fires. The carry path never visits mode 12.}\label{fig:reset}
+\caption{Boxes show $m:T$ and arrows give fraction numbers. At $6:2$, row 7 erases $Y$ before row 11 fires. The carry path never visits mode 6.}\label{fig:reset}
 \end{figure}
 
 \lead{One unit of remainder}
-Row 3 consumes an $R$, borrows one $C$, adds three $D$ and adds one each to $P,T$. A real separator has already supplied at least one $C$. In modes 13 and 14 the separator rule is out of range, even with $T=3$. The new $P$ guarantees that row 15 can move one $P$ to $T$ and jump back two modes. Row 12 then returns the borrowed $C$ and spends one $D$. The net change is $R-1,D+2$. Each trip can repeat only while $R>0$.
+Row 3 trades one $R$ for one $D$, borrows one $C$ and adds one each to $P,T$. A mark deposits $q>0$ units in $C$ before a pass, and a separator deposits another unit before a possible rejection. The borrow is therefore always possible.
 
-A carry starts in mode 2. When $R$ reaches zero, the fallback returns through 4 and 6 to 8. A rejection starts in mode 1 with $T=1$, so row 3 reaches $12:2$ directly. This first trip skips row 15 and leaves one extra $P$ instead of one $T$. The sum $P+T$ is unchanged. Mode 3 then drains any remaining $R$.
+In mode 8 the separator rule is out of range. At $7:1$ it lacks a second $T$. In both cases the new $P$ lets row 13 move one $P$ to $T$ and jump back one mode. Row 11 then returns the borrowed $C$. Each trip consumes one $R$.
+
+A carry starts in mode 2. When $R$ reaches zero, the machine returns through 3 to 4. A rejection starts in mode 0 with $T=1$, so row 3 reaches $6:2$ directly. This first trip skips row 13 and leaves one extra $P$ instead of one $T$. The sum $P+T$ is unchanged. Mode 1 drains the rest.
 
 \lead{The next trial}
-On success $R=0$, so mode 1 erases $X$ and rewinds $C$ into $T$. On rejection row 3 takes priority, preserving $X,C$ and routing the machine through mode 12 to erase $Y$. Both routes reach mode 3. Transferring $Y$ into $X$ there installs the quotient on success and does nothing on rejection. Row 8 clears even $D$ in pairs.
+On success $R=0$, so mode 0 erases $X$ and rewinds $C$ into $T$. On rejection row 3 takes priority, preserving $X$ and routing the machine through mode 6 to erase $Y$. Both routes reach mode 1. Transferring $Y$ into $X$ there installs the quotient on success and does nothing on rejection.
 
-After reloading, equation~\eqref{eq:tape} gives $T=2F+1$ on success and $T=2q+1$ on rejection, where $q$ encodes the remaining list. In Figure~\ref{fig:tape}, rejecting $3/2$ leaves $q=160$ and $T=321$. Rejecting the last fraction leaves $T=1$, the halt case on page 3.
+After reloading, equation~\eqref{eq:tape} gives $T=2F+1$ on success and $T=2q+1$ on rejection, where $q$ encodes the remaining list. In Figure~\ref{fig:tape}, rejecting $3/2$ leaves $q=4$ and $T=9$. The next trial counts ten units, giving exactly 1. The guest restarts at 1 and both trials fail. The reader reaches $T=1$, the halt case on page 3.
 
 \newpage
 \topic{06 / THE FORMAL ARGUMENT}{Why the two runs halt together}
-Write $E(G,N)$ for the mode 9 checkpoint with $U=F$. The seed $S(G,N)$ reaches it after loading. Each transfer consumes a finite counter, each digit halves the unread integer rounding down, and each rejection removes a fraction. Hence every scan ends. By induction on the list, a scan either finds no applicable fraction and halts, or chooses the first integral product $Q$ and returns to $E(G,Q)$ as in Figure~\ref{fig:sim}.
+Write $E(G,N)$ for the mode 5 checkpoint with $U=F$. The seed $S(G,N)$ reaches it after loading. Each transfer consumes a finite counter, each digit halves the unread integer rounding down, and each rejection removes a fraction. Hence every scan ends. By induction on the list, a scan either finds no applicable fraction and halts, or chooses the first integral product $Q$ and returns to $E(G,Q)$ as in Figure~\ref{fig:sim}.
 \begin{figure}[ht]\centering
 \begin{tikzpicture}
 \node[card,minimum width=33mm] (n) {guest $N$};
@@ -215,18 +213,19 @@ Write $E(G,N)$ for the mode 9 checkpoint with $U=F$. The seed $S(G,N)$ reaches i
 \caption{A successful scan. Dashed arrows associate states; they are not execution steps. The lower path visits mode 0, so it has positive length.}\label{fig:sim}
 \end{figure}
 
-If the guest halts, concatenate the simulations of its finitely many steps and the final unsuccessful scan. Conversely, suppose the interpreter halts. Determinism forces it to follow each simulated prefix. Each guest step costs at least one interpreter step, so induction on the remaining number of steps proves the guest halts too. For $[1/1]$ the integer stays fixed, but each scan still costs steps.\unskip\nobreak\hfill$\square$
+If the guest halts, concatenate the simulations of its finitely many steps and the final unsuccessful scan. Conversely, suppose the interpreter halts. Determinism forces it to follow each simulated prefix. Each guest step costs at least one interpreter step, so induction on the remaining number of steps proves the guest halts too. Even $[1/1]$ costs steps on every scan.\nobreak\hfill$\square$
 
-\lead{Reading the Coq theorem}
+\lead{Reading the Rocq theorem}
 The proof in \repo{proof/SharedTheorem.v}{\texttt{SharedTheorem.v}} states:
 \begin{verbatim}
 Theorem shared_self_interpretation (g:program) (n:Z) : 0<n ->
-  (halts (guest shared_published) (shared_seed (tape g) n)
+  (halts (guest shared_published)
+         (shared_seed (divisor g) (tape (divisor g) g) n)
    <-> halts (guest g) n).
 \end{verbatim}
 The arrow after $0<n$ introduces the assumption of a positive input. The double arrow means ``if and only if.'' Both sides use \texttt{guest}, which returns the first integral product or \texttt{None} if all trials fail. The predicate \texttt{halts} asks whether a finite run reaches \texttt{None}.
 
-The proof checks the priority chain for each of 15 modes with symbolic counters. Each restoration reduces the sum of the exponents of 3 and 5. Coprimality connects the exponent tests to integer division. The checker verifies the seed and all 16 decimal fractions. Run \texttt{nix flake check} in the \href{https://github.com/siraben/fractran-self-interp}{repository}; see the \repo{proof/README.md}{proof guide} and \repo{README.md}{listing}.
+The proof checks the priority chain for each of nine modes with symbolic counters. Each restoration reduces the sum of the exponents of 3 and 5. Coprimality connects the exponent tests to integer division. The checker verifies the seed and all 14 decimal fractions. Run \texttt{nix flake check} in the \href{https://github.com/siraben/fractran-self-interp}{repository}; see the \repo{proof/README.md}{proof guide} and \repo{README.md}{listing}.
 
-{\small The interval modes adapt \href{https://codegolf.stackexchange.com/a/246682}{benrg's construction} under \href{https://creativecommons.org/licenses/by-sa/4.0/}{CC BY-SA 4.0}. The proof concerns this unary encoding; it makes no claim about minimality or \href{https://codegolf.stackexchange.com/q/204779}{contest eligibility}. Build with \texttt{tectonic fractran-proof.tex}.}
+{\small The interval modes adapt \href{https://codegolf.stackexchange.com/a/246682}{benrg's construction} under \href{https://creativecommons.org/licenses/by-sa/4.0/}{CC BY-SA 4.0}. The proof concerns this common-denominator encoding; it makes no claim about minimality or \href{https://codegolf.stackexchange.com/q/204779}{contest eligibility}. Build with \texttt{tectonic fractran-proof.tex}.}
 \end{document}

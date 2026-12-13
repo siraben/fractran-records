@@ -1,31 +1,28 @@
-"""16-fraction unary self-interpreter. See CONTROL.md for the construction.
+"""14-fraction interpreter with a common denominator.
 Adapted from benrg's https://codegolf.stackexchange.com/a/246682
 CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
 """
-from math import prod
+from math import prod, lcm
 
-# 2/3 and 7/5 restore the two sides of the control factor.
 control = (2, 3, 7, 5)
-primes = dict(P=37, T=19, C=17, X=13, Y=31, B=23, D=11, R=29)
-width = 14
-start = 1
-reader = 9
-# Inclusive mode bounds, relative jump, signed changes in prime exponents.
+primes = dict(P=19, T=11, C=17, X=13, Y=29, B=23, D=37, R=31)
+width = 8
+start = 0
+reader = 5
 rules = [
-    (1, 3, 11, 'R-1 D+3 T+1 P+1 C-1'),
-    (1, 1,  0, 'X-1'),
-    (1, 1,  0, 'C-1 T+2'),
-    (3, 3,  0, 'Y-1 X+1'),
-    (12,12, 0, 'Y-1'),
-    (3, 3,  0, 'D-2'),
-    (8, 8,  0, 'B-1 X+1 D-2 R+1'),
-    (8, 8, -6, 'B-1 X+1 Y+1'),
-    (9,10,  0, 'T-4 C+1 P+2'),
-    (9,12, -9, 'T-2 C+1 D-1'),
-    (9, 9, -2, 'P-1 T+1 D+2'),
-    (10,10, 0, 'X-1 B+1'),
-    (7,14, -2, 'P-1 T+1'),
-    (0, 8,  2, ''),
+    (0,2, 6,'R-1 D+1 T+1 P+1 C-1'),
+    (0,0, 0,'X-1'),
+    (0,0, 0,'C-1 T+2'),
+    (1,1, 0,'Y-1 X+1'),
+    (6,6, 0,'Y-1'),
+    (4,4, 0,'B-1 X+1 D-1 R+1'),
+    (4,4,-2,'B-1 X+1 Y+1'),
+    # In mode 6, T=2: the separator beats the buffer transfer.
+    (5,6, 0,'T-4 C+1 P+2'),
+    (5,7,-5,'T-2 C+1'),
+    (5,6, 0,'X-1 B+1'),
+    (4,8,-1,'P-1 T+1'),
+    (0,4, 1,''),
 ]
 
 
@@ -52,14 +49,13 @@ def fractions(rows=code):
 
 
 def encode(program):
-    """Append 1 and k zeroes for each positive field k, high end first."""
+    if any(min(a,b)<=0 for a,b in program):
+        raise ValueError('positive fractions only')
+    d = lcm(*(b for a,b in program))
     f = 0
-    for a,d in reversed(program):
-        if min(a,d) <= 0:
-            raise ValueError('positive fractions only')
-        for k in (a,d):
-            f = (2*f+1) << k
-    return f
+    for a,b in reversed(program):
+        f = (2*f+1) << (a*(d//b))
+    return f,d
 
 
 if __name__ == '__main__':

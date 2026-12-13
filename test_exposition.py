@@ -26,10 +26,10 @@ class Exposition(unittest.TestCase):
         self.assertEqual([{p:k for p,k in zip(primes,row) if k} for row in rows], code)
 
     def test_worked_example(self):
-        f = encode([(3,2),(1,5)])
-        self.assertEqual(f, 0b101000001000100)
-        self.assertEqual(f, 20548)
-        self.assertEqual(f % 128, encode([(3,2)]))
-        self.assertEqual(f % 128, 68)
-        self.assertEqual(f // 128, encode([(1,5)]))
-        self.assertEqual(f // 128, 160)
+        f,d = encode([(3,2),(1,5)])
+        self.assertEqual((f,d), (294912,10))
+        self.assertEqual(f, 0b1001000000000000000)
+        self.assertEqual(f % (1 << 16), 1 << 15)
+        self.assertEqual(f >> 16, 1 << 2)
+        self.assertEqual(encode([]), (0,1))
+        self.assertEqual(encode([(2,4),(1,6)]), (0b1001000000,12))

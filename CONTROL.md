@@ -1,121 +1,85 @@
-# How the 16 fractions work
+# How the 14 fractions work
 
-For the [input and decimal listing](README.md#input), the claim is that
-the interpreter halts exactly when the guest halts. Let F denote the
-binary tape of unary fields and N the current guest integer.
-
-## Registers
-
-Each prime exponent is a nonnegative counter. A reduced fraction applies
-when its denominator divides the current integer. In the [factored
-listing](program.py) this means that no counter would become negative.
+See the [seed and listing](README.md#input) and the [signed exponent changes](program.py).
+A reduced fraction applies if none of its changes would make an exponent negative.
 
 | Counter | Prime | Use |
 |---|---:|---|
-| P | 37 | suffix in transit |
-| T | 19 | reader |
+| P | 19 | suffix in transit |
+| T | 11 | reader |
 | C | 17 | counterweight for rewind |
-| X | 13 | guest integer |
-| Y | 31 | quotient |
+| X | 13 | current guest integer |
+| Y | 29 | quotient |
 | B | 23 | buffer for X |
-| D | 11 | divisor countdown |
-| R | 29 | remainder |
+| D | 37 | units before the next carry, excluding the carry itself |
+| R | 31 | remainder |
+
+## Modes
 
 Fractions 1 and 2, `2/3` and `7/5`, exhaust the factors of 3 and 5 before
-any other row can fire. The control factor then has the form `2^m · 7^(14−m)`.
+any other row can fire. The control factor then has the form `2^m · 7^(8−m)`.
 The integer m is the mode. A row `(l,h,j,ops)` has control factor
-`3^(l+j) · 5^(14−h−j) / (2^l · 7^(14−h))` times the indicated data powers.
-This tests l ≤ m ≤ h and changes m to m+j after restoration. The first
-applicable row wins. Fraction 16 advances by two in modes 0 through 8.
+`3^(l+j) · 5^(8−h−j) / (2^l · 7^(8−h))` times the indicated data powers.
+This tests l ≤ m ≤ h and changes m to m+j after restoration.
 
-The modes distinguish themselves by divisibility: among the 15 restored
-control factors, none divides another. The guards do overlap. In mode 8,
-for example, rows 9 and 10 both apply when B>0 and D≥2. Row 9 wins.
-
-Simply writing the updates straight back to 2 and 7 would lose the guards.
-Row 4 stays in mode 1, so its control powers would cancel, leaving `1/13`.
-For `[3/1]` at 1, loading reaches mode 3 with X=1 and R=0. That unguarded
-row would erase X before the first trial. This rules out direct substitution,
-not every possible two-prime design.
+No restored control factor divides another. The guards can overlap. In mode 4
+with B and D positive, rows 8 and 9 both apply. The earlier row wins.
+Rows 10 and 12 cover modes 5 and 6. Every visit to 6 has T=2, so row 10
+cannot fire there and row 11 beats row 12 after Y empties.
 
 ## Loading and reading
 
-The seed starts in mode 1 with C=F, T=1 and Y=N. Fraction 5 converts each C
-to two T. In mode 3, fraction 6 moves Y into X. The path 3→5→7→9 reaches the
-first denominator. At the start of each trial, with U the untried suffix,
+The seed starts in mode 0 with C=F, T=1, Y=N and D=d−1. Row 5 converts
+each C to two T. In mode 1, row 6 moves Y into X. Row 14 advances one mode
+at a time. At the start of each trial, U encodes the untried suffix:
 
 ```
-m=9, T=2U+1, C=F−U, X=N, P=Y=B=D=R=0.
+m=5, T=2U+1, C=F−U, X=N, D=d−1, P=Y=B=R=0.
 ```
 
-Each row preserves `P+T+2C=2F+1`. In 9 or 10, write U=2q+t. Fraction 11
-turns groups of four T into one C and two P. After q applications, P=2q and
-T=2t+1. With T=3, fraction 12 consumes two T into one C and spends one D.
-This ends the field. With T=1 and U>0, q is positive, so a load can move one
-P into T. The denominator counts a mark in 9→7; the numerator first moves
-X into B, then enters 8 from 10. After local work, 7 and 8 drain P through
-7→5→7 or 8→6→8. Each trip transfers one P into T. The reader then has T=2q+1.
+Every row preserves `P+T+2C=2F+1` and `D+R=d−1`. To read one digit,
+write U=2q+t. Row 10 takes groups of four T until P=2q and T=2t+1.
+With T=3, row 11 turns two T into one C and ends the trial. With T=1,
+row 12 moves X to B. If U was zero, P=0 and the machine now halts.
+Otherwise q>0, so row 13 can spend one P to enter mode 4 with T=2.
 
-## Arithmetic
+## Division
 
-Each denominator zero contributes two D. At the separator D=2d for positive
-d, so the decrement is legal. The path 0→2→4→6→8 sees R=B=0 and reloads the
-tape for the numerator. For each numerator zero, mode 10 moves N units from
-X to B. Mode 8 returns them one at a time. After s units across all passes,
-including complete carry resets,
+Each zero bit contributes one pass of N units. Rows 8 and 9 move one B
+at a time back to X. After s units, including any completed carry reset,
 
 ```
-dY+R = s,    0 ≤ R < d,    D = 2(d−1−R)+1.
+dY+R = s,    0 ≤ R < d,    D = d−1−R.
 ```
 
-Initially s=0. If D≥2, fraction 9 converts two D into one R. Otherwise
-D=1 and R=d−1. Fraction 10 increments Y and jumps to 2. The reset below
-converts R into pairs of D, then 2→4→6→8 resumes the pass. This also works
-for d=1, when there is nothing to reset. Each case adds one to dY+R.
-Ordinary loads from 8 visit 6 but never 2, so partial remainders survive.
-For numerator a the machine processes Na units. At the separator Y and R
-are the quotient and remainder, X=N, and D is positive and odd. Fraction 12
-has priority over the next X transfer. It leaves an even D and enters 1.
+With D positive, row 8 trades one D for one R. With D=0, row 9 increments
+Y and jumps to mode 2 to turn the d−1 units of R back into D. For d=1
+every unit carries and there is nothing to reset. After the pass, the path
+4→3→4 moves each remaining P into T. Row 14 returns to 5 with T=2q+1.
 
-## Why a carry keeps Y and a rejection erases it
+The separator after k zeroes finds `dY+R=Nk`. Because `k=a(d/b)`, this
+is exact division precisely when `Na/b` is integral. In that case Y is the
+new guest integer. A failed trial must keep X instead.
 
-Three fractions account for the reset. The data changes add along a path.
+## Restoring the divisor
 
-| Fraction | Modes | Jump | Data |
-|---|---|---:|---|
-| 3 | 1–3 | +11 | R−1, D+3, T+1, P+1, C−1 |
-| 12 | 9–12 | −9 | T−2, C+1, D−1 |
-| 15 | 7–14 | −2 | P−1, T+1 |
-
-The sequence 3, 15, 12 returns to its starting mode with one less R and two
-more D. Omitting the load advances the mode by two and moves one unit from
-T to P. That unit rejoins T when the suffix loads. Here each pair is `mode:T`:
+Each pair is `mode:T`. Parentheses give the row numbers.
 
 | Purpose | Path | Effect on Y |
 |---|---|---|
-| First rejection unit | 1:1 → 12:2 → 3:0 | Erase Y in 12 |
-| Remaining units | 3:0 → 14:1 → 12:2 → 3:0 | Y already zero |
-| Carry | 2:2 → 13:3 → 11:4 → 2:2 | Preserve Y |
+| Carry | `2:2 → 8:3 → 7:4 → 2:2` (3, 13, 11) | Keep Y |
+| First rejection unit | `0:1 → 6:2 → 1:0` (3, then 7 until Y=0, then 11) | Erase Y |
+| Remaining units | `1:0 → 7:1 → 6:2 → 1:0` (3, 13, 11) | Y already zero |
 
-In mode 12, fraction 7 empties Y before the separator fires. In mode 13
-there is enough T for a separator, but its upper mode bound is 12. This
-forces a load to 11, bypassing the erasure. Each trip can borrow one C
-because a real separator has already deposited it. The borrow supplies the
-P needed for the load and three D, enough to pay for the separator, which
-returns the C. Each trip consumes exactly one R.
+Row 3 trades one R for one D and borrows one C to add one each to P,T.
+The borrow is possible: reading a mark has added at least one C, and a
+separator deposits one too. In mode 8 the separator rule is out of range.
+In `7:1` there is too little T. Both cases force row 13 to move the new P
+to T. Row 11 then returns the borrowed C. Only the first rejection unit
+skips row 13, leaving one extra P in place of one T.
 
-## Restart or halt
-
-On success R=0, so mode 1 erases X and rewinds C. On failure, fraction 3
-fires first, preserving X and C and routing execution through 12. Both paths
-reach 3. Transferring Y into X commits the quotient on success and does
-nothing on failure. Mode 3 clears even D. After P drains, conservation gives
-the full tape on success and the untried suffix on failure. Even the last
-rejection reloads the extra P. It leaves T=1 and P=0 in mode 9, where no
-fraction applies. The empty guest reaches the same halt.
-
-All local loops consume finite counters. Each digit shrinks U; each rejection
-shortens the list. A successful scan implements the first applicable guest
-fraction in finitely many positive steps. Induction on guest steps proves
-forward halting. Induction on remaining interpreter steps proves the converse.
-See the [formal proof guide](proof/README.md).
+On success R=0, so mode 0 erases X and rewinds C. On rejection row 3
+wins first, bypassing both operations. In mode 1 the machine finishes
+restoring the divisor and transfers Y to X. Row 13 drains P in mode 4.
+By tape conservation the reader now holds twice the full code plus one
+on success, or twice the remaining suffix plus one on rejection.

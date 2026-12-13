@@ -1,88 +1,55 @@
-# Reading the Coq proof
+# Checking the interpreter in Rocq
 
-[SharedTheorem.v](SharedTheorem.v) states the result in terms of integers:
+From the repository root, `nix flake check` runs the tests, compiles the
+proof and runs `rocqchk`. For an incremental build, use `nix develop` and
+`make check`. After changing `program.py` or the decimal listing, run
+`make regen` and review `proof/SharedMachine.v`.
+
+[SharedTheorem.v](SharedTheorem.v) proves
 
 ```coq
 Theorem shared_self_interpretation (g:program) (n:Z) : 0<n ->
-  (halts (guest shared_published) (shared_seed (tape g) n) <-> halts (guest g) n).
+  (halts (guest shared_published) (shared_seed (divisor g) (tape (divisor g) g) n)
+   <-> halts (guest g) n).
 ```
 
-`program` is a list of pairs of positive integers. For each `(a,d)` in order,
-`guest` tests whether `(n*a) mod d = 0`. It returns the first integral product
-or `None` if there is none. `halts` means a finite run reaches `None`.
-The same `guest` function appears on both sides.
+Both sides use [Semantics.v](Semantics.v): `guest` takes the first integral
+product or returns `None`, and `halts` means that a finite run reaches such
+a state. The proof does not require the final integers to match.
 
-`shared_published` contains the [decimal listing](../README.md#the-program).
-`shared_listing_exact` checks its values, `sixteen` checks its length, and
-`shared_input` checks the seed `2 · 7^13 · 19 · 17^F · 31^N`.
+## From the guest to the counters
 
-## What the induction counts
+1. [UnaryTape.v](UnaryTape.v) defines `divisor` as the LCM of the denominators
+   and `tape` as one unary field per scaled numerator. The empty list has
+   divisor 1 and tape 0. [Scan.v](Scan.v) proves `scaled_division`: scaling
+   numerator and denominator by the same positive integer preserves the
+   quotient and the test for zero remainder.
+2. [SharedPaths.v](SharedPaths.v) proves that `field_n` counts `n*k` units
+   for a field with k marks. The `tick` tactic follows the first applicable
+   row. `loop` proves a counted iteration, for example
+   `loop H body 2 exit 1 add 1 to t` for the reload path 4→3→4 followed by
+   4→5. `count_at` applies the division induction in [Loops.v](Loops.v).
+3. [SharedScan.v](SharedScan.v) proves the two outcomes of `shared_trial`.
+   A successful trial takes a nonempty path back to the full tape with the
+   quotient. A rejection restores the divisor and preserves the original
+   input for the shorter suffix. `shared_empty` accounts for the final
+   transfer of X to B before halting. [Scan.v](Scan.v) combines these
+   results by induction on the list.
+4. [Simulation.v](Simulation.v) lifts a step simulation to halting equivalence.
+   Each simulated guest step costs at least one interpreter step, so the
+   reverse implication follows by induction on the length of a halting run.
 
-[Simulation.v](Simulation.v) associates each source state with a target
-state. A source halt must lead to a target halt in finitely many steps.
-Each source step must take a finite, **nonempty** target path to the next
-associated state.
+## From the counters to the decimal fractions
 
-For `lift_finite`, induct on the length of a terminating source execution.
-For `reflect_finite`, induct on the length of a terminating target execution.
-Determinism forces the target to follow the simulated prefix. The prefix
-consumes at least one step, leaving strictly fewer steps for the induction.
-A guest such as `[1/1]` returns to the same integer, so comparing the two
-integers alone would not establish progress.
+[Raw.v](Raw.v), [Integer.v](Integer.v), [Product.v](Product.v) and
+[Arithmetic.v](Arithmetic.v) relate signed exponent changes to ordinary
+integer divisibility and multiplication. [UnaryLink.v](UnaryLink.v) proves
+that the first two fractions restore the control factor. The sum of the
+exponents of 3 and 5 decreases on every restoration step.
 
-## Following a carry through the proof
-
-In [SharedPaths.v](SharedPaths.v), `restore_divisor` has this proof:
-
-```coq
-Proof. intros P C H. loop H body 3 exit 3 add 2 to z. Qed.
-```
-
-Here H says that the remainder is nonnegative. One iteration takes three
-restored-mode steps, 2→13→11→2. It consumes one remainder unit and adds two
-to the divisor countdown z. At zero, three steps 2→4→6→8 return to division.
-The tactic checks the priority chain at every step. The bounds on P and C
-ensure the temporary loan and its repayment are legal.
-
-[Loops.v](Loops.v) defines `tick` for one step, `loop` for counter induction,
-and `count_at` for the two cases of `count_pass`: increment and carry.
-`useU` in [UnaryTape.v](UnaryTape.v) composes paths after checking their
-endpoints. In [SharedScan.v](SharedScan.v), `finish_trial` composes the
-field paths and leaves two goals, one for success and one for failure.
-
-## From a guest program to the printed fractions
-
-1. [UnaryTape.v](UnaryTape.v) encodes a field of length k after suffix s as
-   `(2*s+1)*2^k`. [SharedPaths.v](SharedPaths.v) proves how `field_d` and
-   `field_n` process these runs, with N units counted per numerator mark.
-2. [SharedScan.v](SharedScan.v) proves the two paths after division. On
-   rejection the machine erases Y in mode 12. During a carry the path goes
-   through 11 instead. [Scan.v](Scan.v) turns the trial lemma into a scan
-   of the entire list. `shared_boot` accounts for the initial load.
-3. [SharedMachine.v](SharedMachine.v) gives the signed listing and the
-   transition function for restored states. `check_modes` in
-   [UnaryLink.v](UnaryLink.v) checks all 15 modes with symbolic data
-   counters. Each restoration consumes one factor of 3 or 5. The proof's
-   spare coordinate for prime 41 stays zero.
-4. [Raw.v](Raw.v) defines vector execution. [Integer.v](Integer.v) proves
-   coprimality, [Product.v](Product.v) the multiplication law, and
-   [Arithmetic.v](Arithmetic.v) the correspondence between exponent guards
-   and integer division. `integer_bridge` applies the simulation argument
-   to restoration and the integer semantics.
-
-## Reproduce
-
-Run `nix flake check` in the repository root, or:
-
-```sh
-nix develop
-make clean
-make -j2 all
-rocqchk -silent -Q proof Fractran Fractran.SharedTheorem
-```
-
-`Print Assumptions shared_self_interpretation` reports `Closed under the
-global context`. `make regen` rebuilds `SharedMachine.v` from the source
-rules and README listing. `make check` compares the files, checks the proof
-and runs the Python and JavaScript tests. The theorem does not rely on the
-simulators, the prime search or any finite set of examples.
+[generate.py](generate.py) generates the restored-mode dispatch and signed
+vectors from the Python rules, and separately reads the decimal fractions
+from the [README](../README.md#the-program). `check_modes` checks all nine
+modes with symbolic data counters. `shared_listing_exact` checks the decimal
+values, `fourteen` checks the length and `shared_input` checks the seed.
+`Print Assumptions shared_self_interpretation` reports `Closed under the global context`.

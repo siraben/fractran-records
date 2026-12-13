@@ -34,7 +34,7 @@ def leap(history, index, state):
     return repeats
 
 
-def run(table, mode, state, limit, observe=None, scan_mode=9):
+def run(table, mode, state, limit, observe=None, scan_mode=5):
     seen = set()
     history, last = [], {}
     for _ in range(limit):

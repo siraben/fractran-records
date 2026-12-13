@@ -1,22 +1,20 @@
 // Signed exponent changes in priority order, checked against program.compile_rules.
-const primes = [2,3,7,5,37,19,17,13,31,23,11,29];
+const primes = [2,3,7,5,19,11,17,13,29,23,37,31];
 const rows = [
   [1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   [0, 0, 1, -1, 0, 0, 0, 0, 0, 0, 0, 0],
-  [-1, 12, -11, 0, 1, 1, -1, 0, 0, 0, 3, -1],
-  [-1, 1, -13, 13, 0, 0, 0, -1, 0, 0, 0, 0],
-  [-1, 1, -13, 13, 0, 2, -1, 0, 0, 0, 0, 0],
-  [-3, 3, -11, 11, 0, 0, 0, 1, -1, 0, 0, 0],
-  [-12, 12, -2, 2, 0, 0, 0, 0, -1, 0, 0, 0],
-  [-3, 3, -11, 11, 0, 0, 0, 0, 0, 0, -2, 0],
-  [-8, 8, -6, 6, 0, 0, 0, 1, 0, -1, -2, 1],
-  [-8, 2, -6, 12, 0, 0, 0, 1, 1, -1, 0, 0],
-  [-9, 9, -4, 4, 2, -4, 1, 0, 0, 0, 0, 0],
-  [-9, 0, -2, 11, 0, -2, 1, 0, 0, 0, -1, 0],
-  [-9, 7, -5, 7, -1, 1, 0, 0, 0, 0, 2, 0],
-  [-10, 10, -4, 4, 0, 0, 0, -1, 0, 1, 0, 0],
-  [-7, 5, 0, 2, -1, 1, 0, 0, 0, 0, 0, 0],
-  [0, 2, -6, 4, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 6, -6, 0, 1, 1, -1, 0, 0, 0, 1, -1],
+  [0, 0, -8, 8, 0, 0, 0, -1, 0, 0, 0, 0],
+  [0, 0, -8, 8, 0, 2, -1, 0, 0, 0, 0, 0],
+  [-1, 1, -7, 7, 0, 0, 0, 1, -1, 0, 0, 0],
+  [-6, 6, -2, 2, 0, 0, 0, 0, -1, 0, 0, 0],
+  [-4, 4, -4, 4, 0, 0, 0, 1, 0, -1, -1, 1],
+  [-4, 2, -4, 6, 0, 0, 0, 1, 1, -1, 0, 0],
+  [-5, 5, -2, 2, 2, -4, 1, 0, 0, 0, 0, 0],
+  [-5, 0, -1, 6, 0, -2, 1, 0, 0, 0, 0, 0],
+  [-5, 5, -2, 2, 0, 0, 0, -1, 0, 1, 0, 0],
+  [-4, 3, 0, 1, -1, 1, 0, 0, 0, 0, 0, 0],
+  [0, 1, -4, 3, 0, 0, 0, 0, 0, 0, 0, 0],
 ].map(row => row.map(BigInt));
 
 function parseProgram(text, input) {
@@ -31,14 +29,19 @@ function parseProgram(text, input) {
     if (fields.length !== 2) throw Error('Use fractions like 3/2, 1/5 separated by spaces or commas.');
     return fields.map(positive);
   });
-  const fields = guest.slice().reverse().flat();
+  function gcd(a,b) {
+    while (b) [a,b] = [b,a%b];
+    return a;
+  }
+  const d = guest.reduce((m,[,b])=>m/gcd(m,b)*b,1n);
+  const fields = guest.slice().reverse().map(([a,b])=>a*(d/b));
   if (fields.reduce((sum,k)=>sum+k+1n,0n)>4096n) throw Error('Unary tape exceeds 4,096 bits. Try smaller fractions.');
   const tape = fields.map(k=>'1'+'0'.repeat(Number(k))).join('');
   const f = tape ? BigInt('0b'+tape) : 0n;
-  return {guest, n:positive(input.trim()), tape, f};
+  return {guest, n:positive(input.trim()), tape, f, d};
 }
-function boot({n,f}) {
-  return {x:[1n,0n,13n,0n,0n,1n,f,0n,n,0n,0n,0n], steps:0n};
+function boot({n,f,d}) {
+  return {x:[0n,0n,8n,0n,0n,1n,f,0n,n,0n,d-1n,0n], steps:0n};
 }
 const needs = rows.map(row => row.flatMap((v,i) => v<0n ? [[i,-v]] : []));
 function choose(x, guards) {
@@ -63,10 +66,10 @@ function restore(state) {
   x[0]+=x[1]; x[2]+=x[3]; x[1]=x[3]=0n;
 }
 function readerReady(x) {
-  return (x[0]===9n || x[0]===10n) && !x[1] && !x[3] && !x[4] && !x[9];
+  return x[0]===5n && !x[1] && !x[3] && !x[4] && !x[9];
 }
 function scanReady(x) {
-  return readerReady(x) && x[0]===9n && !x[6];
+  return readerReady(x) && !x[6];
 }
 // At a mode revisit the entire path can be translated by its net delta.
 // Skip only repetitions for which every guard witness still holds.
@@ -109,12 +112,13 @@ function advance(state,kind) {
       applyRow(state,row);
       restore(state);
       const dest=state.x[0];
-      // Never skip over entry to either reader, even in a repeating guest.
-      if (dest!==m && (dest===9n || dest===10n)) clear();
+      // Do not skip the reader boundary in a repeating guest.
+      if (dest!==m && dest===5n) clear();
       else if (last.has(dest) && skipCycles(state,history,last.get(dest))) clear();
       if (history.length>=64) clear();
     }
-    if (readerReady(state.x) && state.x[5]===1n) return 'Halted';
+    // An empty suffix still moves X into B before halting.
+    if (choose(state.x)<0) return 'Halted';
     if (scanReady(state.x)) return 'Full scan';
     if (kind==='digit' && readerReady(state.x)) return 'Digit boundary';
   }

@@ -4,7 +4,11 @@ const {parseProgram,boot,choose,advance,readerReady,scanReady} = require('./docs
 
 assert.throws(()=>parseProgram('1/0','5'));
 assert.throws(()=>parseProgram('2/1','0'));
-assert.equal(parseProgram('3/2, 1/5','5').f,20548n);
+const example=parseProgram('3/2, 1/5','5');
+assert.equal(example.f,294912n);
+assert.equal(example.d,10n);
+assert.equal(parseProgram('2/4, 1/6','1').d,12n);
+assert.throws(()=>parseProgram('1/4093, 1/7','1'),/tape/);
 assert.throws(()=>parseProgram('99999999999999999/1','1'),/tape/);
 
 // Compare fast-forward with individual applications, including the restorers.
@@ -44,7 +48,9 @@ for (const [program,n] of [['3/2, 1/5','5'],['1/2, 3/5, 1/3','45'],['1/1','7'],[
     const selected=data.guest.find(([a,d])=>expected*a%d===0n);
     if (!selected) {
       assert.equal(advance(state,'scan'),'Halted');
-      if (n==='45') assert.equal(state.steps,391828319n);
+      assert.equal(choose(state.x),-1);
+      assert.equal(state.x[9],expected);
+      if (n==='45') assert.equal(state.steps,6512287118373782n);
       break;
     }
     expected=expected*selected[0]/selected[1];
