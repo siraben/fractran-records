@@ -27,6 +27,9 @@ function outgoing(pairs,c,ps) {
 function drawChoices(host,slug,pairs,state,next) {
   const ps=controls[slug];
   const c=slug==='interpreter'?ps.reduce((p,q,i)=>p*q**state.x[i],1n):controlPart(state.n,ps);
+  if (host.chart?.control===c && host.chart.pairs===pairs) {
+    host.chart.select(next); return;
+  }
   const rows=outgoing(pairs,c,ps).map(({i,num,den,dest})=>({
     i,num:factorText(num),den:factorText(den),dest:factorText(dest)
   }));
@@ -56,6 +59,12 @@ function drawChoices(host,slug,pairs,state,next) {
     parts.push(`<circle cx="${right}" cy="${y}" r="4"/><text x="${right+12}" y="${y+5}" text-anchor="start">${dest}</text><text class="rank" x="${right}" y="${y-19}">#${i+1}</text></g>`);
   });
   parts.push(`<circle cx="${left}" cy="${mid}" r="4"/></svg>`);
-  host.innerHTML=parts.join('');
+  host.innerHTML=`<div class="viewport">${parts.join('')}</div>`;
+  const viewport=host.firstChild;
+  const view=canvas(host,viewport,viewport.firstChild,width,mid*2,false,true);
+  host.chart={control:c,pairs,resize:view.resize,select(i){
+    for (const el of viewport.querySelectorAll('.choice'))
+      el.classList.toggle('taking',Number(el.dataset.rule)===i+1);
+  }};
 }
 if (typeof module!=='undefined') module.exports={controls,controlPart,outgoing};

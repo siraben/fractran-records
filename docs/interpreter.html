@@ -18,14 +18,15 @@
 <section id="run"><h2>Follow the program</h2><p>At the start of a full scan, X holds the guest integer. A halt means the guest halts.</p>
 <p class="aside">Start at <span id="seed" data-integer="">\(7^8\cdot 11\cdot 17^{294912}\cdot 29^5\cdot 37^{9}\)</span>.</p>
 <div class="switch" role="group" aria-label="Diagram view"><button id="map" aria-pressed="true">Flowchart</button><button id="whole" aria-pressed="false">Priority order</button><button id="choices" aria-pressed="false">Control node</button></div>
+<p class="aside">Drag to pan, scroll or pinch to zoom, and double-click to fit.</p>
 <figure id="map-view"><div class="flow" id="network"></div>
-<figcaption>Node \(m_i\) stands for \(2^i 7^{8-i}\). Edges include restoration by rules 1 and 2. During restoration the destination is marked. Arrows show the multiplier on the remaining factors. A blank label means 1. Try single, double, triangle, then triangle with chevron. Commas separate successive choices. Only reachable branches are shown. Drag to pan.</figcaption></figure>
+<figcaption>Node \(m_i\) stands for \(2^i 7^{8-i}\). Edges include restoration by rules 1 and 2. During restoration the destination is marked. Arrows show the multiplier on the remaining factors. A blank label means 1. Try single, double, triangle, then triangle with chevron. Commas separate successive choices. Only reachable branches are shown.</figcaption></figure>
 <figure id="whole-view" hidden><div class="flow" id="diagram"></div>
-<figcaption>Drag to pan or use Fit to see the entire program. From A, try each fraction in order. Follow the upper path back to A after a multiplication. A double arrow skips a failed test. The last exit halts.</figcaption></figure>
+<figcaption>From A, try each fraction in order. Follow the upper path back to A after a multiplication. A double arrow skips a failed test. The last exit halts.</figcaption></figure>
 <figure id="node-view" hidden><div class="flow" id="control"></div>
 <figcaption>Split off all factors of <span id="markers"></span>. The left node shows their product. Each arrow multiplies the remaining integer by its label (blank means 1) and replaces the control factor with the number at the right. Try arrows from top to bottom: single, double, triangle, triangle with chevron, then numbered priorities. A # marks the original rule.</figcaption></figure>
-<div class="console"><div aria-live="polite"><div class="tag" id="position"></div><div id="factors"></div><div id="value"></div><div id="observation"></div><div id="operation"></div></div>
-<div class="buttons"><button id="back">← Back</button><button id="restart">Reset</button><button class="primary" id="step">Step →</button><button id="digit">Next digit</button><button id="scan">Next scan</button></div></div>
+<div class="console"><div class="buttons"><button id="back">← Back</button><button id="restart">Reset</button><button class="primary" id="step">Step →</button><button id="digit">Next digit</button><button id="scan">Next scan</button></div>
+<div aria-live="polite"><div class="tag" id="position"></div><div id="factors"></div><div id="value"></div><div id="observation"></div><div id="operation"></div></div></div>
 <noscript>Enable JavaScript for the flowchart and controls. The listing and proof are below.</noscript>
 <p class="aside">Next scan first loads the guest [3/2, 1/5] at 5. Then it runs to a restart or halt. <a href="evaluate.html">Change the guest.</a></p>
 <h3 id="listing">The 14 fractions</h3><ol class="listing factored"><li>\(\dfrac{2}{3}\)</li><li>\(\dfrac{7}{5}\)</li><li>\(\dfrac{3^{6}\cdot 11\cdot 19\cdot 37}{7^{6}\cdot 17\cdot 31}\)</li><li>\(\dfrac{5^{8}}{7^{8}\cdot 13}\)</li><li>\(\dfrac{5^{8}\cdot 11^{2}}{7^{8}\cdot 17}\)</li><li>\(\dfrac{3\cdot 5^{7}\cdot 13}{2\cdot 7^{7}\cdot 29}\)</li><li>\(\dfrac{3^{6}\cdot 5^{2}}{2^{6}\cdot 7^{2}\cdot 29}\)</li><li>\(\dfrac{3^{4}\cdot 5^{4}\cdot 13\cdot 31}{2^{4}\cdot 7^{4}\cdot 23\cdot 37}\)</li><li>\(\dfrac{3^{2}\cdot 5^{6}\cdot 13\cdot 29}{2^{4}\cdot 7^{4}\cdot 23}\)</li><li>\(\dfrac{3^{5}\cdot 5^{2}\cdot 17\cdot 19^{2}}{2^{5}\cdot 7^{2}\cdot 11^{4}}\)</li><li>\(\dfrac{5^{6}\cdot 17}{2^{5}\cdot 7\cdot 11^{2}}\)</li><li>\(\dfrac{3^{5}\cdot 5^{2}\cdot 23}{2^{5}\cdot 7^{2}\cdot 13}\)</li><li>\(\dfrac{3^{3}\cdot 5\cdot 11}{2^{4}\cdot 19}\)</li><li>\(\dfrac{3\cdot 5^{3}}{7^{4}}\)</li></ol>
@@ -37,12 +38,12 @@
     <div class="demo">
       <div class="bar"><strong>Guest program</strong><label>Start at <select id="start"><option>5</option><option>2</option><option>10</option><option>1</option></select></label></div>
       <div class="strip" aria-label="Guest fractions in order"><span id="first" class="active">3/2</span><span id="second">1/5</span></div>
+      <div class="bar"><button id="prev" disabled>← Back</button><button id="reset">Reset</button><button id="next">Next trial →</button></div>
       <div aria-live="polite" aria-atomic="true"><div class="tag" id="counter">Trial 1 · Input 5</div>
         <div id="equation">5 × 15/10 = 7 + 5/10</div>
         <p id="explain">Not an integer. Keep 5 and try the second fraction.</p>
       </div>
       <div class="stats"><div>Units counted<strong id="units">75</strong></div><div>Quotient Y<strong id="quotient">7</strong></div><div>Remainder R<strong id="remainder">5</strong></div></div>
-      <div class="bar"><button id="prev" disabled>← Back</button><button id="reset">Reset</button><button id="next">Next trial →</button></div>
       <noscript><p>At 5 the next trial gives 5 × 1/5 = 1. At 1 both trials fail and the guest halts. Enable JavaScript to change the input.</p></noscript>
     </div>
     <p class="aside">This example shows one guest trial per click. The <a href="evaluate.html">evaluator</a> also lets you run the interpreter one multiplication at a time.</p>
@@ -112,7 +113,7 @@
 <h2>Halting in both directions</h2>
 <p>Each transfer consumes a finite counter, each digit halves the unread integer rounding down, and each rejection shortens the list. Induction on the list shows that a scan either halts or selects the first integral product and restarts. A successful scan visits mode 0 on the way from one mode 5 checkpoint to the next, so it costs at least one step.</p>
 <p>If the guest halts, concatenate the finite simulations of its steps and the final failed scan. Conversely, determinism forces a halting interpreter to follow each simulated prefix. Induction on the number of interpreter steps left therefore proves guest halting, even for steps that leave the guest integer unchanged.</p>
-<p>The control intervals adapt <a href="https://codegolf.stackexchange.com/a/246682">benrg’s construction</a> under CC BY-SA 4.0. Eligibility of the unary common-denominator encoding under <a href="https://codegolf.stackexchange.com/q/204779">the challenge rules</a> is unresolved.</p>
+<p>The control intervals adapt <a href="https://codegolf.stackexchange.com/a/246682">benrg’s construction</a> under CC BY-SA 4.0.</p>
 
 <aside class="scope"><h3>What Rocq checks</h3><p>For every finite guest program and every positive input, the encoded interpreter halts if and only if the guest halts.</p>
 <a href="https://github.com/siraben/fractran-records/blob/main/proof/SharedTheorem.v">Read the formal proof ↗</a></aside></section></main>

@@ -15,7 +15,6 @@ PAPER = 'https://www.cs.unc.edu/~stotts/COMP210-s23/madMath/Conway87.pdf#page=10
 
 
 REFERENCES = {
-    'gcd': (10, 'Our comparison program', '#reference'),
     'rootgame': (59, 'Kaushik, Murphy and Weed', 'https://www.irishmathsoc.org/bull95/wef/Articles/Fractran/Fractran-wef.pdf#page=6'),
     'primegame': (9, 'Kilminster', 'https://oeis.org/A183132'),
     'hamming': (7, 'Wikipedia', 'https://en.wikipedia.org/wiki/FRACTRAN#Other_examples'),
@@ -86,21 +85,34 @@ def count(data):
     return f'{n} fraction' + ('s' if n!=1 else '')
 
 
+def comparison(slug, data, linked=False):
+    if slug == 'gcd':
+        note = 'Minimal for comparison and reload'
+        return count(data), (f'<a href="#minimality">{note}</a>. Unrestricted minimality is open.' if linked else note)
+    before, name, url = REFERENCES[slug]
+    if linked:
+        note = f'Reference: <a href="{esc(url)}">{name}, {before} fractions</a>'
+        note += ' (different input encoding).' if slug == 'interpreter' else '.'
+    else:
+        note = f'Reference: {name}' + (' · different encoding' if slug == 'interpreter' else '')
+    return f'{before} → {count(data)}', note
+
+
 def index(items):
     cards = []
     for slug,data in sorted(items.items(),key=lambda item:(item[0]!='interpreter',len(item[1]['fractions']))):
-        before,name,_ = REFERENCES[slug]
+        heading, note = comparison(slug, data)
         seed = '' if slug=='interpreter' else data['seed']
         preview = (f'<div class="card-preview flow" aria-hidden="true" data-slug="{slug}" '
                    f'data-seed="{seed}" data-fractions="{" ".join(data["fractions"])}"></div>')
         cards.append(f'''<a class="card {slug}" href="{slug}.html">
-<div class="tag"><span>{before} → {count(data)}</span> <span aria-hidden="true">↗</span></div>
+<div class="tag"><span>{heading}</span> <span aria-hidden="true">↗</span></div>
 <h2>{esc(data['title'])}</h2><p>{esc(data['summary'])}</p>
-{preview}<div class="sample">{esc(data['example'])}<small>Reference: {name}{' · different encoding' if slug=='interpreter' else ''}</small></div></a>''')
+{preview}<div class="sample">{esc(data['example'])}<small>{note}</small></div></a>''')
     return page('Gallery',f'''<main class="catalog">
 <div class="hero"><div class="tag">Program gallery</div><h1>FRACTRAN Records</h1>
 <p class="intro">Take a positive integer. Multiply it by the first fraction that gives an integer, then try the list again from the beginning. If no fraction works, stop.</p>
-<p>Start with the self-interpreter: fourteen fractions run a program encoded in the input itself. The counts below show reference → current listing, not a lower bound.</p></div>
+<p>Start with the self-interpreter: fourteen fractions run a program encoded in the input itself. An arrow between counts means reference → current listing, not a lower bound.</p></div>
 <div class="cards">{''.join(cards)}</div>
 <section><h2>Reading a flowchart</h2>
 <p>Conway’s adder starts at \\(2^a 3^b\\). Each trip around the loop trades one factor of 3 for one factor of 2. The last number is \\(2^{{a+b}}\\).</p>
@@ -113,7 +125,7 @@ def article(slug,data):
     is_self = slug=='interpreter'
     buttons = ('<button id="digit">Next digit</button><button id="scan">Next scan</button>' if is_self
                else '<button id="batch">100 steps</button><button id="observe">Next output</button>')
-    before,name,url = REFERENCES[slug]
+    heading, note = comparison(slug, data, linked=True)
     listing = ''.join(rf'<li>\({fraction_tex(f)}\)</li>' for f in fs)
     decimals = ''.join(f'<li><code>{f}</code></li>' for f in fs)
     seed = data['seed'] if is_self else product_tex(int(data['seed']))
@@ -138,21 +150,22 @@ def article(slug,data):
     }.get(slug)
     query = f'<form id="query" class="buttons">{inputs}<button>Load input</button></form>' if inputs else ''
     body = f'''<main class="entry" data-slug="{slug}">
-<div class="hero"><div class="tag">{before} → {count(data)} · <a href="./">All programs</a></div>
+<div class="hero"><div class="tag">{heading} · <a href="./">All programs</a></div>
 <h1>{esc(data['title'])}</h1><p class="intro">{esc(data['summary'])}</p>
-<p class="aside">Reference: <a href="{esc(url)}">{name}, {before} fractions</a>{' (different input encoding)' if is_self else ''}.</p>
+<p class="aside">{note}</p>
 <div class="actions"><a href="#run">Trace</a><a href="#listing">Listing</a><a href="#proof">Proof</a><a href="{source}{data['proof']}">Rocq ↗</a></div></div>
 <section id="run"><h2>Follow the program</h2><p>{esc(data['output'])}</p>
 {query}<p class="aside">Start at <span id="seed" data-integer="{'' if is_self else data['seed']}">{seed_text}</span>.</p>
 <div class="switch" role="group" aria-label="Diagram view"><button id="map" aria-pressed="true">Flowchart</button><button id="whole" aria-pressed="false">Priority order</button><button id="choices" aria-pressed="false">Control node</button></div>
+<p class="aside">Drag to pan, scroll or pinch to zoom, and double-click to fit.</p>
 <figure id="map-view"><div class="flow" id="network"></div>
-<figcaption>{graph_key} Arrows show the multiplier on the remaining factors. A blank label means 1. Try single, double, triangle, then triangle with chevron. Commas separate successive choices. Only reachable branches are shown. Drag to pan.</figcaption></figure>
+<figcaption>{graph_key} Arrows show the multiplier on the remaining factors. A blank label means 1. Try single, double, triangle, then triangle with chevron. Commas separate successive choices. Only reachable branches are shown.</figcaption></figure>
 <figure id="whole-view" hidden><div class="flow" id="diagram"></div>
-<figcaption>Drag to pan or use Fit to see the entire program. From A, try each fraction in order. Follow the upper path back to A after a multiplication. A double arrow skips a failed test. {'The final integer rule always applies if reached.' if fs[-1].endswith('/1') else 'The last exit halts.'}</figcaption></figure>
+<figcaption>From A, try each fraction in order. Follow the upper path back to A after a multiplication. A double arrow skips a failed test. {'The final integer rule always applies if reached.' if fs[-1].endswith('/1') else 'The last exit halts.'}</figcaption></figure>
 <figure id="node-view" hidden><div class="flow" id="control"></div>
 <figcaption>Split off all factors of <span id="markers"></span>. The left node shows their product. Each arrow multiplies the remaining integer by its label (blank means 1) and replaces the control factor with the number at the right. Try arrows from top to bottom: single, double, triangle, triangle with chevron, then numbered priorities. A # marks the original rule.</figcaption></figure>
-<div class="console"><div aria-live="polite"><div class="tag" id="position"></div><div id="factors"></div><div id="value"></div><div id="observation"></div><div id="operation"></div></div>
-<div class="buttons"><button id="back">← Back</button><button id="restart">Reset</button><button class="primary" id="step">Step →</button>{buttons}</div></div>
+<div class="console"><div class="buttons"><button id="back">← Back</button><button id="restart">Reset</button><button class="primary" id="step">Step →</button>{buttons}</div>
+<div aria-live="polite"><div class="tag" id="position"></div><div id="factors"></div><div id="value"></div><div id="observation"></div><div id="operation"></div></div></div>
 <noscript>Enable JavaScript for the flowchart and controls. The listing and proof are below.</noscript>
 <p class="aside">{'Next scan first loads the guest [3/2, 1/5] at 5. Then it runs to a restart or halt. <a href="evaluate.html">Change the guest.</a>' if is_self else 'Next output stops at the next observation, halt or 50,000 steps. A pause is not a halt.'}</p>
 <h3 id="listing">The {count(data)}</h3><ol class="listing factored">{listing}</ol>

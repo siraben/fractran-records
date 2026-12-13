@@ -215,12 +215,8 @@ function network(host,slug,pairs,preview=false) {
     }
   }
   let current;
-  const view=canvas(host,viewport,svg,frameWidth,frameHeight,preview,nodes.size<=6 || !chain,scale=>{
-    if (!current) return;
-    const x=(current.x+pad)*scale,y=(current.y+pad)*scale;
-    if (x<viewport.scrollLeft+25 || x>viewport.scrollLeft+viewport.clientWidth-25) viewport.scrollLeft=x-viewport.clientWidth/2;
-    if (y<viewport.scrollTop+25 || y>viewport.scrollTop+viewport.clientHeight-25) viewport.scrollTop=y-viewport.clientHeight/2;
-  });
+  const view=canvas(host,viewport,svg,frameWidth,frameHeight,preview,nodes.size<=6 || !chain,
+    ()=>current && {x:current.x+pad,y:current.y+pad});
   host.chart={resize(){view.resize();measureNodes();}};
   document.fonts.ready.then(measureNodes);
   return (state,next)=>{

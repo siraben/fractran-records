@@ -12,7 +12,7 @@
 <main class="catalog">
 <div class="hero"><div class="tag">Program gallery</div><h1>FRACTRAN Records</h1>
 <p class="intro">Take a positive integer. Multiply it by the first fraction that gives an integer, then try the list again from the beginning. If no fraction works, stop.</p>
-<p>Start with the self-interpreter: fourteen fractions run a program encoded in the input itself. The counts below show reference → current listing, not a lower bound.</p></div>
+<p>Start with the self-interpreter: fourteen fractions run a program encoded in the input itself. An arrow between counts means reference → current listing, not a lower bound.</p></div>
 <div class="cards"><a class="card interpreter" href="interpreter.html">
 <div class="tag"><span>24 → 14 fractions</span> <span aria-hidden="true">↗</span></div>
 <h2>Self-interpreter</h2><p>Run a FRACTRAN program encoded in the prime exponents of a single integer.</p>
@@ -23,15 +23,15 @@
 <div class="tag"><span>11 → 6 fractions</span> <span aria-hidden="true">↗</span></div>
 <h2>Fibonacci pairs</h2><p>Two shared fractions handle both the Fibonacci update and the cleanup between outputs.</p>
 <div class="card-preview flow" aria-hidden="true" data-slug="fibonacci" data-seed="3" data-fractions="6391462/3796875 1125/539 1/105 49/375 11/2 8859375/1"></div><div class="sample">(0, 1), (1, 1), (1, 2), (2, 3), (3, 5), …<small>Reference: French Wikipedia</small></div></a><a class="card gcd" href="gcd.html">
-<div class="tag"><span>10 → 8 fractions</span> <span aria-hidden="true">↗</span></div>
+<div class="tag"><span>8 fractions</span> <span aria-hidden="true">↗</span></div>
 <h2>Greatest common divisor</h2><p>A subtraction step stores the difference in the output register and reuses one unit of the minimum to start the next round.</p>
-<div class="card-preview flow" aria-hidden="true" data-slug="gcd" data-seed="5184" data-fractions="26/77 39/35 7/13 2/7 11/6 5/2 5/3 7/11"></div><div class="sample">2^6 × 3^4 → … → 5^2 = 25<small>Reference: Our comparison program</small></div></a><a class="card primegame" href="primegame.html">
+<div class="card-preview flow" aria-hidden="true" data-slug="gcd" data-seed="5184" data-fractions="26/77 39/35 7/13 2/7 11/6 5/2 5/3 7/11"></div><div class="sample">\(2^6 \cdot 3^4 \to \cdots \to 5^2 = 25\)<small>Minimal for comparison and reload</small></div></a><a class="card primegame" href="primegame.html">
 <div class="tag"><span>9 → 8 fractions</span> <span aria-hidden="true">↗</span></div>
 <h2>Eight-fraction PRIMEGAME</h2><p>Five shared instructions prepare the dividend, count off a divisor and reload it for another round.</p>
 <div class="card-preview flow" aria-hidden="true" data-slug="primegame" data-seed="10" data-fractions="27/1886500 26950/9 507/26950 5/39039 42/13 766584/1375 1/2 4719/1"></div><div class="sample">2, 3, 5, 7, 11, 13, 17, …<small>Reference: Kilminster</small></div></a><a class="card rootgame" href="rootgame.html">
 <div class="tag"><span>59 → 12 fractions</span> <span aria-hidden="true">↗</span></div>
 <h2>ROOTGAME</h2><p>Find a decimal digit of √2 by subtracting odd numbers. A residue modulo nine makes the cleanup work.</p>
-<div class="card-preview flow" aria-hidden="true" data-slug="rootgame" data-seed="346" data-fractions="173/7 20253807/25888585 2734375/15533151 147/329219 1/29929 68359375/519 8575/346 25/173 11/15 538722/5 29929/3 1/1024"></div><div class="sample">√2 = 1.41421356… · 346 → … → 16<small>Reference: Kaushik, Murphy and Weed</small></div></a><a class="card pigame" href="pigame.html">
+<div class="card-preview flow" aria-hidden="true" data-slug="rootgame" data-seed="346" data-fractions="173/7 20253807/25888585 2734375/15533151 147/329219 1/29929 68359375/519 8575/346 25/173 11/15 538722/5 29929/3 1/1024"></div><div class="sample">\(\sqrt 2 = 1.41421356\ldots\) · \(346 \to \cdots \to 16\)<small>Reference: Kaushik, Murphy and Weed</small></div></a><a class="card pigame" href="pigame.html">
 <div class="tag"><span>40 → 22 fractions</span> <span aria-hidden="true">↗</span></div>
 <h2>PIGAME</h2><p>A shorter version of Conway’s Wallis product machine computes one decimal digit of pi per query.</p>
 <div class="card-preview flow" aria-hidden="true" data-slug="pigame" data-seed="1" data-fractions="5/17 13/19 9738497367/4059346369 4167274617/1561287065 26671011493/89375 8381/75 4167274617/5312071375 405680122183/111751250 1982251/612625 1/4615622375 89/12867859375 1/41600000 1/40625 89401/420175 25/169 81/29 8408717260453125/89 11/386561 81250/23 1/16807 1/11 89/1"></div><div class="sample">1 → … → 8 = 2³<small>Reference: Conway</small></div></a></div>

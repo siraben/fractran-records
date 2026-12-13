@@ -42,7 +42,7 @@ function drawFlow(host,fractions,next) {
   host.chart.select(next);
 }
 function makeChart(host,fs,key) {
-  const preview=host.classList.contains('prime-preview') || host.id==='adder';
+  const preview=host.id==='adder';
   const viewport=document.createElement('div');
   viewport.className='viewport'; host.append(viewport);
   const y=143, height=188;
@@ -84,12 +84,9 @@ function makeChart(host,fs,key) {
   });
   svg.innerHTML=parts.join('');
   let selected=-2;
-  const view=canvas(host,viewport,svg,width,height,preview,preview,scale=>{
-    const x=(items[selected]?.x ?? width)*scale;
-    const margin=(items[selected]?.w/2 || 15)*scale+10;
-    if (x-margin<viewport.scrollLeft || x+margin>viewport.scrollLeft+viewport.clientWidth)
-      viewport.scrollLeft=x-viewport.clientWidth/2;
-  });
+  const view=canvas(host,viewport,svg,width,height,preview,preview,()=>({
+    x:items[selected]?.x ?? width,y:height/2,margin:items[selected]?.w/2 || 15
+  }));
   return {key,resize:view.resize,select(i){
     if (i===selected) return;
     selected=i;
@@ -102,41 +99,122 @@ function makeChart(host,fs,key) {
   }};
 }
 
-function canvas(host,viewport,svg,width,height,preview,fit,focus) {
-  let scale=1;
-  function size() {
-    if (!viewport.clientWidth) return;
-    const maxHeight=parseFloat(getComputedStyle(viewport).maxHeight) || Infinity;
-    scale=fit?Math.min(1,viewport.clientWidth/width,maxHeight/height):scale;
-    svg.setAttribute('width',width*scale);
-    svg.setAttribute('height',height*scale);
-    focus(scale);
+// Keep a fixed viewport. Move the SVG camera, never the surrounding page.
+// x and y are the image origin in CSS pixels; k is pixels per SVG unit.
+function canvas(host,viewport,svg,width,height,preview,fit,anchor=()=>null) {
+  let w=0,h=0,minimum,frame,cam,target;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const origin=svg.viewBox.baseVal;
+  const ox=origin.x,oy=origin.y;
+  const center=k=>({k,x:(w-width*k)/2,y:(h-height*k)/2});
+  function paint(c) {
+    cam=c;
+    svg.setAttribute('viewBox',`${ox-c.x/c.k} ${oy-c.y/c.k} ${w/c.k} ${h/c.k}`);
   }
-  if (!preview) {
-    viewport.tabIndex=0;
-    viewport.setAttribute('aria-label','Program canvas. Scroll or drag to pan.');
-    const tools=document.createElement('div'); tools.className='canvas-tools';
-    for (const [name,label,factor] of [['−','Zoom out',0.8],['Fit','Fit whole program',0],['+','Zoom in',1.25],['1:1','Actual size',1]]) {
-      const button=document.createElement('button'); button.type='button';
-      button.textContent=name; button.setAttribute('aria-label',label);
-      button.onclick=()=>{
-        fit=!factor;
-        scale=factor===1?1:Math.min(3,Math.max(0.15,scale*factor));
-        size();
-      };
-      tools.append(button);
+  // Retarget the pending frame instead of restarting the animation on
+  // every wheel event. Trackpads can send several events per frame.
+  let start,from;
+  function tick(now) {
+    frame=null;
+    const t=Math.max(0,(now-start)/150);
+    if (t>=1) return paint(target);
+    const mix=key=>target[key]+(from[key]-target[key])*(1-t)**3;
+    paint({x:mix('x'),y:mix('y'),k:mix('k')});
+    frame=requestAnimationFrame(tick);
+  }
+  function move(c,animate=true) {
+    target=c;
+    if (!cam || !animate || reduced.matches) {
+      cancelAnimationFrame(frame);
+      frame=null;
+      return paint(c);
     }
-    host.append(tools);
-    viewport.onpointerdown=e=>{
-      if (e.button!==0 || e.pointerType==='touch') return;
-      viewport.setPointerCapture(e.pointerId);
-      const start=viewport.scrollLeft+e.clientX, top=viewport.scrollTop+e.clientY;
-      viewport.onpointermove=ev=>{viewport.scrollLeft=start-ev.clientX;viewport.scrollTop=top-ev.clientY;};
-    };
-    viewport.onlostpointercapture=()=>{viewport.onpointermove=null;};
+    if (from!==cam || frame==null) start=performance.now();
+    from=cam;
+    if (frame==null) frame=requestAnimationFrame(tick);
   }
-  size();
-  return {resize:size,focus(){focus(scale);}};
+  function focus(animate=true) {
+    const pos=anchor();
+    if (!pos || !target || fit) return;
+    const {k,x,y}=target;
+    const px=x+pos.x*k,py=y+pos.y*k;
+    const margin=Math.min(w/2,(pos.margin??26)*k+8);
+    if (px<margin || px>w-margin || py<20 || py>h-20)
+      move({x:w/2-pos.x*k,y:h/2-pos.y*k,k},animate);
+  }
+  function resize() {
+    if (!viewport.clientWidth) return;
+    const oldW=w,oldH=h;
+    w=viewport.clientWidth;
+    const limit=parseFloat(getComputedStyle(viewport).maxHeight) || Infinity;
+    h=host.id==='control'?viewport.clientHeight:
+      Math.ceil(Math.min(height,limit,svg.classList.contains('network')?height*w/width:height));
+    if (cam && oldW===w && oldH===h) return;
+    svg.setAttribute('width',w); svg.setAttribute('height',h);
+    minimum=Math.min(1,w/width,h/height);
+    if (fit) move(center(minimum),false);
+    else if (!cam) move({...center(1),x:Math.max(0,(w-width)/2)},false);
+    else move({k:cam.k,x:cam.x+(w-oldW)/2,y:cam.y+(h-oldH)/2},false);
+    focus(false);
+  }
+  resize();
+  if (preview) return {resize,focus};
+  // The pointer or pinch midpoint stays on the same point in the diagram.
+  function zoom(k,x=w/2,y=h/2,dx=0,dy=0,animate=true) {
+    fit=false;
+    k=Math.max(minimum/2,Math.min(8,k));
+    const ratio=k/target.k;
+    move({k,x:x+dx-(x-target.x)*ratio,y:y+dy-(y-target.y)*ratio},animate);
+  }
+  function reset() { fit=true;move(center(minimum)); }
+  const tools=document.createElement('div'); tools.className='canvas-tools';
+  for (const [name,label,click] of [['−','Zoom out',()=>zoom(target.k/1.25)],['Fit','Fit whole program',reset],
+      ['+','Zoom in',()=>zoom(target.k*1.25)],['1:1','Actual size',()=>zoom(1)]]) {
+    const button=document.createElement('button'); button.type='button';
+    button.textContent=name; button.setAttribute('aria-label',label); button.onclick=click;
+    tools.append(button);
+  }
+  host.append(tools);
+  viewport.classList.add('interactive');
+  viewport.tabIndex=0;
+  viewport.setAttribute('aria-label','Diagram. Drag or use arrows to pan, wheel, pinch or + and − to zoom, 0 to fit.');
+  viewport.ondblclick=reset;
+  viewport.onkeydown=e=>{
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const step={ArrowLeft:[45,0],ArrowRight:[-45,0],ArrowUp:[0,45],ArrowDown:[0,-45]}[e.key];
+    if (step) zoom(target.k,w/2,h/2,...step);
+    else if (e.key==='0') reset();
+    else if (['+','=','-'].includes(e.key)) zoom(target.k*(e.key==='-' ? .8 : 1.25));
+    else return;
+    e.preventDefault();
+  };
+  const point=e=>{
+    const b=svg.getBoundingClientRect();return {x:e.clientX-b.left,y:e.clientY-b.top};
+  };
+  viewport.addEventListener('wheel',e=>{
+    e.preventDefault();
+    const {x,y}=point(e), unit=e.deltaMode===1?16:e.deltaMode===2?h:1;
+    if (e.shiftKey || (!e.ctrlKey && Math.abs(e.deltaX)>Math.abs(e.deltaY)))
+      zoom(target.k,x,y,-unit*(e.deltaX||e.deltaY),0,false);
+    else zoom(target.k*Math.exp(-unit*e.deltaY*(e.ctrlKey ? .008 : .002)),x,y,0,0,!e.ctrlKey);
+  },{passive:false});
+  const pointers=new Map();
+  function gesture() {
+    const [a,b]=pointers.values();
+    return b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}:{...a,d:1};
+  }
+  viewport.onpointerdown=e=>{
+    if (e.button!==0 || pointers.size>=2) return;
+    viewport.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId,point(e)); move(cam,false);
+  };
+  viewport.onpointermove=e=>{
+    if (!pointers.has(e.pointerId)) return;
+    const old=gesture();pointers.set(e.pointerId,point(e));const now=gesture();
+    zoom(cam.k*now.d/old.d,old.x,old.y,now.x-old.x,now.y-old.y,false);
+  };
+  viewport.onlostpointercapture=viewport.onpointercancel=viewport.onpointerup=e=>pointers.delete(e.pointerId);
+  return {resize,focus};
 }
 if (typeof window!=='undefined') {
   const observer=new ResizeObserver(entries=>entries.forEach(({target})=>target.chart?.resize()));

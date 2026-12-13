@@ -13,17 +13,18 @@
 <h1>ROOTGAME</h1><p class="intro">Find a decimal digit of √2 by subtracting odd numbers. A residue modulo nine makes the cleanup work.</p>
 <p class="aside">Reference: <a href="https://www.irishmathsoc.org/bull95/wef/Articles/Fractran/Fractran-wef.pdf#page=6">Kaushik, Murphy and Weed, 59 fractions</a>.</p>
 <div class="actions"><a href="#run">Trace</a><a href="#listing">Listing</a><a href="#proof">Proof</a><a href="https://github.com/siraben/fractran-records/blob/main/programs/rootgame/Proof.v">Rocq ↗</a></div></div>
-<section id="run"><h2>Follow the program</h2><p>Start at 173 × 2^n. The final integer is 2^d, where d is digit n of √2. Digit zero is the units digit. The example asks for digit one.</p>
+<section id="run"><h2>Follow the program</h2><p>Start at \(173 \cdot 2^n\). The final integer is \(2^d\), where \(d\) is digit \(n\) of \(\sqrt 2\). Digit zero is the units digit. The example asks for digit one.</p>
 <form id="query" class="buttons"><label>Digit index <select id="index"><option>0</option><option selected>1</option><option>2</option></select></label><button>Load input</button></form><p class="aside">Start at <span id="seed" data-integer="346">\(2\cdot 173\) = 346</span>.</p>
 <div class="switch" role="group" aria-label="Diagram view"><button id="map" aria-pressed="true">Flowchart</button><button id="whole" aria-pressed="false">Priority order</button><button id="choices" aria-pressed="false">Control node</button></div>
+<p class="aside">Drag to pan, scroll or pinch to zoom, and double-click to fit.</p>
 <figure id="map-view"><div class="flow" id="network"></div>
-<figcaption>Nodes show powers of 173. Each arrow includes restoration by rule 1. During restoration the destination is marked. Arrows show the multiplier on the remaining factors. A blank label means 1. Try single, double, triangle, then triangle with chevron. Commas separate successive choices. Only reachable branches are shown. Drag to pan.</figcaption></figure>
+<figcaption>Nodes show powers of 173. Each arrow includes restoration by rule 1. During restoration the destination is marked. Arrows show the multiplier on the remaining factors. A blank label means 1. Try single, double, triangle, then triangle with chevron. Commas separate successive choices. Only reachable branches are shown.</figcaption></figure>
 <figure id="whole-view" hidden><div class="flow" id="diagram"></div>
-<figcaption>Drag to pan or use Fit to see the entire program. From A, try each fraction in order. Follow the upper path back to A after a multiplication. A double arrow skips a failed test. The last exit halts.</figcaption></figure>
+<figcaption>From A, try each fraction in order. Follow the upper path back to A after a multiplication. A double arrow skips a failed test. The last exit halts.</figcaption></figure>
 <figure id="node-view" hidden><div class="flow" id="control"></div>
 <figcaption>Split off all factors of <span id="markers"></span>. The left node shows their product. Each arrow multiplies the remaining integer by its label (blank means 1) and replaces the control factor with the number at the right. Try arrows from top to bottom: single, double, triangle, triangle with chevron, then numbered priorities. A # marks the original rule.</figcaption></figure>
-<div class="console"><div aria-live="polite"><div class="tag" id="position"></div><div id="factors"></div><div id="value"></div><div id="observation"></div><div id="operation"></div></div>
-<div class="buttons"><button id="back">← Back</button><button id="restart">Reset</button><button class="primary" id="step">Step →</button><button id="batch">100 steps</button><button id="observe">Next output</button></div></div>
+<div class="console"><div class="buttons"><button id="back">← Back</button><button id="restart">Reset</button><button class="primary" id="step">Step →</button><button id="batch">100 steps</button><button id="observe">Next output</button></div>
+<div aria-live="polite"><div class="tag" id="position"></div><div id="factors"></div><div id="value"></div><div id="observation"></div><div id="operation"></div></div></div>
 <noscript>Enable JavaScript for the flowchart and controls. The listing and proof are below.</noscript>
 <p class="aside">Next output stops at the next observation, halt or 50,000 steps. A pause is not a halt.</p>
 <h3 id="listing">The 12 fractions</h3><ol class="listing factored"><li>\(\dfrac{173}{7}\)</li><li>\(\dfrac{3^{10}\cdot 7^{3}}{5\cdot 173^{3}}\)</li><li>\(\dfrac{5^{8}\cdot 7}{3\cdot 173^{3}}\)</li><li>\(\dfrac{3\cdot 7^{2}}{11\cdot 173^{2}}\)</li><li>\(\dfrac{1}{173^{2}}\)</li><li>\(\dfrac{5^{10}\cdot 7}{3\cdot 173}\)</li><li>\(\dfrac{5^{2}\cdot 7^{3}}{2\cdot 173}\)</li><li>\(\dfrac{5^{2}}{173}\)</li><li>\(\dfrac{11}{3\cdot 5}\)</li><li>\(\dfrac{2\cdot 3^{2}\cdot 173^{2}}{5}\)</li><li>\(\dfrac{173^{2}}{3}\)</li><li>\(\dfrac{1}{2^{10}}\)</li></ol>
@@ -71,7 +72,7 @@
 <h2>Comparison</h2>
 <p>Khushi Kaushik, Tommy Murphy and David Weed give a 59-fraction program in <a href="https://www.irishmathsoc.org/bull95/wef/Articles/Fractran/Fractran-wef.pdf#page=6">“Computing √2 with FRACTRAN”, Theorem A, p. 28</a> (Irish Math. Soc. Bulletin 95, 2025). The comparison uses their seed and halting convention. Their construction uses a product approximation; this one computes an integer square root. The cost is still exponential in the index: even the pairing steps alone process on the order of \(100^n\) units. The twelve fractions do not establish a minimum.</p>
 
-<aside class="scope"><h3>What Rocq checks</h3><p>For every natural n, starting at 173 × 2^n the literal listing reaches 2^(⌊√(2 × 100^n)⌋ mod 10) and halts there. The theorem uses the integer square root. The article relates that integer to the decimal digit.</p>
+<aside class="scope"><h3>What Rocq checks</h3><p>For every natural \(n\), starting at \(173 \cdot 2^n\) the literal listing reaches \(2^{\lfloor\sqrt{2 \cdot 100^n}\rfloor \bmod 10}\) and halts there. The theorem uses the integer square root. The article relates that integer to the decimal digit.</p>
 <a href="https://github.com/siraben/fractran-records/blob/main/programs/rootgame/Proof.v">Read the formal proof ↗</a></aside></section></main>
 <footer>Flowchart notation after <a href="https://www.cs.unc.edu/~stotts/COMP210-s23/madMath/Conway87.pdf#page=10">John Conway, §7 (1987)</a> · <a href="https://github.com/siraben/fractran-records">Source and proofs</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></footer>
 </body></html>

@@ -7,7 +7,7 @@
     "11/15", "538722/5", "29929/3", "1/1024"
   ],
   "seed": "346",
-  "output": "Start at 173 × 2^n. The final integer is 2^d, where d is digit n of √2. Digit zero is the units digit. The example asks for digit one.",
-  "example": "√2 = 1.41421356… · 346 → … → 16",
-  "formal": "For every natural n, starting at 173 × 2^n the literal listing reaches 2^(⌊√(2 × 100^n)⌋ mod 10) and halts there. The theorem uses the integer square root. The article relates that integer to the decimal digit."
+  "output": "Start at \\(173 \\cdot 2^n\\). The final integer is \\(2^d\\), where \\(d\\) is digit \\(n\\) of \\(\\sqrt 2\\). Digit zero is the units digit. The example asks for digit one.",
+  "example": "\\(\\sqrt 2 = 1.41421356\\ldots\\) · \\(346 \\to \\cdots \\to 16\\)",
+  "formal": "For every natural \\(n\\), starting at \\(173 \\cdot 2^n\\) the literal listing reaches \\(2^{\\lfloor\\sqrt{2 \\cdot 100^n}\\rfloor \\bmod 10}\\) and halts there. The theorem uses the integer square root. The article relates that integer to the decimal digit."
 }

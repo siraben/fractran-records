@@ -3,7 +3,7 @@
   "summary": "Two shared fractions handle both the Fibonacci update and the cleanup between outputs.",
   "fractions": ["6391462/3796875", "1125/539", "1/105", "49/375", "11/2", "8859375/1"],
   "seed": "3",
-  "output": "Keep every state of the form 2^a times 3^b, including the seed. Read the exponents (a, b).",
+  "output": "Keep every state of the form \\(2^a3^b\\), including the seed. Read the exponents \\((a,b)\\).",
   "example": "(0, 1), (1, 1), (1, 2), (2, 3), (3, 5), …",
-  "formal": "For all nonnegative a and b, the next observed pair after (a, b) is (b, a+b), exactly 3a+5b+5 steps later. From 3 the run is infinite and the observations are exactly (F_n, F_{n+1}) at the corresponding cumulative step counts."
+  "formal": "For all nonnegative \\(a,b\\), the next observed pair after \\((a,b)\\) is \\((b,a+b)\\), exactly \\(3a+5b+5\\) steps later. From 3 the run is infinite and the observations are exactly \\((F_n,F_{n+1})\\) at the corresponding cumulative step counts."
 }

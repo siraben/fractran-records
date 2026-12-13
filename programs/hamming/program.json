@@ -3,7 +3,7 @@
   "summary": "Count the ones in a binary expansion by marking the next one before reaching it.",
   "fractions": ["1/45", "7/6", "15/7", "18/5", "65/2"],
   "seed": "8192",
-  "output": "Start at 2^n. The final integer is 13^h, where h is the number of ones in the binary expansion of n.",
+  "output": "Start at \\(2^n\\). The final integer is \\(13^h\\), where \\(h\\) is the number of ones in the binary expansion of \\(n\\).",
   "example": "13 = 1101₂ → 3 ones",
-  "formal": "For every natural number n including zero, the listed fractions take 2^n to 13^h in exactly 6n − h successful steps and then halt, where h counts the ones in n's binary representation."
+  "formal": "For every natural number n including zero, the listed fractions take \\(2^n\\) to \\(13^h\\) in exactly \\(6n-h\\) successful steps and then halt, where h counts the ones in n's binary representation."
 }

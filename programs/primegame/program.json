@@ -5,5 +5,5 @@
   "seed": "10",
   "output": "After the seed, record the exponent whenever the entire integer is a positive power of 10.",
   "example": "2, 3, 5, 7, 11, 13, 17, …",
-  "formal": "For these eight fractions, Rocq proves nonhalting from 10 and the exact outputs for every finite candidate range. The first step is 10 → 5. For every m ≥ 0 the path from 5 to 5^(m+1) logs precisely the prime exponents from 2 through m+1, in order."
+  "formal": "For these eight fractions, Rocq proves nonhalting from 10 and the exact outputs for every finite candidate range. The first step is 10 → 5. For every \\(m \\ge 0\\) the path from 5 to \\(5^{m+1}\\) logs precisely the prime exponents from 2 through \\(m+1\\), in order."
 }

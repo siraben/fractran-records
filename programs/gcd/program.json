@@ -3,7 +3,7 @@
   "summary": "A subtraction step stores the difference in the output register and reuses one unit of the minimum to start the next round.",
   "fractions": ["26/77", "39/35", "7/13", "2/7", "11/6", "5/2", "5/3", "7/11"],
   "seed": "5184",
-  "output": "Start at 2^a times 3^b for nonnegative a and b. At halt the entire integer is 5^gcd(a,b), with gcd(0,0) = 0.",
-  "example": "2^6 × 3^4 → … → 5^2 = 25",
+  "output": "Start at \\(2^a3^b\\) for nonnegative \\(a,b\\). At halt the entire integer is \\(5^{\\gcd(a,b)}\\), with \\(\\gcd(0,0)=0\\).",
+  "example": "\\(2^6 \\cdot 3^4 \\to \\cdots \\to 5^2 = 25\\)",
   "formal": "Rocq proves exact integer execution and halting for every input pair. In signed prime exponents it proves a global lower bound of four fractions and rules out every program using only 2, 3 and 5. A separate rank argument proves eight necessary under the comparison and reload conditions below. Global minimality is open."
 }

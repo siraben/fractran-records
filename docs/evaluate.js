@@ -82,7 +82,13 @@ function renderMachine() {
   }
   const detail=node('details','');node('summary','Input encoding',detail);
   node('p',`Tape: ${data.tape || 'empty'} · F = ${data.f}`,detail);
-  node('p',`Common denominator d = ${data.d}. Seed: 7⁸ × 11 × 17^${data.f} × 29^${data.n} × 37^${data.d-1n}`,detail);
+  const seed=node('p','Common denominator ',detail);
+  katex.render(`d=${data.d}`,node('span','',seed));
+  seed.append('. Seed: ');
+  for (const [i,factor] of ['7^8','11',`17^{${data.f}}`,`29^{${data.n}}`,`37^{${data.d-1n}}`].entries()) {
+    if (i) seed.append(' · ');
+    katex.render(factor,node('span','',seed));
+  }
   node('h3','Prime exponents');
   const line=table(['Register','Prime','Exponent','Next Δ']);
   const labels=['Mode','Restore','Mode','Restore','Unread P','Reader T','Spent C','Saved X','Quotient Y','Buffer B','Countdown D','Remainder R'];

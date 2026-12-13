@@ -9,11 +9,7 @@
 </tbody></table>
 <p>The next input is exactly \(2^m3^d\). Since \(\gcd(m,d)=\gcd(a,b)\) and \(m+d=\max(a,b)&lt;a+b\) for two positive arguments, induction proves termination and correctness. The cost of a positive round is \(3\max(a,b)\) steps; the final axis costs \(a+b\) steps at that axis. For instance \((6,4)\to(4,2)\to(2,2)\to(2,0)\) takes \(18+12+6+2=38\) steps including the conversion to 25.</p>
 
-<h2 id="reference">From ten fractions to eight</h2>
-<p>Our reference is a separate construction for this entry, not a published record. It uses the same inputs and halt condition. In priority order it is:</p>
-<pre><code>26/77  39/187  11/13  6/11  7/6  17/2  17/3  11/119  5/7  5/17</code></pre>
-<p>Here the comparison makes \(7^m17^d\). If both exponents are positive, row 8 consumes one of each to make 11. The first three rows copy the remaining 7s and 17s into 2s and 3s. Row 4 releases both reserved units as 6. If either exponent is zero, the last two rows instead turn the sole remaining register into output. The shorter program puts the difference directly in the output register, reserves only a unit of the minimum, and lets equality go through one more round on an axis. Neither final conversion row is needed.</p>
-<p>Both listings are original here. For the underlying language see J. H. Conway, <a href="https://doi.org/10.1007/978-1-4612-4808-8_2">FRACTRAN: A Simple Universal Programming Language for Arithmetic</a> (1987).</p>
+<p>For the underlying language see J. H. Conway, <a href="https://doi.org/10.1007/978-1-4612-4808-8_2">FRACTRAN: A Simple Universal Programming Language for Arithmetic</a> (1987).</p>
 
 <h2>Global obstruction: three primes cannot suffice</h2>
 <p>Write a fraction as its vector of signed prime exponents. A row fires exactly when adding its vector leaves every coordinate nonnegative, by unique factorization. The first such row wins. This works for arbitrary positive rationals, reduced or not. Write \(X,Y,O\) for the coordinates of 2, 3 and 5.</p>
@@ -44,14 +40,21 @@
 <p>with zero scratch components. These are independent and lie in the kernel of the scratch projection. Rank and nullity therefore require at least \(3+k\) rows. The preceding obstruction gives \(k\ge1\), hence the global lower bound of four. This argument places no limit on prime sizes, exponents, ordering or the number of scratch primes.</p>
 <p>There is a further restriction on any four-row candidate: <strong>some row must consume 5</strong>. Indeed \(k=1\) would make all reachable scratch states multiples of one nonnegative primitive integer vector (some scratch must actually occur, or discard the unusable rows). Each row's scratch change is an integer multiple of it, so one counter \(T\) suffices. If no row consumes 5, ignore \(O\) for instruction selection. Apply the same small-coordinate argument to \(X,Y,T\): if the first row decreases an input, use the two cases above with \(T\) in place of \(O\); otherwise it must decrease \(T\) and the first case applies directly. Equal projected states now imply that the two gcds differ by a <em>constant</em>, rather than necessarily agreeing: output accumulated to either time is affine in \(b\) with identical slope, since only the initial sweep depends on \(b\). For a nonzero shift choose \(c\) also satisfying \(\delta_a-cR\delta_b\ne0\). The shifted gcd divides this fixed nonzero integer, whereas \(Rb\) grows without bound. A zero shift repeats the projected control state forever. This refinement is a mathematical argument, not a separate Rocq theorem.</p>
 
-<h2>Eight is sharp for this comparison and reload scheme</h2>
-<p>Consider listings with the following ordered blocks, allowing arbitrary extra primes and arbitrary row sizes in the first block:</p>
+<h2 id="minimality">Why comparison and reload need eight fractions</h2>
+<p>We prove a minimum of eight for the following ordered blocks. The proof does not prescribe the fractions in either block.</p>
 <ol>
 <li>A high-priority block \(H\), inactive throughout each comparison.</li>
-<li>The three comparison rows \(11/6,5/2,5/3\) as above.</li>
+<li>A comparison block \(C\) taking \(2^a3^b\) to \(11^m5^d\). Across all inputs, its comparison states must include every \(2^x3^y11^t\) and every \(2^x5^o11^t\), for nonnegative exponents. In the displayed listing, start at \((x+t,y+t)\) and pair \(t\) times for the first family. For the second, start at \((x+o+t,t)\), pair \(t\) times and convert \(o\) twos.</li>
 <li>One trigger \(U/11\) with positive integer \(U\) coprime to 11, supplying at least one marker (a prime outside 2, 3, 5, 11) or a factor of 3 or 5.</li>
 </ol>
 <p>Require that after this trigger, for every \(m&gt;0,d\ge0\), a word using only \(H\) takes \(U\cdot 11^{m-1}5^d\) to exactly \(2^m3^d\). The displayed program qualifies with \(U=7\). We do not assume its particular marker cycle, or even that the high rows transfer units monotonically.</p>
+<h3>At least three comparison fractions</h3>
+<p>Project onto the exponents of 2, 3 and 5. The comparison words on inputs \((1,0),(0,1),(1,1)\) have net changes</p>
+\[
+(-1,0,1),\qquad(0,-1,1),\qquad(-1,-1,0).
+\]
+<p>These vectors are independent: the sum of the first two minus the third is \((0,0,2)\), and the first two have independent input projections. Each is a sum of rows of \(C\), so \(|C|\ge3\).</p>
+<h3>At least four reload fractions</h3>
 <p>Call the sum \(Y+O\) one resource, and each marker exponent another. Every high row must decrease some resource. Otherwise, if no marker is consumed, it must consume both 3 and 5: comparison visits \(2^x3^y11^t\) for arbitrary nonnegative \(x,y,t\) and also \(2^x5^o11^t\) for arbitrary \(x,o,t\). Missing either requirement would let it interrupt one of those comparisons. Consuming both decreases \(Y+O\).</p>
 <p>Write \(U_X,U_Y\) for the corresponding exponents in the trigger numerator and \(U_j\) for its resource values. Choose \(i\) with \(U_i&gt;0\). Project each high row onto its changes in \((X,Y,\text{resource }i)\). The projected sums of reload words are</p>
 \[
@@ -61,4 +64,4 @@
 <p>Each high row decreases some resource, so this proportionality would force it to decrease resource \(i\) by at least one. Every reload would then use at most \(U_i\) steps. A fixed finite block cannot produce unbounded \(m-U_X\) in that many steps. Hence \(|H|\ge4\), for at least \(4+3+1=8\) fractions. This does not exclude interleaved comparisons, different encodings of intermediate states, or other algorithms.</p>
 
 <h2>Verification scope</h2>
-<p><code>gcd_correct</code> uses ordinary integer division with the literal eight fractions. <code>scratch_required</code> and <code>global_lower_bound</code> use signed exponent semantics; the unique-factorization correspondence to ordinary fractions is explained above, not formalized here. <code>comparison_lower_bound</code> checks the resource and word-balance argument; the interpretation of these hypotheses for the ordered blocks is given above. The Python test checks both listings against integer gcd, compares the JSON fractions with the Rocq literal, and checks the shorter program's step counts. Neither testing nor the restricted theorem proves unrestricted optimality.</p>
+<p><code>gcd_correct</code> uses ordinary integer division with the literal eight fractions. <code>scratch_required</code> and <code>global_lower_bound</code> use signed exponent semantics; the unique-factorization correspondence to ordinary fractions is explained above, not formalized here. <code>comparison_lower_bound</code> checks the resource and word-balance argument; the interpretation of these hypotheses for the ordered blocks is given above. The Python test compares the JSON fractions with the Rocq literal and checks the output and exact step count on 1,098 inputs. Neither testing nor the restricted theorem proves unrestricted optimality.</p>

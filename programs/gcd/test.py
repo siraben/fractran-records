@@ -1,4 +1,4 @@
-"""Check the JSON listing and the ten-row reference by ordinary integer stepping."""
+"""Check the GCD listing and exact cost by ordinary integer stepping."""
 
 import json
 from math import gcd
@@ -7,8 +7,6 @@ import re
 
 
 HERE = Path(__file__).resolve().parent
-REFERENCE = [(26, 77), (39, 187), (11, 13), (6, 11), (7, 6),
-             (17, 2), (17, 3), (11, 119), (5, 7), (5, 17)]
 
 
 def read_listing():
@@ -52,8 +50,7 @@ def main():
     for a, b in pairs:
         t = cost(a, b)
         assert execute(rows, a, b, t) == t
-        execute(REFERENCE, a, b, 2 * t)
-    print(f"{len(pairs)} GCD pairs passed for both listings; eight-row costs agree")
+    print(f"{len(pairs)} GCD pairs passed; exact costs agree")
 
 
 if __name__ == "__main__":

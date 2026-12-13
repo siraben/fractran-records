@@ -16,14 +16,15 @@
 <section id="run"><h2>Follow the program</h2><p>After the seed, record the exponent whenever the entire integer is a positive power of 10.</p>
 <p class="aside">Start at <span id="seed" data-integer="10">\(2\cdot 5\) = 10</span>.</p>
 <div class="switch" role="group" aria-label="Diagram view"><button id="map" aria-pressed="true">Flowchart</button><button id="whole" aria-pressed="false">Priority order</button><button id="choices" aria-pressed="false">Control node</button></div>
+<p class="aside">Drag to pan, scroll or pinch to zoom, and double-click to fit.</p>
 <figure id="map-view"><div class="flow" id="network"></div>
-<figcaption>Nodes show the powers of 3 and 7 in the integer. Arrows show the multiplier on the remaining factors. A blank label means 1. Try single, double, triangle, then triangle with chevron. Commas separate successive choices. Only reachable branches are shown. Drag to pan.</figcaption></figure>
+<figcaption>Nodes show the powers of 3 and 7 in the integer. Arrows show the multiplier on the remaining factors. A blank label means 1. Try single, double, triangle, then triangle with chevron. Commas separate successive choices. Only reachable branches are shown.</figcaption></figure>
 <figure id="whole-view" hidden><div class="flow" id="diagram"></div>
-<figcaption>Drag to pan or use Fit to see the entire program. From A, try each fraction in order. Follow the upper path back to A after a multiplication. A double arrow skips a failed test. The final integer rule always applies if reached.</figcaption></figure>
+<figcaption>From A, try each fraction in order. Follow the upper path back to A after a multiplication. A double arrow skips a failed test. The final integer rule always applies if reached.</figcaption></figure>
 <figure id="node-view" hidden><div class="flow" id="control"></div>
 <figcaption>Split off all factors of <span id="markers"></span>. The left node shows their product. Each arrow multiplies the remaining integer by its label (blank means 1) and replaces the control factor with the number at the right. Try arrows from top to bottom: single, double, triangle, triangle with chevron, then numbered priorities. A # marks the original rule.</figcaption></figure>
-<div class="console"><div aria-live="polite"><div class="tag" id="position"></div><div id="factors"></div><div id="value"></div><div id="observation"></div><div id="operation"></div></div>
-<div class="buttons"><button id="back">← Back</button><button id="restart">Reset</button><button class="primary" id="step">Step →</button><button id="batch">100 steps</button><button id="observe">Next output</button></div></div>
+<div class="console"><div class="buttons"><button id="back">← Back</button><button id="restart">Reset</button><button class="primary" id="step">Step →</button><button id="batch">100 steps</button><button id="observe">Next output</button></div>
+<div aria-live="polite"><div class="tag" id="position"></div><div id="factors"></div><div id="value"></div><div id="observation"></div><div id="operation"></div></div></div>
 <noscript>Enable JavaScript for the flowchart and controls. The listing and proof are below.</noscript>
 <p class="aside">Next output stops at the next observation, halt or 50,000 steps. A pause is not a halt.</p>
 <h3 id="listing">The 8 fractions</h3><ol class="listing factored"><li>\(\dfrac{3^{3}}{2^{2}\cdot 5^{3}\cdot 7^{3}\cdot 11}\)</li><li>\(\dfrac{2\cdot 5^{2}\cdot 7^{2}\cdot 11}{3^{2}}\)</li><li>\(\dfrac{3\cdot 13^{2}}{2\cdot 5^{2}\cdot 7^{2}\cdot 11}\)</li><li>\(\dfrac{5}{3\cdot 7\cdot 11\cdot 13^{2}}\)</li><li>\(\dfrac{2\cdot 3\cdot 7}{13}\)</li><li>\(\dfrac{2^{3}\cdot 3^{4}\cdot 7\cdot 13^{2}}{5^{3}\cdot 11}\)</li><li>\(\dfrac{1}{2}\)</li><li>\(3\cdot 11^{2}\cdot 13\)</li></ol>
@@ -110,7 +111,7 @@
 <h2>Comparison and credit</h2>
 <p>The eight fractions come from the prime-generator search in this repository. For the earlier programs see J. H. Conway, <a href="https://doi.org/10.1007/978-1-4612-4808-8_2">FRACTRAN: A Simple Universal Programming Language for Arithmetic</a> (1987), <a href="https://oeis.org/A007542">OEIS A007542</a> and the <a href="https://esolangs.org/wiki/Fractran">Esolang account of Kilminster’s program</a>. Alois P. Heinz’s <a href="https://oeis.org/A183132">OEIS A183132</a> describes Kilminster’s nine-fraction orbit and the power-of-ten convention, not the new orbit. OEIS content: The OEIS Foundation Inc., <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
 
-<aside class="scope"><h3>What Rocq checks</h3><p>For these eight fractions, Rocq proves nonhalting from 10 and the exact outputs for every finite candidate range. The first step is 10 → 5. For every m ≥ 0 the path from 5 to 5^(m+1) logs precisely the prime exponents from 2 through m+1, in order.</p>
+<aside class="scope"><h3>What Rocq checks</h3><p>For these eight fractions, Rocq proves nonhalting from 10 and the exact outputs for every finite candidate range. The first step is 10 → 5. For every \(m \ge 0\) the path from 5 to \(5^{m+1}\) logs precisely the prime exponents from 2 through \(m+1\), in order.</p>
 <a href="https://github.com/siraben/fractran-records/blob/main/programs/primegame/Proof.v">Read the formal proof ↗</a></aside></section></main>
 <footer>Flowchart notation after <a href="https://www.cs.unc.edu/~stotts/COMP210-s23/madMath/Conway87.pdf#page=10">John Conway, §7 (1987)</a> · <a href="https://github.com/siraben/fractran-records">Source and proofs</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></footer>
 </body></html>

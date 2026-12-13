@@ -11,6 +11,7 @@ function inspect(programs) {
   function check(name) {
     const fail=message=>{throw Error(`${name}: ${message}`);};
     const svg=host.querySelector('svg');
+    host.querySelector('[aria-label="Fit whole program"]').click();
     const frame=svg.viewBox.baseVal;
     const boxes=[];
     for (const el of svg.querySelectorAll('text')) {
@@ -37,6 +38,19 @@ function inspect(programs) {
         for (const b of labels) if (inside(p,b)) fail(`arrow overlaps ${b.name}`);
       }
     }
+    const viewport=svg.parentElement;
+    const rect=svg.getBoundingClientRect();
+    const clientX=Math.round(rect.left+rect.width/3),clientY=Math.round(rect.top+rect.height/3);
+    const pointer=()=>new DOMPoint(clientX,clientY).matrixTransform(svg.getScreenCTM().inverse());
+    const initial=pointer(), width=frame.width;
+    viewport.dispatchEvent(new WheelEvent('wheel',{clientX,clientY,deltaY:-120}));
+    const zoomed=pointer();
+    if (frame.width>=width || Math.hypot(initial.x-zoomed.x,initial.y-zoomed.y)>.05)
+      fail('wheel zoom lost its anchor');
+    viewport.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight'}));
+    if (pointer().x<=zoomed.x) fail('pan');
+    viewport.dispatchEvent(new KeyboardEvent('keydown',{key:'0'}));
+    if (frame.width!==width) fail('fit');
     count++;
   }
   for (const [slug,fs] of Object.entries(programs)) {
@@ -97,7 +111,7 @@ try {
     catch (error) { result.textContent=error.stack; }
     document.querySelector('.flow').remove();</script>`;
   writeFileSync(file,html);
-  const run=spawnSync(process.env.CHROMIUM||'chromium',['--headless','--disable-gpu','--no-first-run',
+  const run=spawnSync(process.env.CHROMIUM||'chromium',['--headless','--force-prefers-reduced-motion','--disable-gpu','--no-first-run',
     `--user-data-dir=${pathToFileURL(dir).pathname}/profile`,'--dump-dom',pathToFileURL(file).href],{encoding:'utf8',timeout:30000});
   if (run.error) throw run.error;
   assert.equal(run.status,0,run.stderr);

@@ -13,14 +13,14 @@ The [gallery](https://siraben.github.io/fractran-records/) shows each ordered li
 | [Prime generator](https://siraben.github.io/fractran-records/primegame.html) | 9 → [8](programs/primegame/Proof.v) | All positive powers of ten after the seed, and nonhalting |
 | [Hamming weight](https://siraben.github.io/fractran-records/hamming.html) | 7 → [5](programs/hamming/Proof.v) | Output and exact running time for every natural number |
 | [Fibonacci pairs](https://siraben.github.io/fractran-records/fibonacci.html) | 11 → [6](programs/fibonacci/Proof.v) | First return from any pair and the infinite output stream |
-| [Greatest common divisor](https://siraben.github.io/fractran-records/gcd.html) | 10 → [8](programs/gcd/Proof.v)² | Exact halt, a global lower bound of four and a restricted bound of eight |
+| [Greatest common divisor](https://siraben.github.io/fractran-records/gcd.html) | [8](programs/gcd/Proof.v)² | Exact halt, a global lower bound of four and a restricted bound of eight |
 | [ROOTGAME](https://siraben.github.io/fractran-records/rootgame.html) | 59 → [12](programs/rootgame/Proof.v) | Exact integer square root modulo ten and halt for every digit index |
 | [Self-interpreter](https://siraben.github.io/fractran-records/interpreter.html) | 24 → [14](proof/SharedTheorem.v)¹ | Halting equivalence for all guests and positive inputs |
 | [PIGAME](https://siraben.github.io/fractran-records/pigame.html) | 40 → [22](programs/pigame/Proof.v) | First power of two, finite Wallis quotient and subsequent outputs |
 
 ¹ The interpreter uses a different input encoding from [benrg’s 24-fraction program](https://codegolf.stackexchange.com/a/246682).
 
-² The ten-fraction reference is our own [comparison program](https://siraben.github.io/fractran-records/gcd.html#reference). Eight is minimal under the stated comparison and reload conditions. Global minimality is open.
+² Eight is minimal under the [comparison and reload conditions](https://siraben.github.io/fractran-records/gcd.html#minimality). Global minimality is open.
 
 For PIGAME the [article](https://siraben.github.io/fractran-records/pigame.html#proof) proves the analytic comparison with π separately. Counts refer to the specified input and output conventions. None is a claim of global minimality.
 
@@ -80,8 +80,7 @@ f, d = encode([(3, 2), (1, 5)])  # (294912, 10)
 ```
 
 The tape uses unary numerators. Relatively prime denominators can make
-it very large. Whether this encoding qualifies under
-[Bubbler's challenge](https://codegolf.stackexchange.com/q/204779) is unresolved.
+it very large.
 
 ## The program
 

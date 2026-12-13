@@ -556,6 +556,29 @@ Definition reload H U := forall m d, 0 < m -> 0 <= d -> exists w,
   forall i, total (fun u => resource u i) w = -resource U i.
 Definition costs H := forall u, In u H -> exists j, resource u j < 0.
 
+(* Only the two unit axes and their sum are needed to bound the
+   comparison block. The minimum counter drops out of this projection. *)
+Definition comparison_word C a b d := exists w,
+  Forall (fun u => In u C) w /\ total left w = -a /\ total right w = -b /\
+  total (fun u => z (main u)) w = d.
+Lemma comparison_balance C a b d c : comparison_word C a b d ->
+  Forall (fun t => dot c t=0) (map main C) -> -a*x c - b*y c + d*z c = 0.
+Proof.
+  intros (w&W&A&B&D) F. rewrite Forall_map, Forall_forall in F.
+  rewrite <- A. replace (b*y c) with (-(total right w)*y c) by (rewrite B; ring).
+  rewrite <- D. clear A B D. induction W as [|h l H W IH]; cbn [total]; [ring|].
+  specialize (F h H). unfold dot in F. unfold left,right in *. nia.
+Qed.
+Lemma comparison_size C : comparison_word C 1 0 1 -> comparison_word C 0 1 1 ->
+  comparison_word C 1 1 0 -> (3 <= length C)%nat.
+Proof.
+  intros A B D. destruct (le_lt_dec 3 (length C)); [assumption|].
+  destruct (short_perp (map main C) ltac:(rewrite length_map; lia)) as (c&N&F).
+  pose proof (comparison_balance _ _ _ _ _ A F).
+  pose proof (comparison_balance _ _ _ _ _ B F).
+  pose proof (comparison_balance _ _ _ _ _ D F). unfold nonzero in N. lia.
+Qed.
+
 Section Compare.
 Variables (H : list vec) (U : vec) (i : nat).
 Hypotheses (R : reload H U) (G : costs H)
@@ -584,7 +607,7 @@ Proof.
   pose proof (word_form j c k 1 1 ltac:(lia) ltac:(lia) A). unfold nonzero.
   assert (x c=0) by nia. assert (y c=0) by nia. nia.
 Qed.
-Theorem comparison_lower_bound : (8 <= length H + 3 + 1)%nat.
+Lemma reload_size : (4 <= length H)%nat.
 Proof.
   destruct (le_lt_dec 4 (length H)) as [L|L]; [lia|].
   assert (E : forall u, In u H -> resource u i < 0).
@@ -602,6 +625,11 @@ Proof.
   { clear A C. induction W as [|h l V W IH]; cbn [total]; [lia|].
     specialize (E h V). specialize (J h V). nia. }
   rewrite A,C in D. unfold m in D. nia.
+Qed.
+Theorem comparison_lower_bound C : comparison_word C 1 0 1 -> comparison_word C 0 1 1 ->
+  comparison_word C 1 1 0 -> (8 <= length H + length C + 1)%nat.
+Proof.
+  intros A B D. pose proof (comparison_size C A B D). pose proof reload_size. lia.
 Qed.
 End Compare.
 Print Assumptions comparison_lower_bound.

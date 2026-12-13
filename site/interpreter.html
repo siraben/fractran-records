@@ -4,12 +4,12 @@
     <div class="demo">
       <div class="bar"><strong>Guest program</strong><label>Start at <select id="start"><option>5</option><option>2</option><option>10</option><option>1</option></select></label></div>
       <div class="strip" aria-label="Guest fractions in order"><span id="first" class="active">3/2</span><span id="second">1/5</span></div>
+      <div class="bar"><button id="prev" disabled>← Back</button><button id="reset">Reset</button><button id="next">Next trial →</button></div>
       <div aria-live="polite" aria-atomic="true"><div class="tag" id="counter">Trial 1 · Input 5</div>
         <div id="equation">5 × 15/10 = 7 + 5/10</div>
         <p id="explain">Not an integer. Keep 5 and try the second fraction.</p>
       </div>
       <div class="stats"><div>Units counted<strong id="units">75</strong></div><div>Quotient Y<strong id="quotient">7</strong></div><div>Remainder R<strong id="remainder">5</strong></div></div>
-      <div class="bar"><button id="prev" disabled>← Back</button><button id="reset">Reset</button><button id="next">Next trial →</button></div>
       <noscript><p>At 5 the next trial gives 5 × 1/5 = 1. At 1 both trials fail and the guest halts. Enable JavaScript to change the input.</p></noscript>
     </div>
     <p class="aside">This example shows one guest trial per click. The <a href="evaluate.html">evaluator</a> also lets you run the interpreter one multiplication at a time.</p>
@@ -66,4 +66,4 @@
 <h2>Halting in both directions</h2>
 <p>Each transfer consumes a finite counter, each digit halves the unread integer rounding down, and each rejection shortens the list. Induction on the list shows that a scan either halts or selects the first integral product and restarts. A successful scan visits mode 0 on the way from one mode 5 checkpoint to the next, so it costs at least one step.</p>
 <p>If the guest halts, concatenate the finite simulations of its steps and the final failed scan. Conversely, determinism forces a halting interpreter to follow each simulated prefix. Induction on the number of interpreter steps left therefore proves guest halting, even for steps that leave the guest integer unchanged.</p>
-<p>The control intervals adapt <a href="https://codegolf.stackexchange.com/a/246682">benrg’s construction</a> under CC BY-SA 4.0. Eligibility of the unary common-denominator encoding under <a href="https://codegolf.stackexchange.com/q/204779">the challenge rules</a> is unresolved.</p>
+<p>The control intervals adapt <a href="https://codegolf.stackexchange.com/a/246682">benrg’s construction</a> under CC BY-SA 4.0.</p>
