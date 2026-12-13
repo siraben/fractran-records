@@ -1,21 +1,26 @@
-# A 23-fraction FRACTRAN self-interpreter
+# A 22-fraction FRACTRAN self-interpreter
 
 This improves on [benrg's 24 fractions](https://codegolf.stackexchange.com/a/246682)
 for [Bubbler's Code Golf challenge](https://codegolf.stackexchange.com/q/204779).
 The interpreter halts **if and only if** the guest halts. The challenge does
-not require the same output. I don't know whether 23 is minimal.
+not require the same output. I don't know whether 22 is minimal.
 
-The saving comes from using **one fraction both to test for the end of the
-program and to move the program into the digit reader**. It jumps forward
-12 modes on every transfer. Near the reader, a default jump takes it right
-back. Earlier in the computation, the same jump skips empty modes.
+Two ideas save a fraction each:
+
+* **Load and branch together.** Moving a program unit into the digit reader
+  also jumps forward 12 modes. Near the reader, a default jump takes it
+  right back. At the start, an empty program halts instead.
+* **Handle both separators with one fraction.** Count the place value and
+  divisor in pairs. The first separator leaves an odd token in each register.
+  The arithmetic ignores these tokens. The second separator completes the
+  place-value pair and takes the spare divisor token back.
 
 ## Run it
 
 Python 3, no packages required:
 
 ```sh
-python3 verify.py       # print all 23 fractions and check 771 cases
+python3 verify.py       # print all 22 fractions and check 771 cases
 python3 -m unittest -v  # literal integer execution and guest-state traces
 ```
 
@@ -48,7 +53,7 @@ gives `2|1|2|101|2|11|2|10` (remove the bars). The empty list has F = 0.
 For guest input N > 0, start at
 
 ```
-31^F · 17^N · 5^41 · 19
+31^F · 17^N · 5^41 · 19^2
 ```
 
 ## How the fractions work
@@ -64,7 +69,7 @@ one fraction with control factor
 
 multiplied by the prime powers in `ops` (negative means denominator).
 It tests `l ≤ m ≤ h`, requires the resources it consumes, and changes m to
-m+j after restoration. The first applicable row wins. There are 21 rows
+m+j after restoration. The first applicable row wins. There are 20 rows
 plus the two restoration fractions.
 
 | Registers | Meaning |
@@ -97,28 +102,31 @@ subtract 12 in modes 38–41. Mode 0 has **no** fallback.
 ### Correctness argument
 
 At the start of a fraction, mode 30 has T equal to the remaining encoding,
-Y equal to the current guest state N, A=1, and P=X=B=D=R=0. Initially mode
+Y equal to the current guest state N, A=2, and P=X=B=D=R=0. Initially mode
 0 transfers the first unit if available, and mode 12 moves X into Y, giving
 this invariant. With no program, mode 0 halts instead.
 
-1. **Read a digit.** Mode 30 (denominator) or 31 (numerator) moves A into B
-   and drains triples of T into one P and two C. Thus P is the next unread
-   suffix and T the low ternary digit. The separator rules take priority
-   over the one-bit rule. Consuming the digit into C preserves P+T+C.
-2. **Read the denominator.** For a one bit, mode 24 adds B to D while
-   moving twice B to A. For a zero bit, mode 28 just doubles B into A.
-   In either case mode 28 sees no B left after a one bit. Hence the bits
-   contribute their binary place values, least significant first. At the
-   separator D=d>0, so the separator rule can decrement D. Mode 9 drops B
-   and moves Y into both X and A. Now X=A=N, Y=R=0, D=d−1.
-3. **Read the numerator.** The same doubling now gives weights N·2^k.
-   For a one bit, mode 25 consumes B one unit at a time. If D>0, transfer
-   one D to R. Otherwise increment Y and go to 13, which moves all R back
-   to D before returning to 25. Thus after each unit (including any reset),
-   `D+R=d−1` and `d·Y+R` counts the units added. This works even for d=1.
-   Zero bits only double the weight in 29. At the separator Y and R are
-   the quotient and remainder of N times the numerator divided by d.
-   The separator sets A=1 and mode 10 discards B.
+1. **Read a digit.** In 30/31 the place register holds `A=2w+e`, where
+   `e=0` for the denominator and `e=1` for the numerator. Move pairs of A
+   to B, giving B=w and A=e. Drain triples of T into one P and two C.
+   P is now the unread suffix and T the low ternary digit. The separator
+   rule takes priority over the one-bit rule. Consuming the digit into C
+   preserves P+T+C. Each ordinary bit returns four A per B, doubling w.
+2. **Read the denominator.** Starting at w=1, mode 24 adds two D per B
+   on a one bit. A zero bit just doubles the weight via 28. Thus D=2d at
+   the separator. Fraction 12 subtracts one D and adds one A. Mode 9 drops
+   B and converts each Y into one X and two A. Now X=N, Y=R=0, D=2d−1,
+   and A=2N+1: the numerator starts at weight N with one spare A.
+3. **Read the numerator.** The weights are now N·2^k. For a one bit, mode
+   25 consumes B one unit at a time. If D≥2, convert two D into one R.
+   Otherwise D=1: increment Y and go to 13, which converts each R back
+   into two D before returning to 25. After each unit (including any reset),
+   `D=2(d−1−R)+1` and `d·Y+R` counts the units added. This includes d=1,
+   where every unit carries. A zero bit just doubles the weight via 29.
+   At the separator Y and R are the quotient and remainder of N times the
+   numerator divided by d. D is odd and positive, so fraction 12 can again
+   subtract one D. It adds one A to the spare token, restoring A=2.
+   Mode 10 discards B.
 4. **Choose the next fraction.** If R>0, mode 10 consumes one R and jumps
    to 0. There the remaining R is drained into D and Y is discarded. With
    P=0 the machine halts. Otherwise the transfer to 12 clears the way for
@@ -141,6 +149,8 @@ A [pi-autoresearch](https://github.com/davebcn87/pi-autoresearch) experiment
 found the shared transfer and binary place update. Its first run hit the
 simulator's step cap. After adding exact round-trip batching (`7c0f18c`),
 the unchanged candidate passed the same 771 cases and was kept (`cb66d3a`).
+The subsequent direct reload and paired-register construction were derived
+by analyzing that 23-fraction program, not by the automated search.
 
 Adapted from [benrg's answer](https://codegolf.stackexchange.com/a/246682),
 including its register representation and interval-mode technique. Changes

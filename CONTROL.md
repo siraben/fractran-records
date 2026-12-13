@@ -1,17 +1,17 @@
 # Can the loader do more of the work?
 
-Use one-based fraction numbers (including the two restorers). The 23 rows
-are not 23 independent operations:
+Use one-based fraction numbers (including the two restorers). The 22 rows
+are not 22 independent operations:
 
 | Fractions | Modes | Work |
 |---|---|---|
 | 1–2 | all | Reconstitute the two sides of the mode |
 | 3–6 | 9/10, 10, 0–13, 0 | Discard weight; reject; reset remainder; discard quotient |
 | 7–9 | 24, 25 | Double weight while adding to divisor or product, with carry |
-| 10–14 | 30/31 | Reverse weight, extract ternary digit, dispatch separators and set bits |
-| 15 | 28/29 | Double weight for a zero bit |
-| 16–20 | 9, 10, 10, 10–12, 12 | Seed multiplier; rewind; discard old state and divisor; recover old state |
-| 21–23 | 0–29, 1–37, 38–41 | Load and jump +12, fall through +2, return −12 |
+| 10–13 | 30/31 | Reverse weight, extract ternary digit, dispatch separators and set bits |
+| 14 | 28/29 | Double weight for a zero bit |
+| 15–19 | 9, 10, 10, 10–12, 12 | Seed multiplier; rewind; discard old state and divisor; recover old state |
+| 20–22 | 0–29, 1–37, 38–41 | Load and jump +12, fall through +2, return −12 |
 
 Mode parity distinguishes the two fields. For a one bit the jump is −6;
 for a zero bit it is a sequence of +2 steps and a −12. Both pass through
@@ -24,7 +24,7 @@ loader can run during division without affecting the arithmetic.
 
 At the numerator separator, T=0 and C+P=F. Write s=P for the suffix. The
 original transfer C→P followed by P→T copies F−s units twice. Change only
-fraction 17 to C→T. Now only s units take the P→T path. Failure still jumps
+fraction 16 to C→T. Now only s units take the P→T path. Failure still jumps
 out before the rewind; the counterweight is untouched in that case.
 
 The old and new paths meet at exactly the same mode-30 state. For s>0 the
@@ -48,18 +48,18 @@ at a time, without the accelerator.
 ## What the input can supply for free
 
 For **nonempty** guests one can start directly in the first reader at
-`13^F · 37^N · 2^30 · 5^11 · 19`. This is still the permitted input form:
+`13^F · 37^N · 2^30 · 5^11 · 19^2`. This is still the permitted input form:
 just change the two input primes and the fixed multiplier. It saves exactly
 `52F−60 + 42N` startup applications (three loads to 36, then 38→26,
 F−3 load/return pairs, two final +2 steps, and N copies at 12).
 The default encoding retains the empty-program halt. Entering 30 with T=0
 would repeatedly read zero bits instead. Neither direct entry nor direct
-rewind removes fraction 20: after a failed fraction with a nonempty suffix,
+rewind removes fraction 19: after a failed fraction with a nonempty suffix,
 the new prospective quotient must still be replaced by the saved guest.
 
-## Why merging the two separator rows is tricky
+## How one separator replaced two
 
-Fractions 12 and 13 both consume T=2, add two C and jump −21. But the first
+In the 23-fraction version (`e1da60a`), fractions 12 and 13 both consume T=2, add two C and jump −21. But the first
 must subtract one D to represent d by `D+R=d−1`, whereas the second must
 seed A=1. If both add A, mode 9 seeds N+1 rather than N. If both subtract D,
 a valid numerator separator at d=1 finds D=0 and falls into the bit handler.
@@ -76,7 +76,23 @@ the +12 loader consume six A, even at carry returns with fewer than six A.
 It also disables startup with A=1. This rules out that particular rewrite,
 not a 22-fraction interpreter in general.
 
-A more promising target is the arithmetic representation itself: alter the
-weight and carry invariants together, or change which field is decoded first.
-Any change should explicitly check d=1, a carry on the last weighted unit,
-a failed fraction with a nonempty suffix, and a successful last fraction.
+The solution is to change the representation, not the jumps. Let a and z
+be the old A and D. Between the denominator and numerator separators let
+e=1; at all other times let e=0. Maintain
+
+```
+A = 2a + e     D = 2z + e
+```
+
+All ordinary arithmetic works on pairs, ignoring e. The common separator
+adds one A and removes one D:
+
+| Transition | Before (A,D) | After (A,D) | Effect on (a,z) |
+|---|---|---|---|
+| denominator → numerator | (2a, 2z) | (2a+1, 2z−1) | (a, z−1) |
+| numerator → denominator | (2a+1, 2z+1) | (2a+2, 2z) | (a+1, z) |
+
+The first subtraction is legal since z=d>0; the second is legal even if
+z=0. Every other A or D change is doubled, so every other guard has the
+same truth value as before. The initial condition changes from one A to
+two. No extra mode or flag is needed.

@@ -56,7 +56,7 @@ def simulate(program,n, checkpoints=None, limit=20000):
 
     def observe(values):
         regs = dict(zip(primes, values))
-        if regs['P']==regs['C']==regs['B']==0 and regs['A']==1:
+        if regs['P']==regs['C']==regs['B']==0 and regs['A']==start['A']:
             checkpoints.append(regs['Y'])
             return len(checkpoints)==10
 

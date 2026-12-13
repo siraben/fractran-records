@@ -27,7 +27,7 @@ class Reload(unittest.TestCase):
         rewind[31] = rewind.pop(13)
         for suffix in (0, encode([(1,1)])):
             f = encode([(1,1)]) if not suffix else encode([(1,1),(1,1)])
-            regs = {2:10,5:31,11:f-suffix,31:suffix,19:1,37:3,17:3,29:6}
+            regs = {2:10,5:31,11:f-suffix,31:suffix,19:2,37:3,17:3,29:6}
             before, first = to_reader(old,regs)
             after, second = to_reader(code,regs)
             self.assertEqual(first,second)
@@ -36,7 +36,7 @@ class Reload(unittest.TestCase):
 
     def test_load(self):
         f, n = encode([(1,1)]), 3
-        steps, x = to_reader(code,{5:41,19:1,31:f,17:n})
+        steps, x = to_reader(code,{5:41,19:2,31:f,17:n})
         self.assertEqual(steps,52*f-60+42*n)
         self.assertEqual({p:v for p,v in enumerate(x) if v},
-                         {2:30,5:11,19:1,13:f,37:n})
+                         {2:30,5:11,19:2,13:f,37:n})
