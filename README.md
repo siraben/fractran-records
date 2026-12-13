@@ -14,12 +14,23 @@ fraction would increase N. So cancelling one B against each Y always works.
 On success the same cancellation rule discards the old state without touching
 the new quotient. See [CONTROL.md](CONTROL.md) for the proof and mode graph.
 
-**Alternative encoding:** [17 fractions with unary fields](UNARY.md) also
-halts normally. It uses run lengths rather than positional binary fields;
-its challenge eligibility is unclear and the Rocq theorem below does not
-cover it.
+## Two verified 17-fraction alternatives
 
-## Input
+Both use a binary tape of unary run lengths rather than positional binary
+fields. They halt normally and have separate machine-checked proofs. Whether
+unary meets the original challenge's base requirement is unclear, so the
+19-fraction positional result remains separate.
+
+| Unary variant | Exact input (F = unary tape, N = guest state) | Listing and argument | Rocq theorem |
+|---|---|---|---|
+| Paired reader | `11^F · 37^N · 2 · 5^16 · 13 · 19^2` | [unary.py](unary.py) · [proof](UNARY.md) | [unary_self_interpretation](proof/UnaryTheorem.v) |
+| Direct reader | `2^12 · 5 · 13^F · 17^N` | [17-rule prefix](quasi/program.py) · [proof](quasi/README.md) | [direct_self_interpretation](proof/DirectTheorem.v) |
+
+The optional 18th rule in `quasi/` changes a halt into a distinguished cycle.
+It is excluded from the direct reader theorem. `nix flake check` verifies
+all three ordinary halting interpreters.
+
+## Input for the 19-fraction program
 
 Reverse the list of positive fractions, write each numerator then denominator
 in binary, separate all fields with `2`, prefix `2`, and read the string in

@@ -1,11 +1,16 @@
-# Seventeen fractions with unary fields
+# Seventeen fractions with unary fields: paired reader
 
 This is a separate self-interpreter with **ordinary halting**. It uses a
 binary tape of unary fields, not the positional binary fields of the
 [19-fraction program](README.md). The [challenge](https://codegolf.stackexchange.com/q/204779)
 allows a choice of base but does not explicitly settle whether unary counts
 as base 1. The listing below therefore makes no claim to replace the 19-rule
-result under the positional interpretation. The Rocq proof is for 19 only.
+result under the positional interpretation.
+
+[UnaryTheorem.v](proof/UnaryTheorem.v) proves `unary_self_interpretation`
+for the exact 17 fractions below, including ordinary halting for an empty
+program. Run `nix flake check` to recheck it. The [direct reader](quasi/README.md)
+uses the same tape but a different input number and a separate proof.
 
 ## Encoding and listing
 

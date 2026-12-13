@@ -61,6 +61,45 @@ halts is made in the scan lemma.
    resulting quotient is exact, and the integer and raw runs have identical
    step counts. It then instantiates the simulation at the numeric seed.
 
+## Two 17-fraction proofs
+
+The two unary interpreters have their own exact listings, control graphs,
+scan lemmas and end-to-end theorems. They use the same `guest` and `halts`
+as the positional proof. [UnaryTape.v](UnaryTape.v) defines a shared `tape`:
+appending a field of value k to suffix s computes `(2*s+1)*2^k`, i.e. one
+separator followed by k zeroes. Both quantify over all finite guest programs
+and every positive integer input. Neither requires that the guest terminate.
+
+**Paired reader.** [UnaryPaths.v](UnaryPaths.v) checks the borrowed separator
+and the mode-17 guard that distinguishes a carry from a failed division.
+[UnaryFields.v](UnaryFields.v) proves that each numerator mark contributes N
+and that B still contains N at the end. [UnaryScan.v](UnaryScan.v) uses that
+fact to roll back a failed trial and proves `scanU` and the initial loading
+path. [UnaryTheorem.v](UnaryTheorem.v) concludes:
+
+```coq
+Theorem unary_self_interpretation (g:program) (n:Z) : 0<n ->
+  (halts (guest unary_published) (unary_seed (tape g) n) <-> halts (guest g) n).
+```
+
+**Direct reader.** [DirectPaths.v](DirectPaths.v) proves the pairwise
+reader and the transfer from X to B and back. [DirectScan.v](DirectScan.v)
+proves that rejection preserves X and acceptance replaces it with Y, then
+establishes `direct_scan`. There is no initial loading loop.
+[DirectTheorem.v](DirectTheorem.v) concludes:
+
+```coq
+Theorem direct_self_interpretation (g:program) (n:Z) : 0<n ->
+  (halts (guest direct_published) (direct_seed (tape g) n) <-> halts (guest g) n).
+```
+
+[Simulation.v](Simulation.v) proves that a finite positive-step simulation
+reflects and preserves halting. [UnaryLink.v](UnaryLink.v) applies it to
+restoration and the shared integer semantics. The two final files separately
+check all control modes, input factorizations, decimal fraction lists and
+lengths. The direct listing excludes the optional 18th loop signal. These
+proofs do not claim that a contest accepts unary fields as positional notation.
+
 ## Reproduce
 
 From the repository root, `nix flake check` builds and rechecks the proof
@@ -71,13 +110,13 @@ files. For development:
 nix develop
 make clean
 make -j2 all
-rocqchk -silent -Q proof Fractran Fractran.Theorem
+rocqchk -silent -Q proof Fractran Fractran.Theorem Fractran.UnaryTheorem Fractran.DirectTheorem
 ```
 
-`Print Assumptions fractran_self_interpretation` should report `Closed under
+`Print Assumptions` on each of the three theorems should report `Closed under
 the global context`. No Python simulator, cycle detector or finite test suite
-is an assumption of the theorem. `make regen` regenerates `Machine.v` from
-the source program and the printed listing. `make check` checks that the
+is an assumption of the theorem. `make regen` regenerates `Machine.v`, `UnaryMachine.v` and `DirectMachine.v`
+from their respective source programs and printed listings. `make check` checks that the
 committed file is up to date, compiles the proofs, runs `rocqchk`, and runs
 the Python tests. The Coq source is self-contained once generated; the
 specialization and numerical listing are checked inside the proof.

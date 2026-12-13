@@ -16,7 +16,26 @@ input N > 0 start at
 2^12 · 5 · 13^U · 17^N
 ```
 
-Run [program.py](program.py)'s fractions in order. **Application of fraction
+## The 17-fraction prefix
+
+This is the ordinary halting interpreter with a **direct reader** (T starts
+at U, X at N). It uses a different program and seed from the
+[paired reader](../UNARY.md). Both use the same unary tape.
+[DirectTheorem.v](../proof/DirectTheorem.v) proves `direct_self_interpretation`
+for the exact 17 fractions below. Run `nix flake check` at the repository
+root to compile and kernel-check the proof.
+
+```
+2/3, 5/7, 600362847/4492187500, 17795940687/3320312500,
+231347228931/2148437500, 55566916839/1156250000, 600362847/185000000,
+144172849401/23000000, 600362847/8405000000, 3393959373/2495948800,
+161840670327/1484800, 181221381/692224, 65251782519/2183168,
+442606444371/634880, 46235367/139264, 4179357/31744, 27/50
+```
+
+## Optional signal loop
+
+Append `20253807/20480` to obtain [program.py](program.py)'s full listing. **Application of fraction
 18** signals guest termination: from that point on there is an exact cycle
 of 18 raw applications. A repeating host state alone is not the signal.
 Alternatively remove fraction 18 to get an ordinary halting interpreter.
@@ -31,7 +50,8 @@ python3 -m unittest -v quasi.test_program
 The tests exercise the full listing on integers (checking the exact signal
 path), compare the 17-fraction prefix against 771 guest outcomes using the
 repository accelerator, and check guest traces including unbounded growth.
-The argument below is not covered by the main interpreter's formal proof.
+The 17-fraction prefix is formally verified. The final paragraph about the
+optional signal cycle is a separate mathematical argument, not a Rocq claim.
 
 ## Why it works
 

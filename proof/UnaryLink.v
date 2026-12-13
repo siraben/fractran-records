@@ -1,0 +1,77 @@
+Require Export Fractran.Theorem Fractran.Simulation.
+Import ListNotations.
+
+(* A width-parametric bridge used by both unary machines. *)
+Definition packed w s := match s with
+  St m p t c x y a b d r => V m 0 (w-m) 0 p t c x y a b d r end.
+Definition legal w s := match s with
+  St m _ _ _ _ _ _ _ _ _ => 0<=m<=w end.
+Definition controlled w s := match s with
+  V i j k l _ _ _ _ _ _ _ _ _ => 0<=i /\ 0<=j /\ 0<=k /\ 0<=l /\ i+j+k+l=w end.
+Definition raw_step fs v := select v fs.
+Definition restorers := [V 1 (-1) 0 0 0 0 0 0 0 0 0 0 0;
+                         V 0 0 1 (-1) 0 0 0 0 0 0 0 0 0].
+Definition agrees fs w step s := match raw_step fs (packed w s) with
+  | None => step s=None
+  | Some v => step s=Some (norm v) /\ controlled w v
+  end.
+
+(* Finite case split on the control value, never on register magnitudes. *)
+Ltac check_mode fs step :=
+  cbv beta iota delta [agrees packed];
+  match goal with |- context[?w - ?m] => let v := eval vm_compute in (w-m) in change (w-m) with v end;
+  cbv beta iota zeta delta [raw_step select fs enabled guard control multiply plusZ
+    step Z.compare Pos.compare Pos.compare_cont andb];
+  repeat lazymatch goal with
+  | |- match (if ?g then _ else _) with Some _ => _ | None => _ end =>
+      destruct g; cbv beta iota
+  end; solve [reflexivity | split; [reflexivity|cbv [controlled]; lia]].
+
+Section Bridge.
+Variable fs : list vector.
+Variable w : Z.
+Variable step : state -> option state.
+Hypothesis restores : firstn 2 fs=restorers.
+Hypothesis coherent : forall s, legal w s -> agrees fs w step s.
+
+Lemma low3 i j k l p t c x y a b d r : 0<j ->
+  raw_step fs (V i j k l p t c x y a b d r) = Some (V (i+1) (j-1) k l p t c x y a b d r).
+Proof.
+  destruct fs as [|u [|v tail]]; inversion restores; subst.
+  destruct j as [|[h|h|]|h]; try lia; reflexivity.
+Qed.
+Lemma low7 i k l p t c x y a b d r : 0<l ->
+  raw_step fs (V i 0 k l p t c x y a b d r) = Some (V i 0 (k+1) (l-1) p t c x y a b d r).
+Proof.
+  destruct fs as [|u [|v tail]]; inversion restores; subst.
+  destruct l as [|[h|h|]|h]; try lia; reflexivity.
+Qed.
+Lemma normalize v : controlled w v -> legal w (norm v) /\ runs (raw_step fs) v (packed w (norm v)).
+Proof.
+  destruct v as [i j k l p t c x y a b d r]. cbv [controlled norm packed legal].
+  intros H. split; [lia|]. remember (Z.to_nat (j+l)) as fuel.
+  revert i j k l H Heqfuel. induction fuel as [|fuel IH]; intros i j k l H E.
+  - replace j with 0 by lia. replace l with 0 by lia.
+    replace (i+0) with i by lia. replace (w-i) with k by lia. constructor.
+  - destruct (Z_lt_ge_dec 0 j).
+    + eapply more; [apply low3; lia|].
+      replace (i+j) with (i+1+(j-1)) by lia. apply IH; lia.
+    + assert (j=0) by lia. subst j. eapply more; [apply low7; lia|]. apply IH; lia.
+Qed.
+Theorem integer_bridge s : legal w s -> valid (packed w s) ->
+  (halts (guest (map literal fs)) (value (packed w s)) <-> halts step s).
+Proof.
+  intros L V0. transitivity (halts (raw_step fs) (packed w s)).
+  - apply (simulation (raw_step fs) (guest (map literal fs)) valid value); [|exact V0].
+    intros a A. pose proof (integer_step a fs A) as E. unfold raw_step.
+    destruct (select a fs) as [v|] eqn:K; cbn [option_map] in E.
+    + split; [exact (preserves _ _ _ A K)|]. exists (value v). split; [exact E|constructor].
+    + exists (value a). split; [constructor|exact E].
+  - apply (simulation step (raw_step fs) (legal w) (packed w)); [|exact L].
+    intros a A. pose proof (coherent _ A) as K. unfold agrees in K.
+    destruct (raw_step fs (packed w a)) as [v|] eqn:E.
+    + destruct K as [K H]. rewrite K. destruct (normalize _ H) as [Q P].
+      split; [exact Q|]. exists v; auto.
+    + rewrite K. exists (packed w a). split; [constructor|exact E].
+Qed.
+End Bridge.
