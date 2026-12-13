@@ -2,8 +2,10 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PIGAME · FRACTRAN Records</title>
-<link rel="stylesheet" href="vendor/katex/katex.min.css"><link rel="stylesheet" href="style.css">
-<script defer src="vendor/katex/katex.min.js"></script><script defer src="vendor/katex/auto-render.min.js"></script>
+<meta name="description" content="A shorter version of Conway’s Wallis product machine computes one decimal digit of pi per query.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<script defer src="vendor/katex/katex.min.js"></script><script defer src="vendor/katex/auto-render.min.js"></script><link rel="stylesheet" href="style.css">
 <script defer src="flow.js"></script><script defer src="control.js"></script><script defer src="network.js"></script><script defer src="gallery.js"></script>
 </head><body>
 <header><a href="./" class="brand">FRACTRAN <span>/</span> Records</a>
@@ -13,8 +15,8 @@
 <h1>PIGAME</h1><p class="intro">A shorter version of Conway’s Wallis product machine computes one decimal digit of pi per query.</p>
 <p class="aside">Reference: <a href="https://www.cs.unc.edu/~stotts/COMP210-s23/madMath/Conway87.pdf#page=2">Conway, 40 fractions</a>.</p>
 <div class="actions"><a href="#run">Trace</a><a href="#listing">Listing</a><a href="#proof">Proof</a><a href="https://github.com/siraben/fractran-records/blob/main/programs/pigame/Proof.v">Rocq ↗</a></div></div>
-<section id="run"><h2>Follow the program</h2><p>Start at \(2^n\) or \(89 \cdot 2^n\). The next power of two is \(2^d\), where \(d\) is digit \(n\) of \(\pi\) (digit 0 is the initial 3).</p>
-<p class="aside">Start at <span id="seed" data-integer="1">\(1\)</span>.</p>
+<section id="run"><h2>Follow the program</h2><p>Start at <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>2</mn><mi>n</mi></msup></mrow><annotation encoding="application/x-tex">2^n</annotation></semantics></math></span> or <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>89</mn><mo>⋅</mo><msup><mn>2</mn><mi>n</mi></msup></mrow><annotation encoding="application/x-tex">89 \cdot 2^n</annotation></semantics></math></span>. The next power of two is <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>2</mn><mi>d</mi></msup></mrow><annotation encoding="application/x-tex">2^d</annotation></semantics></math></span>, where <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span> is digit <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span> of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>π</mi></mrow><annotation encoding="application/x-tex">\pi</annotation></semantics></math></span> (digit 0 is the initial 3).</p>
+<p class="aside">Start at <span id="seed" data-integer="1"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn></mrow><annotation encoding="application/x-tex">1</annotation></semantics></math></span></span>.</p>
 <div class="switch" role="group" aria-label="Diagram view"><button id="map" aria-pressed="true">Flowchart</button><button id="whole" aria-pressed="false">Priority order</button><button id="choices" aria-pressed="false">Control node</button></div>
 <p class="aside">Drag to pan, scroll or pinch to zoom, and double-click to fit.</p>
 <figure id="map-view"><div class="flow" id="network"></div>

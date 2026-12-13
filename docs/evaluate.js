@@ -82,12 +82,12 @@ function renderMachine() {
   }
   const detail=node('details','');node('summary','Input encoding',detail);
   node('p',`Tape: ${data.tape || 'empty'} · F = ${data.f}`,detail);
-  const seed=node('p','Common denominator ',detail);
-  katex.render(`d=${data.d}`,node('span','',seed));
-  seed.append('. Seed: ');
-  for (const [i,factor] of ['7^8','11',`17^{${data.f}}`,`29^{${data.n}}`,`37^{${data.d-1n}}`].entries()) {
-    if (i) seed.append(' · ');
-    katex.render(factor,node('span','',seed));
+  const seed=node('p',`Common denominator d = ${data.d}. Seed: 7`,detail);
+  node('sup','8',seed);
+  seed.append(' · 11');
+  for (const [prime,exponent] of [[17,data.f],[29,data.n],[37,data.d-1n]]) {
+    seed.append(` · ${prime}`);
+    node('sup',exponent,seed);
   }
   node('h3','Prime exponents');
   const line=table(['Register','Prime','Exponent','Next Δ']);

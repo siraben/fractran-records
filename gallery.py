@@ -1,9 +1,10 @@
 """Build static GitHub Pages articles from the checked programs and HTML proofs."""
 import argparse
-from html import escape as esc
+from html import escape as esc, unescape
 import json
 from pathlib import Path
 import re
+import subprocess
 
 from compact import factor
 from program import encode, fractions, rules
@@ -62,14 +63,37 @@ def entries():
         proof='proof/SharedTheorem.v', source='program.py', article=(ROOT/'site/interpreter.html').read_text().replace('<!-- rules -->',rule_table()))
 
 
-def page(title,body,scripts=()):
+def initial_math(body):
+    # The gallery and article introductions use only short inline expressions.
+    # Emit native MathML so these are typeset even before scripts load.
+    intro, marker, rest = body.partition('<figure id="map-view">')
+    inline = re.compile(r'\\\((.*?)\\\)')
+    formulas = [unescape(tex) for tex in inline.findall(intro)]
+    render = '''
+      const katex = require('./docs/vendor/katex/katex.min.js');
+      const formulas = JSON.parse(require('node:fs').readFileSync(0, 'utf8'));
+      console.log(JSON.stringify(formulas.map(tex => katex.renderToString(tex, {output:'mathml'}))));
+    '''
+    result = subprocess.check_output(['node', '-e', render], cwd=ROOT,
+                                     input=json.dumps(formulas), text=True)
+    rendered = iter(json.loads(result))
+    return inline.sub(lambda _: next(rendered), intro) + marker + rest
+
+
+def page(title,body,description,scripts=()):
+    body = initial_math(body)
     src = ''.join(f'<script defer src="{s}.js"></script>\n' for s in scripts)
+    math = ''
+    if r'\(' in body or r'\[' in body:
+        math = '''<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<script defer src="vendor/katex/katex.min.js"></script><script defer src="vendor/katex/auto-render.min.js"></script>'''
     return f'''<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title)} · FRACTRAN Records</title>
-<link rel="stylesheet" href="vendor/katex/katex.min.css"><link rel="stylesheet" href="style.css">
-<script defer src="vendor/katex/katex.min.js"></script><script defer src="vendor/katex/auto-render.min.js"></script>
+<meta name="description" content="{esc(description)}">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+{math}<link rel="stylesheet" href="style.css">
 <script defer src="flow.js"></script><script defer src="control.js"></script><script defer src="network.js"></script>{src}<script defer src="gallery.js"></script>
 </head><body>
 <header><a href="./" class="brand">FRACTRAN <span>/</span> Records</a>
@@ -117,7 +141,8 @@ def index(items):
 <section><h2>Reading a flowchart</h2>
 <p>Conway’s adder starts at \\(2^a 3^b\\). Each trip around the loop trades one factor of 3 for one factor of 2. The last number is \\(2^{{a+b}}\\).</p>
 <figure><div class="flow" id="adder"></div><figcaption>The loop has priority. When 2/3 no longer applies, take the exit to stop.</figcaption></figure>
-<p>For example, starting at 18 gives \\(18 \\to 12 \\to 8\\). The exponents start at 1 and 2 and finish at 3 and 0. <a href="evaluate.html">Try a program of your own.</a></p></section></main>''',['machine'])
+<p>For example, starting at 18 gives \\(18 \\to 12 \\to 8\\). The exponents start at 1 and 2 and finish at 3 and 0. <a href="evaluate.html">Try a program of your own.</a></p></section></main>''',
+                'Explore compact FRACTRAN programs with interactive flowcharts, worked examples and Rocq proofs, including a 14-fraction self-interpreter.', ['machine'])
 
 
 def article(slug,data):
@@ -174,7 +199,7 @@ def article(slug,data):
 <section id="proof">{data['article']}
 <aside class="scope"><h3>What Rocq checks</h3><p>{esc(data['formal'])}</p>
 <a href="{source}{data['proof']}">Read the formal proof ↗</a></aside></section></main>'''
-    return page(data['title'],body,['machine','trace'] if is_self else [])
+    return page(data['title'],body,data['summary'],['machine','trace'] if is_self else [])
 
 
 def pages():

@@ -2,8 +2,10 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fibonacci pairs · FRACTRAN Records</title>
-<link rel="stylesheet" href="vendor/katex/katex.min.css"><link rel="stylesheet" href="style.css">
-<script defer src="vendor/katex/katex.min.js"></script><script defer src="vendor/katex/auto-render.min.js"></script>
+<meta name="description" content="Two shared fractions handle both the Fibonacci update and the cleanup between outputs.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<script defer src="vendor/katex/katex.min.js"></script><script defer src="vendor/katex/auto-render.min.js"></script><link rel="stylesheet" href="style.css">
 <script defer src="flow.js"></script><script defer src="control.js"></script><script defer src="network.js"></script><script defer src="gallery.js"></script>
 </head><body>
 <header><a href="./" class="brand">FRACTRAN <span>/</span> Records</a>
@@ -13,8 +15,8 @@
 <h1>Fibonacci pairs</h1><p class="intro">Two shared fractions handle both the Fibonacci update and the cleanup between outputs.</p>
 <p class="aside">Reference: <a href="https://fr.wikipedia.org/w/index.php?title=FRACTRAN&amp;oldid=236722987#Suite_de_Fibonacci">French Wikipedia, 11 fractions</a>.</p>
 <div class="actions"><a href="#run">Trace</a><a href="#listing">Listing</a><a href="#proof">Proof</a><a href="https://github.com/siraben/fractran-records/blob/main/programs/fibonacci/Proof.v">Rocq ↗</a></div></div>
-<section id="run"><h2>Follow the program</h2><p>Keep every state of the form \(2^a3^b\), including the seed. Read the exponents \((a,b)\).</p>
-<p class="aside">Start at <span id="seed" data-integer="3">\(3\)</span>.</p>
+<section id="run"><h2>Follow the program</h2><p>Keep every state of the form <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>2</mn><mi>a</mi></msup><msup><mn>3</mn><mi>b</mi></msup></mrow><annotation encoding="application/x-tex">2^a3^b</annotation></semantics></math></span>, including the seed. Read the exponents <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mi>a</mi><mo separator="true">,</mo><mi>b</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(a,b)</annotation></semantics></math></span>.</p>
+<p class="aside">Start at <span id="seed" data-integer="3"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn></mrow><annotation encoding="application/x-tex">3</annotation></semantics></math></span></span>.</p>
 <div class="switch" role="group" aria-label="Diagram view"><button id="map" aria-pressed="true">Flowchart</button><button id="whole" aria-pressed="false">Priority order</button><button id="choices" aria-pressed="false">Control node</button></div>
 <p class="aside">Drag to pan, scroll or pinch to zoom, and double-click to fit.</p>
 <figure id="map-view"><div class="flow" id="network"></div>

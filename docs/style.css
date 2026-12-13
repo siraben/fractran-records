@@ -137,6 +137,8 @@ header { flex-wrap:wrap }
 .viewport { overflow:hidden; user-select:none; overflow-anchor:none }
 .viewport.interactive { cursor:grab; touch-action:none }
 .viewport.interactive:active { cursor:grabbing }
+/* Keep the caption below the initial viewport while the SVG is built. */
+#map-view #network:empty { min-height:min(40vw,20rem) }
 #network .viewport { max-height:72vh }
 #network .viewport:has(.guest-network) { max-height:60vh }
 #network .viewport:has(.long-guest) { max-height:26rem }

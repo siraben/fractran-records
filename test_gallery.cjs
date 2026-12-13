@@ -12,6 +12,16 @@ const {controls,controlPart,outgoing} = require('./docs/control.js');
 Object.assign(globalThis,{controlPart,controls});
 const katex = require('./docs/vendor/katex/katex.min.js');
 const {parseProgram,boot,choose,advance} = require('./docs/machine.js');
+for (const slug of ['index','evaluate',...Object.keys(controls)]) {
+  const html=fs.readFileSync(`docs/${slug}.html`,'utf8');
+  assert.match(html,/<meta name="description" content="[^"]+"/);
+  if (slug==='index' || slug==='evaluate') assert(!html.includes('vendor/katex/'),slug);
+  if (slug!=='evaluate') {
+    const intro=html.split('<figure id="map-view">')[0];
+    assert(intro.includes('<math '),slug);
+    assert(!intro.includes('\\('),slug);
+  }
+}
 for (const [slug,ps] of Object.entries(controls)) {
   const path=`docs/${slug}.html`;
   const html=fs.readFileSync(path,'utf8');

@@ -2,8 +2,10 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Greatest common divisor · FRACTRAN Records</title>
-<link rel="stylesheet" href="vendor/katex/katex.min.css"><link rel="stylesheet" href="style.css">
-<script defer src="vendor/katex/katex.min.js"></script><script defer src="vendor/katex/auto-render.min.js"></script>
+<meta name="description" content="A subtraction step stores the difference in the output register and reuses one unit of the minimum to start the next round.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<script defer src="vendor/katex/katex.min.js"></script><script defer src="vendor/katex/auto-render.min.js"></script><link rel="stylesheet" href="style.css">
 <script defer src="flow.js"></script><script defer src="control.js"></script><script defer src="network.js"></script><script defer src="gallery.js"></script>
 </head><body>
 <header><a href="./" class="brand">FRACTRAN <span>/</span> Records</a>
@@ -13,8 +15,8 @@
 <h1>Greatest common divisor</h1><p class="intro">A subtraction step stores the difference in the output register and reuses one unit of the minimum to start the next round.</p>
 <p class="aside"><a href="#minimality">Minimal for comparison and reload</a>. Unrestricted minimality is open.</p>
 <div class="actions"><a href="#run">Trace</a><a href="#listing">Listing</a><a href="#proof">Proof</a><a href="https://github.com/siraben/fractran-records/blob/main/programs/gcd/Proof.v">Rocq ↗</a></div></div>
-<section id="run"><h2>Follow the program</h2><p>Start at \(2^a3^b\) for nonnegative \(a,b\). At halt the entire integer is \(5^{\gcd(a,b)}\), with \(\gcd(0,0)=0\).</p>
-<form id="query" class="buttons"><label>a <input id="a" type="number" min="0" max="256" required value="6"></label> <label>b <input id="b" type="number" min="0" max="256" required value="4"></label><button>Load input</button></form><p class="aside">Start at <span id="seed" data-integer="5184">\(2^{6}\cdot 3^{4}\) = 5184</span>.</p>
+<section id="run"><h2>Follow the program</h2><p>Start at <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>2</mn><mi>a</mi></msup><msup><mn>3</mn><mi>b</mi></msup></mrow><annotation encoding="application/x-tex">2^a3^b</annotation></semantics></math></span> for nonnegative <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo separator="true">,</mo><mi>b</mi></mrow><annotation encoding="application/x-tex">a,b</annotation></semantics></math></span>. At halt the entire integer is <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>5</mn><mrow><mi>gcd</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>a</mi><mo separator="true">,</mo><mi>b</mi><mo stretchy="false">)</mo></mrow></msup></mrow><annotation encoding="application/x-tex">5^{\gcd(a,b)}</annotation></semantics></math></span>, with <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>gcd</mi><mo>⁡</mo><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mn>0</mn><mo stretchy="false">)</mo><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\gcd(0,0)=0</annotation></semantics></math></span>.</p>
+<form id="query" class="buttons"><label>a <input id="a" type="number" min="0" max="256" required value="6"></label> <label>b <input id="b" type="number" min="0" max="256" required value="4"></label><button>Load input</button></form><p class="aside">Start at <span id="seed" data-integer="5184"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>2</mn><mn>6</mn></msup><mo>⋅</mo><msup><mn>3</mn><mn>4</mn></msup></mrow><annotation encoding="application/x-tex">2^{6}\cdot 3^{4}</annotation></semantics></math></span> = 5184</span>.</p>
 <div class="switch" role="group" aria-label="Diagram view"><button id="map" aria-pressed="true">Flowchart</button><button id="whole" aria-pressed="false">Priority order</button><button id="choices" aria-pressed="false">Control node</button></div>
 <p class="aside">Drag to pan, scroll or pinch to zoom, and double-click to fit.</p>
 <figure id="map-view"><div class="flow" id="network"></div>

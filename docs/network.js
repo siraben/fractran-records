@@ -126,7 +126,9 @@ function networkState(slug,state) {
 function network(host,slug,pairs,preview=false) {
   const {nodes,edges,width,height,start,stop}=layout(slug,pairs);
   const guest=slug==='guest', chain=guest && nodes.size>1;
-  const viewport=document.createElement('div'); viewport.className='viewport';host.append(viewport);
+  // Measure paths off-document: each geometry read would otherwise flush
+  // pending layout, including unrelated formulas and diagrams.
+  const viewport=document.createElement('div'); viewport.className='viewport';
   const add=(p,tag,attrs,text)=>{
     const e=document.createElementNS('http://www.w3.org/2000/svg',tag);
     for (const [k,v] of Object.entries(attrs)) e.setAttribute(k,v);
@@ -208,12 +210,13 @@ function network(host,slug,pairs,preview=false) {
     n.mask=add(masks,'rect',{rx:4});
   }
   function measureNodes() {
-    for (const {el,mask} of nodes.values()) {
-      const b=el.getBBox();
+    const bounds=Array.from(nodes.values(),({el,mask})=>[mask,el.getBBox()]);
+    for (const [mask,b] of bounds) {
       for (const [key,value] of Object.entries({x:b.x-4,y:b.y-1,width:b.width+8,height:b.height+2}))
         mask.setAttribute(key,value);
     }
   }
+  host.append(viewport);
   let current;
   const view=canvas(host,viewport,svg,frameWidth,frameHeight,preview,nodes.size<=6 || !chain,
     ()=>current && {x:current.x+pad,y:current.y+pad});

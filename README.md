@@ -148,8 +148,9 @@ For an optional layout check, run `node test_diagrams.mjs` with Chromium on
 `PATH` or set `CHROMIUM` to its executable. It checks SVG text bounds,
 arrow clearance and label overlap in the gallery and guest evaluator.
 Run `python3 gallery.py` after editing `site/interpreter.html`, a program’s
-`proof.html` or its `program.json`. The articles use LaTeX expressions
-rendered locally with [KaTeX](docs/vendor/katex/LICENSE) 0.16.28 (WOFF2 fonts).
+`proof.html` or its `program.json`. The generator uses Node.js and the vendored
+[KaTeX](docs/vendor/katex/LICENSE) 0.16.28 to typeset the gallery and article
+introductions as native MathML. The proofs use KaTeX in the browser.
 Flowcharts use the notation in [Conway’s 1987 paper, §7](https://www.cs.unc.edu/~stotts/COMP210-s23/madMath/Conway87.pdf#page=10).
 
 The control intervals follow [benrg's construction](https://codegolf.stackexchange.com/a/246682).

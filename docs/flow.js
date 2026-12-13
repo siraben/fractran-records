@@ -169,7 +169,7 @@ function canvas(host,viewport,svg,width,height,preview,fit,anchor=()=>null) {
   function reset() { fit=true;move(center(minimum)); }
   const tools=document.createElement('div'); tools.className='canvas-tools';
   for (const [name,label,click] of [['−','Zoom out',()=>zoom(target.k/1.25)],['Fit','Fit whole program',reset],
-      ['+','Zoom in',()=>zoom(target.k*1.25)],['1:1','Actual size',()=>zoom(1)]]) {
+      ['+','Zoom in',()=>zoom(target.k*1.25)],['1:1','Actual size (1:1)',()=>zoom(1)]]) {
     const button=document.createElement('button'); button.type='button';
     button.textContent=name; button.setAttribute('aria-label',label); button.onclick=click;
     tools.append(button);

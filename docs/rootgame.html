@@ -2,8 +2,10 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ROOTGAME · FRACTRAN Records</title>
-<link rel="stylesheet" href="vendor/katex/katex.min.css"><link rel="stylesheet" href="style.css">
-<script defer src="vendor/katex/katex.min.js"></script><script defer src="vendor/katex/auto-render.min.js"></script>
+<meta name="description" content="Find a decimal digit of √2 by subtracting odd numbers. A residue modulo nine makes the cleanup work.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<script defer src="vendor/katex/katex.min.js"></script><script defer src="vendor/katex/auto-render.min.js"></script><link rel="stylesheet" href="style.css">
 <script defer src="flow.js"></script><script defer src="control.js"></script><script defer src="network.js"></script><script defer src="gallery.js"></script>
 </head><body>
 <header><a href="./" class="brand">FRACTRAN <span>/</span> Records</a>
@@ -13,8 +15,8 @@
 <h1>ROOTGAME</h1><p class="intro">Find a decimal digit of √2 by subtracting odd numbers. A residue modulo nine makes the cleanup work.</p>
 <p class="aside">Reference: <a href="https://www.irishmathsoc.org/bull95/wef/Articles/Fractran/Fractran-wef.pdf#page=6">Kaushik, Murphy and Weed, 59 fractions</a>.</p>
 <div class="actions"><a href="#run">Trace</a><a href="#listing">Listing</a><a href="#proof">Proof</a><a href="https://github.com/siraben/fractran-records/blob/main/programs/rootgame/Proof.v">Rocq ↗</a></div></div>
-<section id="run"><h2>Follow the program</h2><p>Start at \(173 \cdot 2^n\). The final integer is \(2^d\), where \(d\) is digit \(n\) of \(\sqrt 2\). Digit zero is the units digit. The example asks for digit one.</p>
-<form id="query" class="buttons"><label>Digit index <select id="index"><option>0</option><option selected>1</option><option>2</option></select></label><button>Load input</button></form><p class="aside">Start at <span id="seed" data-integer="346">\(2\cdot 173\) = 346</span>.</p>
+<section id="run"><h2>Follow the program</h2><p>Start at <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>173</mn><mo>⋅</mo><msup><mn>2</mn><mi>n</mi></msup></mrow><annotation encoding="application/x-tex">173 \cdot 2^n</annotation></semantics></math></span>. The final integer is <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>2</mn><mi>d</mi></msup></mrow><annotation encoding="application/x-tex">2^d</annotation></semantics></math></span>, where <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span> is digit <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span> of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msqrt><mn>2</mn></msqrt></mrow><annotation encoding="application/x-tex">\sqrt 2</annotation></semantics></math></span>. Digit zero is the units digit. The example asks for digit one.</p>
+<form id="query" class="buttons"><label>Digit index <select id="index"><option>0</option><option selected>1</option><option>2</option></select></label><button>Load input</button></form><p class="aside">Start at <span id="seed" data-integer="346"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>⋅</mo><mn>173</mn></mrow><annotation encoding="application/x-tex">2\cdot 173</annotation></semantics></math></span> = 346</span>.</p>
 <div class="switch" role="group" aria-label="Diagram view"><button id="map" aria-pressed="true">Flowchart</button><button id="whole" aria-pressed="false">Priority order</button><button id="choices" aria-pressed="false">Control node</button></div>
 <p class="aside">Drag to pan, scroll or pinch to zoom, and double-click to fit.</p>
 <figure id="map-view"><div class="flow" id="network"></div>

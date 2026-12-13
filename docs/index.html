@@ -2,8 +2,9 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gallery · FRACTRAN Records</title>
-<link rel="stylesheet" href="vendor/katex/katex.min.css"><link rel="stylesheet" href="style.css">
-<script defer src="vendor/katex/katex.min.js"></script><script defer src="vendor/katex/auto-render.min.js"></script>
+<meta name="description" content="Explore compact FRACTRAN programs with interactive flowcharts, worked examples and Rocq proofs, including a 14-fraction self-interpreter.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
 <script defer src="flow.js"></script><script defer src="control.js"></script><script defer src="network.js"></script><script defer src="machine.js"></script>
 <script defer src="gallery.js"></script>
 </head><body>
@@ -25,19 +26,19 @@
 <div class="card-preview flow" aria-hidden="true" data-slug="fibonacci" data-seed="3" data-fractions="6391462/3796875 1125/539 1/105 49/375 11/2 8859375/1"></div><div class="sample">(0, 1), (1, 1), (1, 2), (2, 3), (3, 5), …<small>Reference: French Wikipedia</small></div></a><a class="card gcd" href="gcd.html">
 <div class="tag"><span>8 fractions</span> <span aria-hidden="true">↗</span></div>
 <h2>Greatest common divisor</h2><p>A subtraction step stores the difference in the output register and reuses one unit of the minimum to start the next round.</p>
-<div class="card-preview flow" aria-hidden="true" data-slug="gcd" data-seed="5184" data-fractions="26/77 39/35 7/13 2/7 11/6 5/2 5/3 7/11"></div><div class="sample">\(2^6 \cdot 3^4 \to \cdots \to 5^2 = 25\)<small>Minimal for comparison and reload</small></div></a><a class="card primegame" href="primegame.html">
+<div class="card-preview flow" aria-hidden="true" data-slug="gcd" data-seed="5184" data-fractions="26/77 39/35 7/13 2/7 11/6 5/2 5/3 7/11"></div><div class="sample"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>2</mn><mn>6</mn></msup><mo>⋅</mo><msup><mn>3</mn><mn>4</mn></msup><mo>→</mo><mo>⋯</mo><mo>→</mo><msup><mn>5</mn><mn>2</mn></msup><mo>=</mo><mn>25</mn></mrow><annotation encoding="application/x-tex">2^6 \cdot 3^4 \to \cdots \to 5^2 = 25</annotation></semantics></math></span><small>Minimal for comparison and reload</small></div></a><a class="card primegame" href="primegame.html">
 <div class="tag"><span>9 → 8 fractions</span> <span aria-hidden="true">↗</span></div>
 <h2>Eight-fraction PRIMEGAME</h2><p>Five shared instructions prepare the dividend, count off a divisor and reload it for another round.</p>
 <div class="card-preview flow" aria-hidden="true" data-slug="primegame" data-seed="10" data-fractions="27/1886500 26950/9 507/26950 5/39039 42/13 766584/1375 1/2 4719/1"></div><div class="sample">2, 3, 5, 7, 11, 13, 17, …<small>Reference: Kilminster</small></div></a><a class="card rootgame" href="rootgame.html">
 <div class="tag"><span>59 → 12 fractions</span> <span aria-hidden="true">↗</span></div>
 <h2>ROOTGAME</h2><p>Find a decimal digit of √2 by subtracting odd numbers. A residue modulo nine makes the cleanup work.</p>
-<div class="card-preview flow" aria-hidden="true" data-slug="rootgame" data-seed="346" data-fractions="173/7 20253807/25888585 2734375/15533151 147/329219 1/29929 68359375/519 8575/346 25/173 11/15 538722/5 29929/3 1/1024"></div><div class="sample">\(\sqrt 2 = 1.41421356\ldots\) · \(346 \to \cdots \to 16\)<small>Reference: Kaushik, Murphy and Weed</small></div></a><a class="card pigame" href="pigame.html">
+<div class="card-preview flow" aria-hidden="true" data-slug="rootgame" data-seed="346" data-fractions="173/7 20253807/25888585 2734375/15533151 147/329219 1/29929 68359375/519 8575/346 25/173 11/15 538722/5 29929/3 1/1024"></div><div class="sample"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msqrt><mn>2</mn></msqrt><mo>=</mo><mn>1.41421356</mn><mo>…</mo></mrow><annotation encoding="application/x-tex">\sqrt 2 = 1.41421356\ldots</annotation></semantics></math></span> · <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>346</mn><mo>→</mo><mo>⋯</mo><mo>→</mo><mn>16</mn></mrow><annotation encoding="application/x-tex">346 \to \cdots \to 16</annotation></semantics></math></span><small>Reference: Kaushik, Murphy and Weed</small></div></a><a class="card pigame" href="pigame.html">
 <div class="tag"><span>40 → 22 fractions</span> <span aria-hidden="true">↗</span></div>
 <h2>PIGAME</h2><p>A shorter version of Conway’s Wallis product machine computes one decimal digit of pi per query.</p>
 <div class="card-preview flow" aria-hidden="true" data-slug="pigame" data-seed="1" data-fractions="5/17 13/19 9738497367/4059346369 4167274617/1561287065 26671011493/89375 8381/75 4167274617/5312071375 405680122183/111751250 1982251/612625 1/4615622375 89/12867859375 1/41600000 1/40625 89401/420175 25/169 81/29 8408717260453125/89 11/386561 81250/23 1/16807 1/11 89/1"></div><div class="sample">1 → … → 8 = 2³<small>Reference: Conway</small></div></a></div>
 <section><h2>Reading a flowchart</h2>
-<p>Conway’s adder starts at \(2^a 3^b\). Each trip around the loop trades one factor of 3 for one factor of 2. The last number is \(2^{a+b}\).</p>
+<p>Conway’s adder starts at <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>2</mn><mi>a</mi></msup><msup><mn>3</mn><mi>b</mi></msup></mrow><annotation encoding="application/x-tex">2^a 3^b</annotation></semantics></math></span>. Each trip around the loop trades one factor of 3 for one factor of 2. The last number is <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>2</mn><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow></msup></mrow><annotation encoding="application/x-tex">2^{a+b}</annotation></semantics></math></span>.</p>
 <figure><div class="flow" id="adder"></div><figcaption>The loop has priority. When 2/3 no longer applies, take the exit to stop.</figcaption></figure>
-<p>For example, starting at 18 gives \(18 \to 12 \to 8\). The exponents start at 1 and 2 and finish at 3 and 0. <a href="evaluate.html">Try a program of your own.</a></p></section></main>
+<p>For example, starting at 18 gives <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>18</mn><mo>→</mo><mn>12</mn><mo>→</mo><mn>8</mn></mrow><annotation encoding="application/x-tex">18 \to 12 \to 8</annotation></semantics></math></span>. The exponents start at 1 and 2 and finish at 3 and 0. <a href="evaluate.html">Try a program of your own.</a></p></section></main>
 <footer>Flowchart notation after <a href="https://www.cs.unc.edu/~stotts/COMP210-s23/madMath/Conway87.pdf#page=10">John Conway, §7 (1987)</a> · <a href="https://github.com/siraben/fractran-records">Source and proofs</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></footer>
 </body></html>
