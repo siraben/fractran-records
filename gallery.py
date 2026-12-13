@@ -90,13 +90,13 @@ def index(items):
     cards = []
     for slug,data in sorted(items.items(),key=lambda item:(item[0]!='interpreter',len(item[1]['fractions']))):
         before,name,_ = REFERENCES[slug]
-        preview = ''
-        if slug=='interpreter':
-            preview = '<div class="featured-preview flow"></div>'
+        seed = '' if slug=='interpreter' else data['seed']
+        preview = (f'<div class="card-preview flow" aria-hidden="true" data-slug="{slug}" '
+                   f'data-seed="{seed}" data-fractions="{" ".join(data["fractions"])}"></div>')
         cards.append(f'''<a class="card {slug}" href="{slug}.html">
 <div class="tag"><span>{before} → {count(data)}</span> <span aria-hidden="true">↗</span></div>
 <h2>{esc(data['title'])}</h2><p>{esc(data['summary'])}</p>
-<div class="sample">{esc(data['example'])}<small>Reference: {name}{' · different encoding' if slug=='interpreter' else ''}</small></div>{preview}</a>''')
+{preview}<div class="sample">{esc(data['example'])}<small>Reference: {name}{' · different encoding' if slug=='interpreter' else ''}</small></div></a>''')
     return page('Gallery',f'''<main class="catalog">
 <div class="hero"><div class="tag">Program gallery</div><h1>FRACTRAN Records</h1>
 <p class="intro">Take a positive integer. Multiply it by the first fraction that gives an integer, then try the list again from the beginning. If no fraction works, stop.</p>

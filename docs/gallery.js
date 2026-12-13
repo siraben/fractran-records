@@ -6,11 +6,13 @@ if (window.renderMathInElement) {
 }
 const adder=document.getElementById('adder');
 if (adder) network(adder,'guest',[[2n,3n]],true)(null,0);
-const preview=document.querySelector('.featured-preview');
-if (preview) {
-  const state=boot(parseProgram('3/2, 1/5','5'));
-  const pairs=machineFractions.map(f=>f.split('/').map(BigInt));
-  network(preview,'interpreter',pairs,true)(state,choose(state.x));
+for (const preview of document.querySelectorAll('.card-preview')) {
+  const {slug,seed,fractions}=preview.dataset;
+  const pairs=fractions.split(' ').map(f=>f.split('/').map(BigInt));
+  const self=slug==='interpreter';
+  const state=self?boot(parseProgram('3/2, 1/5','5')):{n:BigInt(seed)};
+  const next=self?choose(state.x):pairs.findIndex(([a,b])=>state.n*a%b===0n);
+  network(preview,slug,pairs,true)(state,next);
 }
 const entry=document.querySelector('main.entry');
 if (entry) setup(entry);

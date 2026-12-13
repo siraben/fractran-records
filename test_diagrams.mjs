@@ -78,6 +78,9 @@ const index=readFileSync('docs/index.html','utf8');
 for (const [,slug] of index.matchAll(/class="card [^" ]+" href="([a-z]+)\.html"/g)) {
   const article=readFileSync(`docs/${slug}.html`,'utf8');
   programs[slug]=Array.from(article.matchAll(/<li><code>(\d+\/\d+)<\/code><\/li>/g),m=>m[1]);
+  const card=index.split(`href="${slug}.html">`)[1].split('</a>')[0];
+  assert(card.includes(`data-slug="${slug}"`));
+  assert(card.includes(`data-fractions="${programs[slug].join(' ')}"`));
 }
 assert(Object.keys(programs).length>=7);
 assert.equal(Object.keys(programs)[0],'interpreter');
