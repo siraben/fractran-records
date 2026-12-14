@@ -1,5 +1,15 @@
 'use strict';
 const powerText=(p,e)=>String(p)+(e===1n?'':String(e).replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]));
+// Strip a prime in logarithmically many divisions, even for large counters.
+function extractPower(n,p) {
+  let e=0n;
+  const powers=[];
+  for (let k=1n,v=p;n%v===0n;k*=2n,v*=v) powers.push([v,k]);
+  for (const [v,count] of powers.reverse()) {
+    if (n%v===0n) {n/=v; e+=count;}
+  }
+  return [n,e];
+}
 function factorText(n) {
   if (n<1n) throw RangeError('Expected a positive integer');
   const factors=[];
@@ -8,15 +18,8 @@ function factorText(n) {
   for (let p=2n;p*p<=n;p=p===2n?3n:p+2n) {
     if (p>10000n) { factors.push(`[${n}]`); n=1n; break; }
     if (n%p) continue;
-    // Divide in powers of two so very large exponents stay inexpensive.
-    let e=0n, power=p, k=1n;
-    const powers=[];
-    while (n%power===0n) {
-      powers.push([power,k]); power*=power; k*=2n;
-    }
-    for (const [v,count] of powers.reverse()) {
-      if (n%v===0n) {n/=v; e+=count;}
-    }
+    let e;
+    [n,e]=extractPower(n,p);
     factors.push(powerText(p,e));
   }
   if (n!==1n) factors.push(String(n));
@@ -28,6 +31,16 @@ function fractionText(pair) {
   return b==='1'?a:`${wrap(a)}/${wrap(b)}`;
 }
 
+// End of each contiguous rule block, in one-based priority order.
+const ruleBlocks={
+  gcd:[[4,'Reload'],[7,'Compare'],[8,'Trigger']],
+  fibonacci:[[2,'Transfer'],[4,'Return'],[6,'Save and start']],
+  hamming:[[1,'Clear marker'],[4,'Halve and restore'],[5,'Count one']],
+  primegame:[[5,'Pair and reload'],[6,'Change divisor'],[8,'Restart']],
+  rootgame:[[1,'Restore'],[3,'Scale up'],[5,'Refill'],[8,'Scale or enter'],[10,'Subtract'],[12,'Clean up']],
+  interpreter:[[2,'Restore mode'],[5,'Borrow or rewind'],[7,'Install or discard'],[9,'Divide'],[13,'Read and transfer'],[14,'Advance']],
+  pigame:[[2,'Restore mode'],[9,'Transfer and multiply'],[15,'Change mode'],[17,'Expand precision'],[21,'Divide and clear'],[22,'Start']]
+};
 // One continuous directed graph. The bottom path tests the next fraction;
 // the top path carries a successful product back to the initial dot.
 function drawFlow(host,fractions,next) {
@@ -65,6 +78,18 @@ function makeChart(host,fs,key) {
   viewport.append(svg);
   // SVG text is generated only from validated positive integers.
   const parts=[];
+  const slug=host.closest('.entry')?.dataset.slug || host.dataset.slug;
+  const blocks=ruleBlocks[slug] || [];
+  const keyBox=document.createElement('div');keyBox.className='phase-key';
+  let start=0;
+  for (const [end,label] of blocks) {
+    const a=items[start],b=items[end-1];
+    const left=a.x-a.w/2-8,right=b.x+b.w/2+8;
+    parts.push(`<rect class="block" x="${left}" width="${right-left}" y="25" height="78" rx="8"/>`);
+    const tag=document.createElement('span');
+    tag.textContent=`${start+1===end?end:`${start+1}–${end}`} · ${label}`;
+    keyBox.append(tag);start=end;
+  }
   const head=(x,z,angle,two=false)=>`<g transform="translate(${x} ${z}) rotate(${angle})"><path d="M-5 -5 L4 0 -5 5${two?' M-12 -5 L-3 0 -12 5':''}"/></g>`;
   const first=items[0].x;
   parts.push(`<path d="M${first} ${y+30}v-30"/>${head(first,y+17,-90)}<text class="start" x="${first-16}" y="${y+23}">A</text>`);
@@ -87,9 +112,15 @@ function makeChart(host,fs,key) {
   const view=canvas(host,viewport,svg,width,height,preview,preview,()=>({
     x:items[selected]?.x ?? width,y:height/2,margin:items[selected]?.w/2 || 15
   }));
+  if (blocks.length) host.append(keyBox);
   return {key,resize:view.resize,select(i){
     if (i===selected) return;
     selected=i;
+    const block=i<0?-1:blocks.findIndex(([end])=>i<end);
+    svg.querySelectorAll('.block').forEach((box,j)=>{
+      box.classList.toggle('current',block===j);
+      keyBox.children[j].classList.toggle('current',block===j);
+    });
     for (const el of svg.querySelectorAll('[data-index],[data-group],[data-return],[data-miss]')) {
       const d=el.dataset;
       el.classList.toggle('taking',Number(d.index)===i || Number(d.group)===i || Number(d.return)<=i);

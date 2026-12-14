@@ -23,37 +23,26 @@ function setup(root) {
   const factored=Array.from(root.querySelectorAll('.factored li'));
   const fs=list.map(el=>el.textContent);
   const pairs=fs.map(f=>f.split('/').map(BigInt));
-  const self=root.dataset.slug==='interpreter';
-  const initial=()=>self?boot(parseProgram('3/2, 1/5','5')):{n:BigInt(get('seed').dataset.integer),steps:0n};
-  const select=s=>self?choose(s.x):pairs.findIndex(([a,b])=>s.n*a%b===0n);
+  const slug=root.dataset.slug,self=slug==='interpreter';
+  const program=self?null:counterProgram(pairs);
+  const basis=self?primes.map(BigInt):program.basis;
+  const labels=self?machineLabels:basis.map(String);
+  const select=self?s=>choose(s.x):program.select;
+  const indexes=basis.map(Number);
+  const two=indexes.indexOf(2),three=indexes.indexOf(3),five=indexes.indexOf(5);
+  const other=indexes.map((_,i)=>i).filter(i=>i!==two && i!==(slug==='primegame'?five:slug==='fibonacci'?three:-1));
   // Only recognize outputs from the integer actually reached. The step
   // counter excludes seeds when the specification calls for a later power.
   function observe(s) {
     if (self) return scanReady(s.x)?`Full scan · guest input ${s.x[7]}`:'';
-    let v=s.n;
-    function strip(p) {
-      let e=0;
-      while (v%p===0n) {v/=p;e++;}
-      return e;
-    }
-    switch (root.dataset.slug) {
-      case 'primegame': {
-        if (!s.steps || v%10n) return '';
-        const e=strip(10n);
-        return v===1n?`Prime exponent: ${e}`:'';
-      }
-      case 'pigame': {
-        if (!s.steps || (v & (v-1n))) return '';
-        return `Digit of π: ${strip(2n)}`;
-      }
-      case 'fibonacci': {
-        if (v%5n===0n || v%7n===0n || v%11n===0n) return '';
-        const a=strip(2n), b=strip(3n);
-        return v===1n?`Fibonacci pair: (${a}, ${b})`:'';
-      }
-      case 'gcd': return select(s)<0?`Greatest common divisor: ${strip(5n)}`:'';
-      case 'rootgame': return select(s)<0?`Digit of √2: ${strip(2n)}`:'';
-      case 'hamming': return select(s)<0?`Hamming weight: ${strip(13n)}`:'';
+    const v=s.x;
+    switch (slug) {
+      case 'primegame': return s.steps && v[two] && v[two]===v[five] && other.every(i=>!v[i])?`Prime exponent: ${v[two]}`:'';
+      case 'pigame': return s.steps && other.every(i=>!v[i])?`Digit of π: ${v[two]}`:'';
+      case 'fibonacci': return other.every(i=>!v[i])?`Fibonacci pair: (${v[two]}, ${v[three]})`:'';
+      case 'gcd': return select(s)<0?`Greatest common divisor: ${v[five]}`:'';
+      case 'rootgame': return select(s)<0?`Digit of √2: ${v[two]}`:'';
+      case 'hamming': return select(s)<0?`Hamming weight: ${v[indexes.indexOf(13)]}`:'';
       default: return '';
     }
   }
@@ -67,12 +56,25 @@ function setup(root) {
     }
     render();
   };
-  const history=[];
-  let state=initial();
+  let state,run,job;
+  const show=timeline(get('timeline'),seek);
+  function seek(t) {
+    job=null;
+    state=run.at(t);
+    render();
+  }
+  function describe(x) {
+    const factors=basis.flatMap((p,j)=>x[j]?[powerText(p,BigInt(x[j]))]:[]).join('·') || '1';
+    const bits=x.reduce((sum,v,j)=>sum+v*Math.log2(indexes[j]),0);
+    const decimal=bits<4096?String(basis.reduce((n,p,j)=>n*p**BigInt(x[j]),1n)):'';
+    return {factors,decimal};
+  }
   function render(note='') {
     const i=select(state);
-    if (!get('map-view').hidden) updateMap(state,i);
-    if (!get('node-view').hidden) drawChoices(get('control'),root.dataset.slug,pairs,state,i);
+    // Diagram dispatch depends only on control primes, not the huge data product.
+    const diagramState=self?state:{n:basis.reduce((n,p,j)=>controls[slug].includes(p)?n*p**BigInt(state.x[j]):n,1n)};
+    if (!get('map-view').hidden) updateMap(diagramState,i);
+    if (!get('node-view').hidden) drawChoices(get('control'),slug,pairs,diagramState,i);
     if (!get('whole-view').hidden) drawFlow(get('diagram'),fs,i);
     list.forEach((el,j)=>el.parentNode.classList.toggle('active',i===j));
     factored.forEach((el,j)=>el.classList.toggle('active',i===j));
@@ -89,43 +91,79 @@ function setup(root) {
         }
       });
     } else {
-      const fact=factorText(state.n);
-      get('factors').textContent=fact===String(state.n)?'':fact;
-      value.textContent=state.n;
+      const {factors,decimal}=describe(state.x);
+      get('factors').textContent=factors===decimal?'':factors;
+      value.textContent=decimal;
     }
     get('observation').textContent=observe(state);
     get('operation').textContent=i<0?'Halted. No integral product.':`Next: #${i+1} · multiply by ${fractionText(pairs[i])}`;
-    get('back').disabled=!history.length;
+    get('back').disabled=!state.steps;
     get('restart').disabled=!state.steps;
-    for (const id of ['step','batch','digit','scan','observe']) if (get(id)) get(id).disabled=i<0;
+    get('pause').disabled=!job;
+    for (const id of ['step','batch','digit','scan','observe']) if (get(id)) get(id).disabled=i<0 || !!job;
+    show(run,state,labels);
   }
   function move(kind) {
-    history.push(structuredClone(state));
-    if (history.length>100) history.shift();
-    if (self) return render(advance(state,kind==='step'?'single':kind));
-    const count=kind==='observe'?50000:kind==='batch'?100:1;
-    for (let k=0;k<count;k++) {
-      const i=select(state);
-      if (i<0) break;
-      const [a,b]=pairs[i];
-      state.n=state.n*a/b;
-      state.steps++;
-      if (kind==='observe' && observe(state)) break;
+    const token=job={};
+    let left=kind==='step'?1:kind==='batch'?100:self?100000:1000000;
+    function chunk() {
+      if (token!==job) return;
+      let note='';
+      if (self) {
+        const n=Math.min(2048,left);
+        note=advance(state,kind==='step'?'single':kind,(s,c)=>run.save(s,c),n);
+        left=note.startsWith('Paused')?left-n:0;
+      } else {
+        for (let k=0;k<100000 && left;k++) {
+          const i=select(state);
+          if (i<0) {left=0;break;}
+          program.tick(state,i);left--;
+          if (state.steps%512n===0n) run.save(state);
+          if (kind==='observe' && observe(state)) {left=0;break;}
+        }
+        if (!left && kind==='observe' && !observe(state) && select(state)>=0) note='Paused at step limit';
+      }
+      run.save(state);
+      if (!left) job=null;
+      render(left?'Running…':note);
+      if (left) setTimeout(chunk,0);
     }
-    render(kind==='observe' && !observe(state) && select(state)>=0?'Paused at step limit':'');
+    chunk();
   }
   for (const id of ['step','batch','digit','scan','observe']) if (get(id)) get(id).onclick=()=>move(id);
-  if (get('query')) get('query').onsubmit=event=>{
-    event.preventDefault();
-    const n=root.dataset.slug==='rootgame'?173n<<BigInt(get('index').value):
-      2n**BigInt(get('a').valueAsNumber)*3n**BigInt(get('b').valueAsNumber);
+  function load(event) {
+    event?.preventDefault();
+    const num=id=>BigInt(get(id).valueAsNumber);
     const seed=get('seed');
-    seed.dataset.integer=String(n);
-    const factors=factorText(n);
-    seed.textContent=factors===String(n)?factors:`${factors} = ${n}`;
-    history.length=0;state=initial();render();
-  };
-  get('back').onclick=()=>{state=history.pop();render();};
-  get('restart').onclick=()=>{history.length=0;state=initial();render();};
-  render();
+    let initial;
+    if (self) {
+      try { initial=boot(parseProgram(get('program').value,get('input').value)); }
+      catch (e) {get('query-error').textContent=e.message;return;}
+      if (event) seed.textContent=basis.flatMap((p,j)=>initial.x[j]?[powerText(p,initial.x[j])]:[]).join('·') || '1';
+    } else {
+      let powers;
+      switch (slug) {
+        case 'rootgame': powers={173:1,2:num('index')};break;
+        case 'pigame': powers={89:Number(get('tagged').checked),2:num('index')};break;
+        case 'primegame': powers=get('start-kind').selectedIndex?{5:num('candidate')-1n}:{2:1,5:1};break;
+        case 'hamming': powers={2:num('n')};break;
+        default: powers={2:num('a'),3:num('b')};
+      }
+      initial={x:basis.map(p=>Number(powers[p]||0)),steps:0n};
+      if (event) {
+        const {factors,decimal}=describe(initial.x);
+        seed.textContent=!decimal || factors===decimal?factors:`${factors} = ${decimal}`;
+        seed.dataset.integer=decimal;
+      }
+    }
+    get('query-error').textContent='';
+    run=new RunTrace(initial,self?machineTick:program.tick);
+    seek(0n);
+  }
+  if (get('candidate')) get('candidate').oninput=()=>get('start-kind').selectedIndex=1;
+  get('query').onsubmit=load;
+  get('pause').onclick=()=>{job=null;render('Paused');};
+  get('back').onclick=()=>seek(state.steps-1n);
+  get('restart').onclick=()=>seek(0n);
+  load();
 }

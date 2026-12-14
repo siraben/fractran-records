@@ -32,6 +32,7 @@ test:
 	python3 programs/prime-search/eight.py
 	node test_evaluator.cjs
 	node test_gallery.cjs
+	node test_timeline.cjs
 check: test all
 	rocqchk -silent -Q proof Fractran Fractran.SharedTheorem
 	set -e; for slug in $(ENTRIES); do rocqchk -silent -Q proof Fractran -Q programs/$$slug Gallery.$$slug Gallery.$$slug.Proof; done

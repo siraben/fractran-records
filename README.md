@@ -6,7 +6,9 @@ FRACTRAN starts with a positive integer and an ordered list of positive
 fractions. Multiply by the first fraction that gives an integer, then start
 again at the left. If none works, halt.
 
-The [gallery](https://siraben.github.io/fractran-records/) shows each ordered listing in prime factors on a continuous Conway-style diagram. Drag to pan, zoom in or fit the whole program. Each article includes a mathematical proof and a decimal listing. **Next output** runs to the next observation or pauses at a step limit. Switch to **Control node** to see the priority tests at the current integer.
+The [gallery](https://siraben.github.io/fractran-records/) shows each ordered listing in prime factors on a continuous Conway-style diagram. Drag to pan, zoom in or fit the whole program. Each article includes a mathematical proof and a decimal listing. Choose a starting input and use **Next output** to run to the next observation, halt or one million steps. Switch to **Control node** to see the priority tests at the current integer.
+
+The timeline plots prime exponents and lets you seek to any recorded multiplication. **Nearby steps** shows up to 128 consecutive steps rather than sampling the whole run. Each register has its own scale. **Reset** rewinds, **Latest** returns to the frontier, and loading a new input clears the run. The interpreter records the period and exponent changes of skipped blocks so you can inspect a step inside an accelerated scan. Dotted boxes group related control states in the flowchart and adjacent instructions in priority order.
 
 | Program | Reference → current | What the Rocq proof checks |
 |---|---:|---|

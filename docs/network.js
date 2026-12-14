@@ -123,6 +123,17 @@ function networkState(slug,state) {
   for (const p of [5n,17n]) while (c%p===0n) {m++; c/=p;}
   return String(m);
 }
+// Regions use the same control IDs and coordinates as layout(). These are
+// parts of the graph, not assertions that shared rows have just one job.
+const regions={
+  gcd:[[[1],10,2,203,254,'Pair inputs and store the difference'],[[7,13],238,74,375,190,'Reload the minimum and difference']],
+  hamming:[[[1],8,3,151,235,'Mark the next one'],[[9,21,49],166,62,470,192,'Halve and carry the marker']],
+  fibonacci:[[[1],12,73,129,229,'Save the first exponent'],[[16807,42875,109375],148,10,324,268,'Copy the second exponent'],[[3125,1225],486,185,253,233,'Restore saved units'],[[35],239,314,143,105,'Exit']],
+  rootgame:[[[173,173**3],10,22,365,335,'Scale by 100'],[[1,173**2],391,23,385,382,'Subtract successive odds and reduce modulo 10']],
+  interpreter:[[[0,1],12,306,309,227,'Rewind and install the quotient'],[[6,7,8],87,0,525,190,'Reject and clear the trial'],[[2,3,4],356,196,474,239,'Count units and carry'],[[5],853,183,198,318,'Read a digit or separator']],
+  pigame:[[['off',5],18,0,435,299,'Entry, division and cleanup'],[['tag',6],542,23,455,224,'Expand precision'],[[0,1,2,3,4],16,302,979,429,'Multiply and transfer accumulators']],
+  primegame:[[[1,21],14,537,510,190,'Pair, test and restart'],[[3,63,343,9,49],44,52,602,455,'Prepare the next block'],[[27,147,7,81,441,2401,189,1029],666,37,617,688,'Shared counter transfers'],[[567,3087,243,1323,7203,16807],31,749,1230,326,'Reload after a failed trial']]
+};
 function network(host,slug,pairs,preview=false) {
   const {nodes,edges,width,height,start,stop}=layout(slug,pairs);
   const guest=slug==='guest', chain=guest && nodes.size>1;
@@ -141,7 +152,7 @@ function network(host,slug,pairs,preview=false) {
   const frameWidth=width+2*pad, frameHeight=height+2*pad;
   const svg=add(viewport,'svg',{viewBox:`${-pad} ${-pad} ${frameWidth} ${frameHeight}`,role:'img',class:chain?'network long-guest':guest?'network guest-network':'network',
     'aria-label':`${slug} control flow, with ${nodes.size} control states. Fractions are in priority order.`});
-  const ink=add(svg,'g',{}), labels=add(svg,'g',{});
+  const ink=add(svg,'g',{class:'edges'}), labels=add(svg,'g',{});
   const styles=['M-7 -7 L6 0 -7 7','M-12 -7 L1 0 -12 7 M-2 -7 L11 0 -2 7',
     'M-7 -7 L6 0 -7 7 Z','M-12 -7 L1 0 -12 7 Z M-2 -7 L11 0 -2 7'];
   function arrow(group,d,priority,at=.5,distance=null) {
@@ -199,8 +210,32 @@ function network(host,slug,pairs,preview=false) {
       }
       left+=sizes[j]+10;
     });
-    return {from,ids,g,l};
+    return {from,ids,g,l,lx,ly,w};
   });
+  const sections=[];
+  const legend=document.createElement('div');legend.className='phase-key';
+  if (!preview && regions[slug]) {
+    const layer=add(svg,'g',{class:'regions'});
+    svg.insertBefore(layer,ink);
+    // Break dotted boundaries behind each data label, not through its digits.
+    const gaps=add(svg,'g',{class:'region-gaps'});
+    svg.insertBefore(gaps,ink);
+    for (const {l,lx,ly,w} of paths) if (l.querySelector('text')) {
+      const half=l.querySelector('path')?32:16;
+      add(gaps,'rect',{x:lx-w/2-5,y:ly-half,width:w+10,height:2*half,rx:4});
+    }
+    for (const [ids,x,y,w,h,name] of regions[slug]) {
+      const rect=add(layer,'rect',{x,y,width:w,height:h,rx:18});
+      add(rect,'title',{},name);
+      const label=document.createElement('span');
+      label.textContent=name;
+      label.title=ids.map(id=>nodes.get(String(id)).name).join(', ');
+      label.onpointerenter=()=>rect.classList.add('inspect');
+      label.onpointerleave=()=>rect.classList.remove('inspect');
+      legend.append(label);
+      sections.push({ids:ids.map(String),rect,label});
+    }
+  }
   // Knock out the lines behind each node without stroking the characters.
   // Outlining text can paint over adjacent superscripts in fallback fonts.
   const masks=add(svg,'g',{class:'node-masks'});
@@ -220,12 +255,17 @@ function network(host,slug,pairs,preview=false) {
   let current;
   const view=canvas(host,viewport,svg,frameWidth,frameHeight,preview,nodes.size<=6 || !chain,
     ()=>current && {x:current.x+pad,y:current.y+pad});
+  if (sections.length) host.append(legend);
   host.chart={resize(){view.resize();measureNodes();}};
   document.fonts.ready.then(measureNodes);
   return (state,next)=>{
     const decision=chain?(next<0?nodes.size:next+1):1;
     const id=guest?String(decision):networkState(slug,state);
     current=nodes.get(id);
+    for (const {ids,rect,label} of sections) {
+      rect.classList.toggle('current',ids.includes(id));
+      label.classList.toggle('current',ids.includes(id));
+    }
     for (const n of nodes.values()) n.el.classList.toggle('taking',n===current);
     for (const {from,ids,g,l} of paths) {
       const active=from===id && ids.includes(next+1);
@@ -237,4 +277,4 @@ function network(host,slug,pairs,preview=false) {
     view.focus();
   };
 }
-if (typeof module!=='undefined') module.exports={layout,networkState};
+if (typeof module!=='undefined') module.exports={layout,networkState,regions};

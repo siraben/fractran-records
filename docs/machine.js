@@ -76,7 +76,7 @@ function scanReady(x) {
 }
 // At a mode revisit the entire path can be translated by its net delta.
 // Skip only repetitions for which every guard witness still holds.
-function skipCycles(state,history,start) {
+function skipCycles(state,history,start,checkpoint) {
   const first = history[start];
   const delta = state.x.map((v,i) => v-first.x[i]);
   let count = null;
@@ -90,11 +90,15 @@ function skipCycles(state,history,start) {
     }
   }
   if (count===null) return false;
+  const period=state.steps-first.steps;
+  // The guard proof above also lets the timeline replay any prefix of this skip.
+  if (checkpoint) checkpoint(state,{period,delta,count});
   state.x = state.x.map((v,i) => v+count*delta[i]);
-  state.steps += count*(state.steps-first.steps);
+  state.steps += count*period;
+  if (checkpoint) checkpoint(state);
   return true;
 }
-function advance(state,kind) {
+function advance(state,kind,checkpoint,limit=100000) {
   if (kind==='single') {
     const i=choose(state.x);
     if (i<0) return 'Halted';
@@ -103,7 +107,8 @@ function advance(state,kind) {
   }
   const history=[], last=new Map();
   const clear=()=>{ history.length=0; last.clear(); };
-  for (let i=0;i<10000;i++) {
+  for (let i=0;i<limit;i++) {
+    if (checkpoint && i%64===0) checkpoint(state);
     if (state.x[1] || state.x[3]) restore(state);
     else {
       const guards=[];
@@ -117,7 +122,7 @@ function advance(state,kind) {
       const dest=state.x[0];
       // Do not skip the reader boundary in a repeating guest.
       if (dest!==m && dest===5n) clear();
-      else if (last.has(dest) && skipCycles(state,history,last.get(dest))) clear();
+      else if (last.has(dest) && skipCycles(state,history,last.get(dest),checkpoint)) clear();
       if (history.length>=64) clear();
     }
     // An empty suffix still moves X into B before halting.

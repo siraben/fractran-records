@@ -26,7 +26,7 @@ function inspect(programs) {
       boxes.push({x:b.x,y:b.y,width:b.width,height:b.height,name:el.textContent,vertex:el.classList.contains('vertex')});
     }
     // In particular, a line cannot cut through an unrelated control node.
-    for (const path of svg.querySelectorAll('.network > g:first-child path:not(.under)')) {
+    for (const path of svg.querySelectorAll('.network .edges path:not(.under)')) {
       const length=path.getTotalLength();
       const matrix=svg.getScreenCTM().inverse().multiply(path.getScreenCTM());
       const point=t=>path.getPointAtLength(t).matrixTransform(matrix);

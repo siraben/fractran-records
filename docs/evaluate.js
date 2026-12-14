@@ -2,8 +2,9 @@
 const el = id => document.getElementById(id);
 const reg = ['2','3','7','5','P','T','C','X','Y','B','D','R'];
 const descriptions = ['Restore mode (2/3)','Restore mode (7/5)','Borrow a separator','Discard old input','Load the tape','Transfer Y to X','Discard rejected quotient','Count one unit','Carry into quotient','Extract a binary digit','Consume separator','Move X to B','Reload tape','Advance mode'];
-const guest = {past:[]}, machine = {past:[]};
-let data, current=guest;
+const guest = {}, machine = {};
+const showHistory=timeline(el('timeline'),seek);
+let data, current=guest, running;
 function node(tag,text,parent=el('panel')) {
   const item=document.createElement(tag);
   item.textContent=text;
@@ -24,7 +25,9 @@ function table(headers) {
 function setStatus(title,message,halt) {
   el('headline').textContent=title;
   el('message').textContent=message;
-  for (const id of ['step','digit','scan']) el(id).disabled=halt;
+  for (const id of ['step','digit','scan','batch']) el(id).disabled=halt || !!running;
+  el('pause').hidden=current===guest;
+  el('pause').disabled=!running;
 }
 function guestChoice(n) { return data.guest.findIndex(([a,d])=>n*a%d===0n); }
 let chart;
@@ -33,6 +36,7 @@ function renderChart(chosen) {
   el('raw-key').hidden=!raw;
   el('guest-key').hidden=raw;
   if (el('network-view').hidden) {
+    el('diagram').dataset.slug=raw?'interpreter':'guest';
     drawFlow(el('diagram'),raw?machineFractions:data.guest.map(pair=>pair.join('/')),chosen);
     return;
   }
@@ -108,38 +112,86 @@ function render() {
   el('direct').setAttribute('aria-pressed',String(!raw));
   el('raw').setAttribute('aria-pressed',String(raw));
   el('digit').hidden=el('scan').hidden=!raw;
-  el('undo').disabled=!current.past.length;
+  el('batch').hidden=raw;
+  el('undo').disabled=!current.state.steps;
+  showHistory(current.run,current.state,raw?machineLabels:guest.labels,raw?undefined:guest.values);
   const {steps,note}=current.state;
   el('count').textContent=`${raw?'Interpreter':'Guest'} step ${steps.toLocaleString('en-US')}${note?' · '+note:''}`;
   if (raw) renderMachine(); else renderGuest();
 }
+function guestTick(state) {
+  const [a,b]=data.guest[guestChoice(state.n)];
+  state.n=state.n*a/b;
+  state.steps++;
+}
 function reset(m) {
   m.state=m===guest?{n:data.n,steps:0n}:boot(data);
-  m.past=[];
+  m.run=new RunTrace(m.state,m===guest?guestTick:machineTick);
+  if (m!==guest) return;
+  // The guest can contain large unfactored operands. Never treat a composite
+  // cofactor as a prime register. The table still gives the complete integer.
+  const ps=new Set();
+  for (let n of [data.n,...data.guest.flat()]) {
+    for (let p=2n;p*p<=n && p<=10000n;p=p===2n?3n:p+2n) {
+      if (n%p) continue;
+      ps.add(p);while (n%p===0n) n/=p;
+    }
+    if (n>1n && n<=100000000n) ps.add(n);
+  }
+  const basis=[...ps].sort((a,b)=>Number(a-b));
+  guest.labels=basis.map(String);
+  guest.values=({n})=>basis.map(p=>extractPower(n,p)[1]);
+}
+function seek(t) {
+  running=null;
+  current.state=current.run.at(t);
+  current.state.note='';render();
 }
 function load() {
   try {
     data=parseProgram(el('program').value,el('input').value);
     el('error').textContent='';
+    running=null;
     reset(guest); reset(machine); render();
   } catch(error) { el('error').textContent=error.message; }
 }
 function step(kind) {
-  current.past.push(structuredClone(current.state));
-  if (current.past.length>100) current.past.shift();
-  const state=current.state;
+  const {state,run}=current;
   if (current===guest) {
-    const i=guestChoice(state.n);
-    const [a,d]=data.guest[i];
-    state.n=state.n*a/d;
-    state.note=`Applied #${i+1}`;
-    state.steps++;
+    const seen=new Map();
+    for (let j=0;j<(kind==='batch'?1000:1);j++) {
+      const i=guestChoice(state.n);
+      if (i<0) break;
+      if (kind==='batch' && state.n>=(1n<<16384n)) {state.note='Batch size limit';break;}
+      seen.set(state.n,state.steps);
+      guestTick(state);
+      state.note=`Applied #${i+1}`;
+      if (state.steps%64n===0n) run.save(state);
+      if (seen.has(state.n)) {
+        const start=seen.get(state.n);
+        state.note=`Cycle from step ${start} · period ${state.steps-start}`;break;
+      }
+    }
   } else {
     const before=state.steps;
-    state.note=advance(state,kind);
-    if (kind!=='single') state.note+=` (+${(state.steps-before).toLocaleString('en-US')})`;
+    const token=running={};
+    let remaining=100000;
+    function chunk() {
+      if (running!==token) return;
+      const limit=Math.min(2048,remaining);
+      state.note=advance(state,kind,(s,c)=>run.save(s,c),limit);
+      remaining-=limit;
+      if (remaining && state.note.startsWith('Paused')) {
+        state.note='Running…';setTimeout(chunk,0);
+      } else {
+        running=null;
+        if (kind!=='single') state.note+=` (+${(state.steps-before).toLocaleString('en-US')})`;
+      }
+      run.save(state);render();
+    }
+    return chunk();
   }
-  render();
+  run.save(state);render();
 }
 el('load').onsubmit=event=>{event.preventDefault();load()};
 for (const b of document.querySelectorAll('[data-program]')) b.onclick=()=>{
@@ -153,10 +205,15 @@ for (const id of ['map','whole']) el(id).onclick=()=>{
   el('whole').setAttribute('aria-pressed',String(!map));
   render();
 };
-el('direct').onclick=()=>{current=guest;render()};
-el('raw').onclick=()=>{current=machine;render()};
-el('restart').onclick=()=>{reset(current);render()};
-el('undo').onclick=()=>{current.state=current.past.pop();render()};
+function pause() {
+  if (running) {running=null;current.state.note='Paused';}
+}
+el('pause').onclick=()=>{pause();render();};
+el('direct').onclick=()=>{pause();current=guest;render()};
+el('raw').onclick=()=>{pause();current=machine;render()};
+el('restart').onclick=()=>seek(0n);
+el('undo').onclick=()=>seek(current.state.steps-1n);
+el('batch').onclick=()=>step('batch');
 el('step').onclick=()=>step('single');
 el('digit').onclick=()=>step('digit');
 el('scan').onclick=()=>step('scan');

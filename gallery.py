@@ -169,11 +169,18 @@ def article(slug,data):
     }[slug]
     if slug in ('interpreter','pigame'):
         graph_key += ' Edges include restoration by rules 1 and 2. During restoration the destination is marked.'
+    def number(label, key, value, maximum=10000):
+        return f'<label>{label} <input id="{key}" type="number" min="0" max="{maximum}" required value="{value}"></label>'
     inputs = {
-        'rootgame': '<label>Digit index <select id="index"><option>0</option><option selected>1</option><option>2</option></select></label>',
-        'gcd': '<label>a <input id="a" type="number" min="0" max="256" required value="6"></label> <label>b <input id="b" type="number" min="0" max="256" required value="4"></label>'
-    }.get(slug)
-    query = f'<form id="query" class="buttons">{inputs}<button>Load input</button></form>' if inputs else ''
+        'rootgame': number('Digit index', 'index', 1, 32),
+        'pigame': number('Digit index', 'index', 0, 32) + '<label><input id="tagged" type="checkbox"> Include 89</label>',
+        'gcd': number('a', 'a', 6) + number('b', 'b', 4),
+        'fibonacci': number('a', 'a', 0) + number('b', 'b', 1),
+        'hamming': number('n', 'n', 13, 1000000),
+        'primegame': '<label>Start <select id="start-kind"><option>Original seed 10</option><option>Before candidate</option></select></label><label>Candidate <input id="candidate" type="number" min="2" max="10000" required value="2"></label>',
+        'interpreter': '<label>Guest program <input id="program" maxlength="2100" value="3/2, 1/5"></label><label>Input N <input id="input" inputmode="numeric" maxlength="30" required value="5"></label>'
+    }[slug]
+    query = f'<form id="query" class="buttons">{inputs}<button>Load input</button></form><div id="query-error" role="alert"></div>'
     body = f'''<main class="entry" data-slug="{slug}">
 <div class="hero"><div class="tag">{heading} · <a href="./">All programs</a></div>
 <h1>{esc(data['title'])}</h1><p class="intro">{esc(data['summary'])}</p>
@@ -184,22 +191,23 @@ def article(slug,data):
 <div class="switch" role="group" aria-label="Diagram view"><button id="map" aria-pressed="true">Flowchart</button><button id="whole" aria-pressed="false">Priority order</button><button id="choices" aria-pressed="false">Control node</button></div>
 <p class="aside">Drag to pan, scroll or pinch to zoom, and double-click to fit.</p>
 <figure id="map-view"><div class="flow" id="network"></div>
-<figcaption>{graph_key} Arrows show the multiplier on the remaining factors. A blank label means 1. Try single, double, triangle, then triangle with chevron. Commas separate successive choices. Only reachable branches are shown.</figcaption></figure>
+<figcaption>{graph_key} Arrows show the multiplier on the remaining factors. A blank label means 1. Try single, double, triangle, then triangle with chevron. Commas separate successive choices. Dotted boxes group related states. The highlighted caption names the current phase.</figcaption></figure>
 <figure id="whole-view" hidden><div class="flow" id="diagram"></div>
 <figcaption>From A, try each fraction in order. Follow the upper path back to A after a multiplication. A double arrow skips a failed test. {'The final integer rule always applies if reached.' if fs[-1].endswith('/1') else 'The last exit halts.'}</figcaption></figure>
 <figure id="node-view" hidden><div class="flow" id="control"></div>
 <figcaption>Split off all factors of <span id="markers"></span>. The left node shows their product. Each arrow multiplies the remaining integer by its label (blank means 1) and replaces the control factor with the number at the right. Try arrows from top to bottom: single, double, triangle, triangle with chevron, then numbered priorities. A # marks the original rule.</figcaption></figure>
-<div class="console"><div class="buttons"><button id="back">← Back</button><button id="restart">Reset</button><button class="primary" id="step">Step →</button>{buttons}</div>
-<div aria-live="polite"><div class="tag" id="position"></div><div id="factors"></div><div id="value"></div><div id="observation"></div><div id="operation"></div></div></div>
+<div class="console"><div class="buttons"><button id="back">← Back</button><button id="restart">Reset</button><button class="primary" id="step">Step →</button>{buttons}<button id="pause" disabled>Pause</button></div>
+<div aria-live="polite"><div class="tag" id="position"></div><div id="factors"></div><div id="value"></div><div id="observation"></div><div id="operation"></div></div>
+<div id="timeline"></div></div>
 <noscript>Enable JavaScript for the flowchart and controls. The listing and proof are below.</noscript>
-<p class="aside">{'Next scan first loads the guest [3/2, 1/5] at 5. Then it runs to a restart or halt. <a href="evaluate.html">Change the guest.</a>' if is_self else 'Next output stops at the next observation, halt or 50,000 steps. A pause is not a halt.'}</p>
+<p class="aside">{'Next scan first loads the guest, then runs to a restart or halt. Back moves one multiplication, even inside an accelerated block. Each click allows 100,000 accelerated iterations. <a href="evaluate.html">Trace the guest directly.</a>' if is_self else 'Next output stops at the next observation, halt or 1,000,000 steps. Click again to continue. Reset rewinds without deleting the timeline.'}</p>
 <h3 id="listing">The {count(data)}</h3><ol class="listing factored">{listing}</ol>
 <details><summary>Decimal fractions</summary><ol class="listing decimal">{decimals}</ol></details>
 <p class="aside"><a href="{source}{data['source']}">Program source ↗</a>{' · <a href="'+source+'programs/prime-search/EIGHT.md">Search and reconstruction ↗</a>' if slug=='primegame' else ''}</p></section>
 <section id="proof">{data['article']}
 <aside class="scope"><h3>What Rocq checks</h3><p>{esc(data['formal'])}</p>
 <a href="{source}{data['proof']}">Read the formal proof ↗</a></aside></section></main>'''
-    return page(data['title'],body,data['summary'],['machine','trace'] if is_self else [])
+    return page(data['title'],body,data['summary'],['machine','trace','timeline'] if is_self else ['timeline'])
 
 
 def pages():
