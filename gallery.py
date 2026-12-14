@@ -199,11 +199,14 @@ def article(slug,data,counts):
         'interpreter': '<label>Guest program <input id="program" maxlength="2100" value="3/2, 1/5"></label><label>Input N <input id="input" inputmode="numeric" maxlength="30" required value="5"></label>'
     }[slug]
     query = f'<form id="query" class="buttons">{inputs}<button>Load input</button></form><div id="query-error" role="alert"></div>'
-    hint = 'Next output runs until the next observation or halt. Pause to stop early.'
+    acceleration = '' if is_self else '''<div class="acceleration"><label><input type="checkbox" id="accelerate" checked> Accelerate loops</label><span id="work"></span></div>'''
+    hint = ('Next output repeats a block at once only when the same fractions must win and no output can be missed. '
+            'Uncheck Accelerate loops for literal execution. Step and 100 steps always run literally. '
+            'Very large traces pause to limit memory use. Press Next output again to resume.')
     if is_self:
         hint = 'Next scan first loads the guest, then runs to a restart or halt. Back moves one multiplication, even inside an accelerated block. Each click allows 100,000 accelerated iterations. <a href="evaluate.html">Trace the guest directly.</a>'
     elif slug=='pigame':
-        hint = 'Next output applies one fraction at a time. Only index 0 finishes in practical time. For later digits, use Pause to inspect the run and see the <a href="#steps">step bounds</a> below.'
+        hint += ' Only index 0 finishes in practical time, even with acceleration. See the <a href="#steps">step bounds</a> below.'
     body = f'''<main class="entry" data-slug="{slug}">
 <div class="hero"><div class="tag">{heading} · <a href="./">All programs</a></div>
 <h1>{esc(data['title'])}</h1><p class="intro">{esc(data['summary'])}</p>
@@ -220,7 +223,7 @@ def article(slug,data,counts):
 <figure id="node-view" hidden><div class="flow" id="control"></div>
 <figcaption>Split off all factors of <span id="markers"></span>. The left node shows their product. Each arrow multiplies the remaining integer by its label (blank means 1) and replaces the control factor with the number at the right. Try arrows from top to bottom: single, double, triangle, triangle with chevron, then numbered priorities. A # marks the original rule.</figcaption></figure>
 <div class="console"><div class="buttons"><button id="back">← Back</button><button id="restart">Reset</button><button class="primary" id="step">Step →</button>{buttons}<button id="pause" disabled>Pause</button></div>
-<div aria-live="polite"><div class="tag" id="position"></div><div id="factors"></div><div id="value"></div><div id="observation"></div><div id="operation"></div></div>
+{acceleration}<div aria-live="polite"><div class="tag" id="position"></div><div id="factors"></div><div id="value"></div><div id="observation"></div><div id="operation"></div></div>
 <div id="timeline"></div></div>
 <noscript>Enable JavaScript for the flowchart and controls. The listing and proof are below.</noscript>
 <p class="aside">{hint}</p>
@@ -231,8 +234,8 @@ def article(slug,data,counts):
 <section id="proof">{data['article']}
 <aside class="scope"><h3>What Rocq checks</h3><p>{esc(data['formal'])}</p>
 <a href="{source}{data['proof']}">Read the formal proof ↗</a></aside></section></main>'''
-    scripts = ['machine','trace'] if is_self else []
-    return page(data['title'],body,data['summary'],scripts+['timeline'])
+    scripts = ['machine','trace','timeline'] if is_self else ['timeline','accelerate']
+    return page(data['title'],body,data['summary'],scripts)
 
 
 def pages():

@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <script defer src="vendor/katex/katex.min.js"></script><script defer src="vendor/katex/auto-render.min.js"></script><link rel="stylesheet" href="style.css">
 <script defer src="flow.js"></script><script defer src="control.js"></script><script defer src="network.js"></script><script defer src="timeline.js"></script>
+<script defer src="accelerate.js"></script>
 <script defer src="gallery.js"></script>
 </head><body>
 <header><a href="./" class="brand">FRACTRAN <span>/</span> Records</a>
@@ -27,10 +28,10 @@
 <figure id="node-view" hidden><div class="flow" id="control"></div>
 <figcaption>Split off all factors of <span id="markers"></span>. The left node shows their product. Each arrow multiplies the remaining integer by its label (blank means 1) and replaces the control factor with the number at the right. Try arrows from top to bottom: single, double, triangle, triangle with chevron, then numbered priorities. A # marks the original rule.</figcaption></figure>
 <div class="console"><div class="buttons"><button id="back">← Back</button><button id="restart">Reset</button><button class="primary" id="step">Step →</button><button id="batch">100 steps</button><button id="observe">Next output</button><button id="pause" disabled>Pause</button></div>
-<div aria-live="polite"><div class="tag" id="position"></div><div id="factors"></div><div id="value"></div><div id="observation"></div><div id="operation"></div></div>
+<div class="acceleration"><label><input type="checkbox" id="accelerate" checked> Accelerate loops</label><span id="work"></span></div><div aria-live="polite"><div class="tag" id="position"></div><div id="factors"></div><div id="value"></div><div id="observation"></div><div id="operation"></div></div>
 <div id="timeline"></div></div>
 <noscript>Enable JavaScript for the flowchart and controls. The listing and proof are below.</noscript>
-<p class="aside">Next output runs until the next observation or halt. Pause to stop early.</p>
+<p class="aside">Next output repeats a block at once only when the same fractions must win and no output can be missed. Uncheck Accelerate loops for literal execution. Step and 100 steps always run literally. Very large traces pause to limit memory use. Press Next output again to resume.</p>
 <h3 id="steps">How many steps?</h3>
 <p class="aside">One step is one successful multiplication, including control restoration. Exact counts from a fresh seed to halt. See the <a href="#cost">counting formula</a> below.</p>
 <table class="costs"><thead><tr><th scope="col">Index</th><th scope="col">Seed</th><th scope="col">Steps</th></tr></thead>

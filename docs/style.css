@@ -146,6 +146,10 @@ header { flex-wrap:wrap }
 .console,.scope { background:var(--mist); border-radius:.7rem; padding:clamp(1rem,3vw,1.75rem); margin:1.5rem 0 }
 .console { font:1rem/1.5 var(--sans) }
 .console .buttons { margin-bottom:1rem }
+.acceleration { display:flex; gap:.45rem 1rem; flex-wrap:wrap; align-items:baseline; margin:.7rem 0; font:.88rem/1.45 var(--sans); color:#465c68 }
+.acceleration label { color:var(--ink); cursor:pointer }
+.acceleration input { accent-color:var(--sea) }
+#work { font-variant-numeric:tabular-nums }
 .console [aria-live] { height:10.5rem; overflow:auto; scrollbar-gutter:stable }
 @media(max-width:540px) { .console [aria-live] { height:13rem } }
 .scope h3 { margin-top:0 }

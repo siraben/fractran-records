@@ -31,6 +31,8 @@ function setup(root) {
   const indexes=basis.map(Number);
   const two=indexes.indexOf(2),three=indexes.indexOf(3),five=indexes.indexOf(5);
   const other=indexes.map((_,i)=>i).filter(i=>i!==two && i!==(slug==='primegame'?five:slug==='fibonacci'?three:-1));
+  const watch=slug==='primegame'?{zero:other,equal:[two,five]}:
+    ['pigame','fibonacci'].includes(slug)?{zero:other}:null;
   // Only recognize outputs from the integer actually reached. The step
   // counter excludes seeds when the specification calls for a later power.
   function observe(s) {
@@ -58,14 +60,18 @@ function setup(root) {
   };
   let state,run,job;
   const show=timeline(get('timeline'),seek);
+  function cancel() {
+    job?.cancel?.();job=null;
+  }
   function seek(t) {
-    job=null;
+    cancel();
+    if (!self) get('work').textContent='';
     state=run.at(t);
     render();
   }
   function describe(x) {
-    const factors=basis.flatMap((p,j)=>x[j]?[powerText(p,BigInt(x[j]))]:[]).join('·') || '1';
-    const bits=x.reduce((sum,v,j)=>sum+v*Math.log2(indexes[j]),0);
+    const factors=basis.flatMap((p,j)=>x[j]?[registerPower(p,x[j])]:[]).join('·') || '1';
+    const bits=x.reduce((sum,v,j)=>sum+Number(v)*Math.log2(indexes[j]),0);
     const decimal=bits<4096?String(basis.reduce((n,p,j)=>n*p**BigInt(x[j]),1n)):'';
     return {factors,decimal};
   }
@@ -78,7 +84,7 @@ function setup(root) {
     if (!get('whole-view').hidden) drawFlow(get('diagram'),fs,i);
     list.forEach((el,j)=>el.parentNode.classList.toggle('active',i===j));
     factored.forEach((el,j)=>el.classList.toggle('active',i===j));
-    get('position').textContent=`Step ${state.steps.toLocaleString('en-US')} ${note?'· '+note:''}`;
+    get('position').textContent=`Step ${shortCount(state.steps)} ${note?'· '+note:''}`;
     const value=get('value');
     value.replaceChildren();
     if (self) {
@@ -87,7 +93,7 @@ function setup(root) {
         if (value.childNodes.length) value.append(' · ');
         value.append(String(primes[j]));
         if (k!==1n) {
-          const sup=document.createElement('sup'); sup.textContent=k; value.append(sup);
+          const sup=document.createElement('sup'); sup.textContent=shortCount(k); value.append(sup);
         }
       });
     } else {
@@ -100,11 +106,21 @@ function setup(root) {
     get('back').disabled=!state.steps;
     get('restart').disabled=!state.steps;
     get('pause').disabled=!job;
+    if (!self) get('accelerate').disabled=!!job;
     for (const id of ['step','batch','digit','scan','observe']) if (get(id)) get(id).disabled=i<0 || !!job;
     show(run,state,labels);
   }
   function move(kind) {
     const token=job={};
+    if (!self) get('work').textContent='';
+    if (kind==='observe' && get('accelerate').checked) {
+      return runGuarded(token,program,state,run,watch,(reason,stats)=>{
+        if (token!==job) return;
+        if (reason) job=null;
+        get('work').textContent=workSummary(stats);
+        render(reason || 'Running…');
+      });
+    }
     // For Next output, chunk boundaries yield to the browser, never end a run.
     let left=kind==='step'?1:kind==='batch'?100:self?100000:Infinity;
     function chunk() {
@@ -149,7 +165,7 @@ function setup(root) {
         case 'hamming': powers={2:num('n')};break;
         default: powers={2:num('a'),3:num('b')};
       }
-      initial={x:basis.map(p=>Number(powers[p]||0)),steps:0n};
+      initial={x:basis.map(p=>BigInt(powers[p]||0)),steps:0n};
       if (event) {
         const {factors,decimal}=describe(initial.x);
         seed.textContent=!decimal || factors===decimal?factors:`${factors} = ${decimal}`;
@@ -165,7 +181,7 @@ function setup(root) {
   if (get('index')) get('query').onchange=()=>{
     if (get('query').checkValidity()) get('query').requestSubmit();
   };
-  get('pause').onclick=()=>{job=null;render('Paused');};
+  get('pause').onclick=()=>{cancel();render('Paused');};
   get('back').onclick=()=>seek(state.steps-1n);
   get('restart').onclick=()=>seek(0n);
   load();

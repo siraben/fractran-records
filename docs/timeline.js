@@ -32,7 +32,19 @@ class RunTrace {
     return this.points[lo];
   }
   at(step) {
-    const {state,cycle}=this.checkpoint(step);
+    // A translated block refers back to its first execution. Follow those
+    // links iteratively: that execution can contain inner accelerated loops.
+    const target=step;
+    let offset;
+    let {state,cycle}=this.checkpoint(step);
+    while (cycle?.source!==undefined) {
+      const distance=step-state.steps;
+      const passes=1n+distance/cycle.period;
+      offset??=state.x.map(()=>0n);
+      for (let i=0;i<offset.length;i++) offset[i]+=passes*cycle.delta[i];
+      step=cycle.source+distance%cycle.period;
+      ({state,cycle}=this.checkpoint(step));
+    }
     const s=structuredClone(state);
     if (cycle) {
       const k=(step-s.steps)/cycle.period;
@@ -40,46 +52,87 @@ class RunTrace {
       s.steps+=k*cycle.period;
     }
     while (s.steps<step) this.tick(s);
+    if (offset) {
+      s.x=s.x.map((v,i)=>v+offset[i]);
+      s.steps=target;
+    }
     return s;
   }
 }
 
-// Compile the smooth gallery fractions to signed prime exponents. Only the
-// running counters need to fit in memory, even when the integer has millions
-// of digits. Subtracting common powers also handles unreduced fractions.
-function counterProgram(pairs) {
-  const factors=n=>{
-    const powers=new Map();
-    for (let p=2n;p*p<=n;p++) {
-      while (n%p===0n) {powers.set(p,(powers.get(p)||0)+1);n/=p;}
+// Large guest operands need not be factored completely. Splitting shared
+// cofactors by gcd gives pairwise coprime bases, so testing divisibility is
+// still exact. All gallery operands split into primes by trial division.
+function counterProgram(pairs,input=1n) {
+  const bases=new Set();
+  function insert(n) {
+    if (n===1n || bases.has(n)) return;
+    for (const b of bases) {
+      let d=n,r=b;
+      while (r) [d,r]=[r,d%r];
+      if (d===1n) continue;
+      bases.delete(b);
+      insert(d);insert(b/d);insert(n/d);
+      return;
     }
-    if (n>1n) powers.set(n,1);
-    return powers;
-  };
-  const basis=[...new Set(pairs.flat().flatMap(n=>[...factors(n).keys()]))].sort((a,b)=>Number(a-b));
-  const vector=n=>{
-    const f=factors(n);
-    return basis.map(p=>f.get(p)||0);
-  };
+    bases.add(n);
+  }
+  for (let n of [input,...pairs.flat()]) {
+    for (let p=2n;p*p<=n && p<=10000n;p=p===2n?3n:p+2n) {
+      if (n%p) continue;
+      bases.add(p);
+      while (n%p===0n) n/=p;
+    }
+    insert(n);
+  }
+  const basis=[...bases].sort((a,b)=>Number(a-b));
+  function vector(n) {
+    const x=basis.map(p=>{
+      let v=0n;
+      while (n%p===0n) {n/=p;v++;}
+      return v;
+    });
+    if (n!==1n) throw Error('Input outside compiled register basis');
+    return x;
+  }
   const rules=pairs.map(([a,b])=>{
     const num=vector(a),den=vector(b);
     return num.map((v,i)=>v-den[i]);
   });
-  function select(s) {
-    for (let i=0;i<rules.length;i++) {
-      let j=0;
-      while (j<basis.length && s.x[j]+rules[i][j]>=0) j++;
-      if (j===basis.length) return i;
+  return {basis,rules,...compileRules(rules),seed:n=>({x:vector(n),steps:0n})};
+}
+
+function compileRules(rules) {
+  const needs=rules.map(row=>row.flatMap((v,j)=>v<0n?[[j,-v]]:[]));
+  const writes=rules.map(row=>row.flatMap((v,j)=>v?[[j,v]]:[]));
+  const all=rules.map((_,i)=>i);
+  // A previously rejected earlier rule can become eligible only if the
+  // previous multiplication increased at least one register it requires.
+  const next=rules.map((row,i)=>all.filter(k=>k>=i || needs[k].some(([j])=>row[j]>0n)));
+  function select(s,previous=-1) {
+    outer: for (const i of next[previous]||all) {
+      for (const [j,v] of needs[i]) if (s.x[j]<v) continue outer;
+      return i;
     }
     return -1;
   }
   function tick(s,i=select(s)) {
-    for (let j=0;j<basis.length;j++) s.x[j]+=rules[i][j];
+    for (const [j,v] of writes[i]) s.x[j]+=v;
     s.steps++;
   }
-  return {basis,select,tick,seed:n=>({x:vector(n),steps:0n})};
+  return {needs,select,tick};
 }
 
+// Keep the controls and pause reason readable even when a counter has
+// thousands of digits. The timeline retains the exact, copyable numbers.
+function shortCount(n) {
+  const d=String(n);
+  return d.length<=15?n.toLocaleString('en-US'):`${d[0]}.${d.slice(1,5)}… × ${powerText(10,BigInt(d.length-1))}`;
+}
+function registerPower(p,n) {
+  const d=String(n);
+  return powerText(p,d.length>12?`${d.slice(0,4)}…${d.slice(-3)}`:n);
+}
 const machineLabels=['2','3','7','5','P · 19','T · 11','C · 17','X · 13','Y · 29','B · 23','D · 37','R · 31'];
 function machineTick(s) { advance(s,'single'); }
 function timeline(host,seek) {
@@ -88,7 +141,7 @@ function timeline(host,seek) {
     <input type="range" min="0" value="0" aria-label="Step in recorded run">
     <form class="seek"><label>Step <input inputmode="numeric" pattern="[0-9]+" required></label><span></span><button>Go</button></form>
     <div class="time-head"><span class="extent"></span><select aria-label="Chart time scale"><option>Whole run</option><option>Nearby steps</option></select></div>
-    <div class="cycle-note"></div><div class="tracks"></div><small>Prime exponents, each scaled independently. Select a point on a line to seek. The vertical line marks the current step.</small>
+    <div class="cycle-note"></div><div class="tracks"></div><small>Register exponents, each scaled independently. Select a point on a line to seek. The vertical line marks the current step.</small>
     <details hidden><summary>Full step and register values</summary><div></div></details>`;
   const find=q=>host.querySelector(q),slider=find('[type=range]'),input=find('.seek input'),mode=find('select');
   const tracks=find('.tracks');
@@ -133,7 +186,7 @@ function timeline(host,seek) {
     const cursor=Number((pos-first)*10000n/(span||1n))/100;
     const {state,cycle}=run.checkpoint(pos);
     find('.cycle-note').textContent=cycle?
-      `Repeated block · ${cycle.period} steps per pass · pass ${short((pos-state.steps)/cycle.period+1n)} of ${short(cycle.count)}`:'';
+      `Repeated block · ${shortCount(cycle.period)} steps per pass · pass ${short((pos-state.steps)/cycle.period+1n)} of ${short(cycle.count)}`:'';
     if (cache?.run!==run || cache.first!==first || cache.last!==last) {
       cache={run,first,last};
       const samples=Array.from({length:count+1},(_,j)=>values(run.at(first+BigInt(j)*span/BigInt(count||1))));
@@ -162,4 +215,4 @@ function timeline(host,seek) {
     });
   };
 }
-if (typeof module!=='undefined') module.exports={RunTrace,counterProgram};
+if (typeof module!=='undefined') module.exports={RunTrace,counterProgram,compileRules};

@@ -25,11 +25,15 @@ function table(headers) {
 function setStatus(title,message,halt) {
   el('headline').textContent=title;
   el('message').textContent=message;
-  for (const id of ['step','digit','scan','batch']) el(id).disabled=halt || !!running;
-  el('pause').hidden=current===guest;
+  for (const id of ['step','digit','scan','batch','fast']) el(id).disabled=halt || !!running;
   el('pause').disabled=!running;
 }
-function guestChoice(n) { return data.guest.findIndex(([a,d])=>n*a%d===0n); }
+function guestInteger(x) {
+  // Avoid expanding a huge accelerated state just to display its decimal form.
+  const bits=x.reduce((n,v,j)=>n+Number(v)*Math.log2(Number(guest.program.basis[j])),0);
+  if (bits>=16384) return null;
+  return x.reduce((n,v,j)=>n*guest.program.basis[j]**v,1n);
+}
 let chart;
 function renderChart(chosen) {
   const raw=current===machine;
@@ -49,9 +53,16 @@ function renderChart(chosen) {
   chart.update(current.state,chosen);
 }
 function renderGuest() {
-  const {n}=guest.state;
-  const chosen=guestChoice(n);
+  const {x}=guest.state;
+  const n=guest.state.n=guestInteger(x);
+  const chosen=guest.program.select(guest.state);
   renderChart(chosen);
+  if (n===null) {
+    setStatus(chosen<0?'Halted':'Large integer',chosen<0?'No integral product.':`Next: #${chosen+1} · ${fractionText(data.guest[chosen])}`,chosen<0);
+    const factors=x.flatMap((v,i)=>v?[registerPower(guest.labels[i],v)]:[]);
+    node('p',`N in factors: ${factors.join(' · ')}`);
+    return;
+  }
   if (chosen===-1) setStatus(`Halted at ${n}`,'No fraction produces an integer.',true);
   else {
     const [a,d]=data.guest[chosen];
@@ -112,38 +123,26 @@ function render() {
   el('direct').setAttribute('aria-pressed',String(!raw));
   el('raw').setAttribute('aria-pressed',String(raw));
   el('digit').hidden=el('scan').hidden=!raw;
-  el('batch').hidden=raw;
+  el('batch').hidden=el('fast').hidden=raw;
+  el('work').textContent=raw?'':guest.work;
   el('undo').disabled=!current.state.steps;
-  showHistory(current.run,current.state,raw?machineLabels:guest.labels,raw?undefined:guest.values);
+  showHistory(current.run,current.state,raw?machineLabels:guest.labels);
   const {steps,note}=current.state;
-  el('count').textContent=`${raw?'Interpreter':'Guest'} step ${steps.toLocaleString('en-US')}${note?' · '+note:''}`;
+  el('count').textContent=`${raw?'Interpreter':'Guest'} step ${shortCount(steps)}${note?' · '+note:''}`;
   if (raw) renderMachine(); else renderGuest();
 }
-function guestTick(state) {
-  const [a,b]=data.guest[guestChoice(state.n)];
-  state.n=state.n*a/b;
-  state.steps++;
-}
 function reset(m) {
-  m.state=m===guest?{n:data.n,steps:0n}:boot(data);
-  m.run=new RunTrace(m.state,m===guest?guestTick:machineTick);
-  if (m!==guest) return;
-  // The guest can contain large unfactored operands. Never treat a composite
-  // cofactor as a prime register. The table still gives the complete integer.
-  const ps=new Set();
-  for (let n of [data.n,...data.guest.flat()]) {
-    for (let p=2n;p*p<=n && p<=10000n;p=p===2n?3n:p+2n) {
-      if (n%p) continue;
-      ps.add(p);while (n%p===0n) n/=p;
-    }
-    if (n>1n && n<=100000000n) ps.add(n);
-  }
-  const basis=[...ps].sort((a,b)=>Number(a-b));
-  guest.labels=basis.map(String);
-  guest.values=({n})=>basis.map(p=>extractPower(n,p)[1]);
+  if (m===guest) {
+    m.program=counterProgram(data.guest,data.n);
+    m.labels=m.program.basis.map(p=>p>100000000n?`[${p}]`:String(p));
+    m.work='';
+    m.state=m.program.seed(data.n);
+  } else m.state=boot(data);
+  m.run=new RunTrace(m.state,m===guest?m.program.tick:machineTick);
 }
 function seek(t) {
-  running=null;
+  pause();
+  if (current===guest) guest.work='';
   current.state=current.run.at(t);
   current.state.note='';render();
 }
@@ -151,24 +150,35 @@ function load() {
   try {
     data=parseProgram(el('program').value,el('input').value);
     el('error').textContent='';
-    running=null;
+    pause();
     reset(guest); reset(machine); render();
   } catch(error) { el('error').textContent=error.message; }
 }
 function step(kind) {
   const {state,run}=current;
   if (current===guest) {
+    if (kind==='fast') {
+      const token=running={};
+      return runGuarded(token,guest.program,state,run,null,(reason,stats)=>{
+        if (token!==running) return;
+        if (reason) running=null;
+        state.note=reason || 'Running…';
+        guest.work=workSummary(stats);
+        render();
+      });
+    }
+    guest.work='';
     const seen=new Map();
     for (let j=0;j<(kind==='batch'?1000:1);j++) {
-      const i=guestChoice(state.n);
+      const i=guest.program.select(state);
       if (i<0) break;
-      if (kind==='batch' && state.n>=(1n<<16384n)) {state.note='Batch size limit';break;}
-      seen.set(state.n,state.steps);
-      guestTick(state);
+      if (kind==='batch' && guestInteger(state.x)===null) {state.note='Batch size limit';break;}
+      seen.set(state.x.join(),state.steps);
+      guest.program.tick(state,i);
       state.note=`Applied #${i+1}`;
       if (state.steps%64n===0n) run.save(state);
-      if (seen.has(state.n)) {
-        const start=seen.get(state.n);
+      if (seen.has(state.x.join())) {
+        const start=seen.get(state.x.join());
         state.note=`Cycle from step ${start} · period ${state.steps-start}`;break;
       }
     }
@@ -206,7 +216,7 @@ for (const id of ['map','whole']) el(id).onclick=()=>{
   render();
 };
 function pause() {
-  if (running) {running=null;current.state.note='Paused';}
+  if (running) {running.cancel?.();running=null;current.state.note='Paused';}
 }
 el('pause').onclick=()=>{pause();render();};
 el('direct').onclick=()=>{pause();current=guest;render()};
@@ -214,6 +224,7 @@ el('raw').onclick=()=>{pause();current=machine;render()};
 el('restart').onclick=()=>seek(0n);
 el('undo').onclick=()=>seek(current.state.steps-1n);
 el('batch').onclick=()=>step('batch');
+el('fast').onclick=()=>step('fast');
 el('step').onclick=()=>step('single');
 el('digit').onclick=()=>step('digit');
 el('scan').onclick=()=>step('scan');
