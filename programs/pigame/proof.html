@@ -92,6 +92,24 @@ The control factor is 89 during expansion, 1 during untagged division or restart
 <p>Row 18 cancels \(x,W\) in pairs, counting them in \(y\). If \(x\) is still positive, row 19 takes one more unit: exactly \(D\) have been subtracted. It increments \(q\) and enters 5. Row 5 restores \(W=D-1\) from \(y\); rows 12–13 drop the mode, subtracting ten from \(q\) precisely when it has reached ten. The modulo test cannot touch the input.</p>
 <p>If \(x\) runs out, the dividend entering the last pairing was below \(D\). Rows 20–21 erase \(W,y\), exposing \(2^q\) with \(q=\lfloor N/D\rfloor\bmod10\). This includes exact multiples: a successful subtraction can leave zero. Every earlier state after restart contains a tag or an odd-prime register. For \(n=0\) the division is \(64/18\), giving 3.</p>
 
+<h2 id="cost">Counting the multiplications</h2>
+<p>Already the division takes at least \(N\) steps: rows 18 and 19 remove one unit of \(x\) at a time. Put \(k=E/2\). In \(E((E-2)!!)^2\) there are at least \(k\) factors of size at least \(k\), counting multiplicities. As \(k\ge 2^{2H+1}\) and \(2^{10}>10^3\),</p>
+\[
+ N\ge k^k > 10^{3(2H+1)k/10}.
+\]
+<p>The table rounds this exponent down. At index 3 the number of steps itself has more than \(3\cdot 10^{671}\) decimal digits.</p>
+<p>For an exact count without expanding those integers, add the costs of the following three phases. Every count includes rows 1 and 2. For example, each use of row 5 costs six multiplications because it creates four factors of 17 and one of 19.</p>
+<ol>
+<li>Start with one step for row 22 (zero with the tag). For each visit to 89, charge \(13e+22\) for rows 16, 17 and 6, where \(e\) starts at zero and updates to \(4e+7\). There are \(H+1\) visits. Add \(H+(n+1)+24(H+1)+7n+6\) for rows 11, 14, 5, 8 and 9 respectively.</li>
+<li>For each descent from \((s,a,b)\) above, add
+\[
+ b(19(s-1)+1)+a(13s-24)+13.
+\]
+The first term includes the transfer of \(y\) back to \(W\). Each of the \(a\) blocks uses rows 14 and 15 once, row 3 exactly \(s-2\) times and row 6 exactly \(2s-4\) times. The remaining 13 steps are two uses of row 9 and one of row 15. Add one step for row 10 after the final descent.</li>
+<li>Write \(N=uD+r\), \(0\le r&lt;D\). Each complete subtraction costs \(7D-5\) steps, including the refill and modulo test. The last pairing and cleanup cost \(D-1+r\). Thus add \(u(7D-5)+D-1+r\).</li>
+</ol>
+<p>For index zero these phases cost \(54+1406+390=1850\). The simulator uses the ordered fractions, not the counting formula or an approximation of π. It reports a digit only when the running integer reaches a subsequent power of two.</p>
+
 <h2>From finite arithmetic to the digit of pi</h2>
 <p>Rocq checks the finite quotient and the cutoff formulas. The theorem <code>first_power</code> checks the ordered integer steps, including failed earlier fractions and the absence of intervening powers of two. The theorem <code>all_powers</code> identifies exactly the reachable power exponents as iterates of the finite digit function, starting with the input. Here is the remaining mathematical argument.</p>
 <p>Put \(\pi_E=N/(10^n D)\). For \(I_j=\int_0^{\pi/2}\sin^j u\,du\), integration by parts gives \(I_j=(j-1)I_{j-2}/j\) for \(j\ge2\), with \(I_0=\pi/2\), \(I_1=1\). Hence</p>

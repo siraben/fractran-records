@@ -105,7 +105,8 @@ function setup(root) {
   }
   function move(kind) {
     const token=job={};
-    let left=kind==='step'?1:kind==='batch'?100:self?100000:1000000;
+    // For Next output, chunk boundaries yield to the browser, never end a run.
+    let left=kind==='step'?1:kind==='batch'?100:self?100000:Infinity;
     function chunk() {
       if (token!==job) return;
       let note='';
@@ -121,7 +122,6 @@ function setup(root) {
           if (state.steps%512n===0n) run.save(state);
           if (kind==='observe' && observe(state)) {left=0;break;}
         }
-        if (!left && kind==='observe' && !observe(state) && select(state)>=0) note='Paused at step limit';
       }
       run.save(state);
       if (!left) job=null;
@@ -162,6 +162,9 @@ function setup(root) {
   }
   if (get('candidate')) get('candidate').oninput=()=>get('start-kind').selectedIndex=1;
   get('query').onsubmit=load;
+  if (get('index')) get('query').onchange=()=>{
+    if (get('query').checkValidity()) get('query').requestSubmit();
+  };
   get('pause').onclick=()=>{job=null;render('Paused');};
   get('back').onclick=()=>seek(state.steps-1n);
   get('restart').onclick=()=>seek(0n);

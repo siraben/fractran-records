@@ -145,7 +145,25 @@ def index(items):
                 'Explore compact FRACTRAN programs with interactive flowcharts, worked examples and Rocq proofs, including a 14-fraction self-interpreter.', ['machine'])
 
 
-def article(slug,data):
+def cost_table(slug, rows):
+    first, result, note = {
+        'primegame': ('Output no.', 'Prime', 'Cumulative from seed 10, excluding the seed as an output.'),
+        'fibonacci': ('Return no.', 'Pair', 'Cumulative from (0, 1). Each return adds the cost of a full update.'),
+        'gcd': ('Inputs', 'GCD', 'From each input pair to halt, including conversion to the output prime.'),
+        'hamming': ('Input', 'Ones', 'From each input exponent to halt.'),
+        'interpreter': ('Guest input', 'Guest result', 'Interpreter steps to halt for the guest [3/2, 1/5], including tape loading and the final failed scan. The middle column shows the guest’s own final integer.'),
+        'rootgame': ('Index', 'Seed', 'Exact counts from a fresh seed to halt. See the <a href="#cost">counting formula</a> below.'),
+        'pigame': ('Index', 'Seed', 'From a fresh, untagged seed to the first subsequent power of two. The tag 89 saves one step. Index 0 is exact; &gt; marks a <a href="#cost">proven lower bound</a>, not a measured count.'),
+    }[slug]
+    lines = ''.join(f'<tr><th scope="row">{esc(str(a))}</th><td>{esc(str(b))}</td><td>{esc(c)}</td></tr>\n'
+                    for a,b,c in rows)
+    return f'''<h3 id="steps">How many steps?</h3>
+<p class="aside">One step is one successful multiplication, including control restoration. {note}</p>
+<table class="costs"><thead><tr><th scope="col">{first}</th><th scope="col">{result}</th><th scope="col">Steps</th></tr></thead>
+<tbody>{lines}</tbody></table>'''
+
+
+def article(slug,data,counts):
     fs = data['fractions']
     is_self = slug=='interpreter'
     buttons = ('<button id="digit">Next digit</button><button id="scan">Next scan</button>' if is_self
@@ -181,11 +199,16 @@ def article(slug,data):
         'interpreter': '<label>Guest program <input id="program" maxlength="2100" value="3/2, 1/5"></label><label>Input N <input id="input" inputmode="numeric" maxlength="30" required value="5"></label>'
     }[slug]
     query = f'<form id="query" class="buttons">{inputs}<button>Load input</button></form><div id="query-error" role="alert"></div>'
+    hint = 'Next output runs until the next observation or halt. Pause to stop early.'
+    if is_self:
+        hint = 'Next scan first loads the guest, then runs to a restart or halt. Back moves one multiplication, even inside an accelerated block. Each click allows 100,000 accelerated iterations. <a href="evaluate.html">Trace the guest directly.</a>'
+    elif slug=='pigame':
+        hint = 'Next output applies one fraction at a time. Only index 0 finishes in practical time. For later digits, use Pause to inspect the run and see the <a href="#steps">step bounds</a> below.'
     body = f'''<main class="entry" data-slug="{slug}">
 <div class="hero"><div class="tag">{heading} · <a href="./">All programs</a></div>
 <h1>{esc(data['title'])}</h1><p class="intro">{esc(data['summary'])}</p>
 <p class="aside">{note}</p>
-<div class="actions"><a href="#run">Trace</a><a href="#listing">Listing</a><a href="#proof">Proof</a><a href="{source}{data['proof']}">Rocq ↗</a></div></div>
+<div class="actions"><a href="#run">Trace</a><a href="#steps">Step counts</a><a href="#listing">Listing</a><a href="#proof">Proof</a><a href="{source}{data['proof']}">Rocq ↗</a></div></div>
 <section id="run"><h2>Follow the program</h2><p>{esc(data['output'])}</p>
 {query}<p class="aside">Start at <span id="seed" data-integer="{'' if is_self else data['seed']}">{seed_text}</span>.</p>
 <div class="switch" role="group" aria-label="Diagram view"><button id="map" aria-pressed="true">Flowchart</button><button id="whole" aria-pressed="false">Priority order</button><button id="choices" aria-pressed="false">Control node</button></div>
@@ -200,21 +223,24 @@ def article(slug,data):
 <div aria-live="polite"><div class="tag" id="position"></div><div id="factors"></div><div id="value"></div><div id="observation"></div><div id="operation"></div></div>
 <div id="timeline"></div></div>
 <noscript>Enable JavaScript for the flowchart and controls. The listing and proof are below.</noscript>
-<p class="aside">{'Next scan first loads the guest, then runs to a restart or halt. Back moves one multiplication, even inside an accelerated block. Each click allows 100,000 accelerated iterations. <a href="evaluate.html">Trace the guest directly.</a>' if is_self else 'Next output stops at the next observation, halt or 1,000,000 steps. Click again to continue. Reset rewinds without deleting the timeline.'}</p>
+<p class="aside">{hint}</p>
+{cost_table(slug, counts)}
 <h3 id="listing">The {count(data)}</h3><ol class="listing factored">{listing}</ol>
 <details><summary>Decimal fractions</summary><ol class="listing decimal">{decimals}</ol></details>
 <p class="aside"><a href="{source}{data['source']}">Program source ↗</a>{' · <a href="'+source+'programs/prime-search/EIGHT.md">Search and reconstruction ↗</a>' if slug=='primegame' else ''}</p></section>
 <section id="proof">{data['article']}
 <aside class="scope"><h3>What Rocq checks</h3><p>{esc(data['formal'])}</p>
 <a href="{source}{data['proof']}">Read the formal proof ↗</a></aside></section></main>'''
-    return page(data['title'],body,data['summary'],['machine','trace','timeline'] if is_self else ['timeline'])
+    scripts = ['machine','trace'] if is_self else []
+    return page(data['title'],body,data['summary'],scripts+['timeline'])
 
 
 def pages():
     items = dict(entries())
     yield 'index.html',index(items)
+    counts = json.loads(subprocess.check_output(['node','step_counts.cjs'], cwd=ROOT))
     for slug,data in items.items():
-        yield f'{slug}.html',article(slug,data)
+        yield f'{slug}.html',article(slug,data,counts[slug])
 
 
 if __name__=='__main__':

@@ -199,6 +199,10 @@ header { flex-wrap:wrap }
 .entry pre,.katex-display,.entry table { overflow-x:auto; overflow-y:hidden }
 .entry pre { padding:1rem; background:#f0f4f2; font-size:.92rem }
 .entry table { display:block; width:fit-content; max-width:100%; margin:1.5rem auto; font-size:1rem }
+.entry .costs { width:100%; font-variant-numeric:tabular-nums }
+.costs th,.costs td { text-align:right; white-space:nowrap; width:33% }
+.costs th:first-child { text-align:left }
+.costs tbody th { font-weight:400 }
 .entry td,.entry th { padding:.48rem .85rem; white-space:nowrap }
 .entry caption { text-align:left; font: .88rem/1.6 var(--sans); color:var(--sea) }
 .entry .katex,.catalog .katex { font-size:1.05em; overflow-wrap:normal; position:relative }

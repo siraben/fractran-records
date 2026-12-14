@@ -37,5 +37,13 @@
 <p>After the final \(r\) pairs, \(w=0\), \(t=r\) and \(b=2k-r&gt;0\). Rule 11 can therefore spend one \(b\) to enter mode 2. The same refill loop used after a successful subtraction moves all \(t\) back to \(b\), leaving \(2k-1\) units. Further visits consume one \(b\) apiece until none remain. No separate instruction is needed to erase \(t\).</p>
 <p>Only now can rule 12 divide out groups of ten twos. It leaves \(2^{k\bmod10}\). Every earlier row requires an odd prime, so the machine halts. The proof in Rocq checks these priority decisions on the original integer products, including the modulo-nine exception.</p>
 
+<h2 id="cost">Counting the multiplications</h2>
+<p>Put \(M=2\cdot100^n\) and \(k=\lfloor\sqrt M\rfloor\). The exact cost, including every use of row 1, is</p>
+\[
+ 1+\sum_{j=0}^{n-1}(48\cdot100^j+4)+4M+2k+\lfloor k/10\rfloor.
+\]
+<p>Each scaling round costs \(4+4x+2+2(10x-1)=24x+4\), with \(x=2\cdot100^j\). Row 8 costs one more step. Successful subtraction \(q\) costs \(8q+2\), including the refill. Summing from zero to \(k-1\) gives \(4k^2-2k\). The last pairing and cleanup cost \(4r+4k\), where \(r=M-k^2\). Finally row 12 fires \(\lfloor k/10\rfloor\) times.</p>
+<p>The table uses this formula. The simulator instead follows the fractions until none applies, then reads the exponent of 2.</p>
+
 <h2>Comparison</h2>
 <p>Khushi Kaushik, Tommy Murphy and David Weed give a 59-fraction program in <a href="https://www.irishmathsoc.org/bull95/wef/Articles/Fractran/Fractran-wef.pdf#page=6">“Computing √2 with FRACTRAN”, Theorem A, p. 28</a> (Irish Math. Soc. Bulletin 95, 2025). The comparison uses their seed and halting convention. Their construction uses a product approximation; this one computes an integer square root. The cost is still exponential in the index: even the pairing steps alone process on the order of \(100^n\) units. The twelve fractions do not establish a minimum.</p>

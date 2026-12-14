@@ -17,7 +17,7 @@
 <div class="hero"><div class="tag">24 → 14 fractions · <a href="./">All programs</a></div>
 <h1>Self-interpreter</h1><p class="intro">Run a FRACTRAN program encoded in the prime exponents of a single integer.</p>
 <p class="aside">Reference: <a href="https://codegolf.stackexchange.com/a/246682">benrg, 24 fractions</a> (different input encoding).</p>
-<div class="actions"><a href="#run">Trace</a><a href="#listing">Listing</a><a href="#proof">Proof</a><a href="https://github.com/siraben/fractran-records/blob/main/proof/SharedTheorem.v">Rocq ↗</a></div></div>
+<div class="actions"><a href="#run">Trace</a><a href="#steps">Step counts</a><a href="#listing">Listing</a><a href="#proof">Proof</a><a href="https://github.com/siraben/fractran-records/blob/main/proof/SharedTheorem.v">Rocq ↗</a></div></div>
 <section id="run"><h2>Follow the program</h2><p>At the start of a full scan, X holds the guest integer. A halt means the guest halts.</p>
 <form id="query" class="buttons"><label>Guest program <input id="program" maxlength="2100" value="3/2, 1/5"></label><label>Input N <input id="input" inputmode="numeric" maxlength="30" required value="5"></label><button>Load input</button></form><div id="query-error" role="alert"></div><p class="aside">Start at <span id="seed" data-integer=""><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>7</mn><mn>8</mn></msup><mo>⋅</mo><mn>11</mn><mo>⋅</mo><msup><mn>17</mn><mn>294912</mn></msup><mo>⋅</mo><msup><mn>29</mn><mn>5</mn></msup><mo>⋅</mo><msup><mn>37</mn><mn>9</mn></msup></mrow><annotation encoding="application/x-tex">7^8\cdot 11\cdot 17^{294912}\cdot 29^5\cdot 37^{9}</annotation></semantics></math></span></span>.</p>
 <div class="switch" role="group" aria-label="Diagram view"><button id="map" aria-pressed="true">Flowchart</button><button id="whole" aria-pressed="false">Priority order</button><button id="choices" aria-pressed="false">Control node</button></div>
@@ -33,6 +33,19 @@
 <div id="timeline"></div></div>
 <noscript>Enable JavaScript for the flowchart and controls. The listing and proof are below.</noscript>
 <p class="aside">Next scan first loads the guest, then runs to a restart or halt. Back moves one multiplication, even inside an accelerated block. Each click allows 100,000 accelerated iterations. <a href="evaluate.html">Trace the guest directly.</a></p>
+<h3 id="steps">How many steps?</h3>
+<p class="aside">One step is one successful multiplication, including control restoration. Interpreter steps to halt for the guest [3/2, 1/5], including tape loading and the final failed scan. The middle column shows the guest’s own final integer.</p>
+<table class="costs"><thead><tr><th scope="col">Guest input</th><th scope="col">Guest result</th><th scope="col">Steps</th></tr></thead>
+<tbody><tr><th scope="row">1</th><td>1</td><td>10,912,406</td></tr>
+<tr><th scope="row">2</th><td>3</td><td>21,826,353</td></tr>
+<tr><th scope="row">3</th><td>3</td><td>10,913,664</td></tr>
+<tr><th scope="row">4</th><td>9</td><td>32,746,083</td></tr>
+<tr><th scope="row">5</th><td>1</td><td>21,827,299</td></tr>
+<tr><th scope="row">6</th><td>9</td><td>21,832,305</td></tr>
+<tr><th scope="row">8</th><td>27</td><td>43,684,251</td></tr>
+<tr><th scope="row">10</th><td>3</td><td>32,751,884</td></tr>
+<tr><th scope="row">16</th><td>81</td><td>54,679,911</td></tr>
+</tbody></table>
 <h3 id="listing">The 14 fractions</h3><ol class="listing factored"><li>\(\dfrac{2}{3}\)</li><li>\(\dfrac{7}{5}\)</li><li>\(\dfrac{3^{6}\cdot 11\cdot 19\cdot 37}{7^{6}\cdot 17\cdot 31}\)</li><li>\(\dfrac{5^{8}}{7^{8}\cdot 13}\)</li><li>\(\dfrac{5^{8}\cdot 11^{2}}{7^{8}\cdot 17}\)</li><li>\(\dfrac{3\cdot 5^{7}\cdot 13}{2\cdot 7^{7}\cdot 29}\)</li><li>\(\dfrac{3^{6}\cdot 5^{2}}{2^{6}\cdot 7^{2}\cdot 29}\)</li><li>\(\dfrac{3^{4}\cdot 5^{4}\cdot 13\cdot 31}{2^{4}\cdot 7^{4}\cdot 23\cdot 37}\)</li><li>\(\dfrac{3^{2}\cdot 5^{6}\cdot 13\cdot 29}{2^{4}\cdot 7^{4}\cdot 23}\)</li><li>\(\dfrac{3^{5}\cdot 5^{2}\cdot 17\cdot 19^{2}}{2^{5}\cdot 7^{2}\cdot 11^{4}}\)</li><li>\(\dfrac{5^{6}\cdot 17}{2^{5}\cdot 7\cdot 11^{2}}\)</li><li>\(\dfrac{3^{5}\cdot 5^{2}\cdot 23}{2^{5}\cdot 7^{2}\cdot 13}\)</li><li>\(\dfrac{3^{3}\cdot 5\cdot 11}{2^{4}\cdot 19}\)</li><li>\(\dfrac{3\cdot 5^{3}}{7^{4}}\)</li></ol>
 <details><summary>Decimal fractions</summary><ol class="listing decimal"><li><code>2/3</code></li><li><code>7/5</code></li><li><code>5637357/62001023</code></li><li><code>390625/74942413</code></li><li><code>47265625/98001617</code></li><li><code>3046875/47765494</code></li><li><code>18225/90944</code></li><li><code>20401875/32692016</code></li><li><code>53015625/883568</code></li><li><code>37282275/22957088</code></li><li><code>265625/27104</code></li><li><code>139725/20384</code></li><li><code>1485/304</code></li><li><code>375/2401</code></li></ol></details>
 <p class="aside"><a href="https://github.com/siraben/fractran-records/blob/main/program.py">Program source ↗</a></p></section>

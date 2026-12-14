@@ -11,6 +11,22 @@ assert.equal(fractionText([4719n,1n]),'3·11²·13');
 const {controls,controlPart,outgoing} = require('./docs/control.js');
 Object.assign(globalThis,{controlPart,controls});
 const katex = require('./docs/vendor/katex/katex.min.js');
+const {counterProgram}=require('./docs/timeline.js');
+// Nontrivial digit queries must follow the same priorities as the literal
+// integer program, including the optional 89 tag and restoration rows.
+for (const [slug,seed] of [['pigame',8n],['pigame',89n*8n],['rootgame',173n*16n]]) {
+  const pairs=require(`./programs/${slug}/program.json`).fractions.map(f=>f.split('/').map(BigInt));
+  const m=counterProgram(pairs),s=m.seed(seed);
+  let n=seed;
+  for (let step=0;step<5000;step++) {
+    const i=pairs.findIndex(([a,b])=>n*a%b===0n);
+    assert(i>=0);
+    assert.equal(m.select(s),i);
+    n=n*pairs[i][0]/pairs[i][1];
+    m.tick(s);
+  }
+  assert.equal(m.basis.reduce((v,p,i)=>v*p**BigInt(s.x[i]),1n),n);
+}
 const {parseProgram,boot,choose,advance} = require('./docs/machine.js');
 for (const slug of ['index','evaluate',...Object.keys(controls)]) {
   const html=fs.readFileSync(`docs/${slug}.html`,'utf8');
@@ -25,6 +41,7 @@ for (const slug of ['index','evaluate',...Object.keys(controls)]) {
 for (const [slug,ps] of Object.entries(controls)) {
   const path=`docs/${slug}.html`;
   const html=fs.readFileSync(path,'utf8');
+  assert(html.includes('<table class="costs">'),slug);
   const pairs=[...html.matchAll(/<li><code>(\d+)\/(\d+)<\/code><\/li>/g)].map(m=>[BigInt(m[1]),BigInt(m[2])]);
   assert(pairs.length>0);
   const listing=html.split('<ol class="listing factored">')[1].split('</ol>')[0];
