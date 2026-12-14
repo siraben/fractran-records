@@ -1,8 +1,9 @@
 ROCQ ?= rocq
 COMPILE = $(ROCQ) compile -Q proof Fractran
-.PHONY: all check test clean regen
+.PHONY: all check test research clean regen
+RESEARCH_VO = research/runtime/gcd/Linear.vo research/runtime/fibonacci/Faster.vo research/runtime/hamming/Proof.vo
 ENTRIES = $(patsubst programs/%/program.json,%,$(wildcard programs/*/program.json))
-all: proof/SharedTheorem.vo $(ENTRIES:%=programs/%/Proof.vo)
+all: proof/SharedTheorem.vo $(ENTRIES:%=programs/%/Proof.vo) $(RESEARCH_VO)
 
 regen:
 	python3 proof/generate.py > proof/SharedMachine.v.tmp && mv proof/SharedMachine.v.tmp proof/SharedMachine.v
@@ -10,6 +11,8 @@ regen:
 
 programs/%/Proof.vo: programs/%/Proof.v proof/Timed.vo proof/Monomial.vo
 	$(COMPILE) -Q $(@D) Gallery.$* $<
+research/runtime/%.vo: research/runtime/%.v proof/Timed.vo proof/Monomial.vo
+	$(COMPILE) -Q research/runtime Research $<
 proof/%.vo: proof/%.v
 	$(COMPILE) $<
 proof/Monomial.vo proof/Raw.vo proof/Simulation.vo proof/SharedMachine.vo: proof/Semantics.vo
@@ -35,9 +38,19 @@ test:
 	node test_gallery.cjs
 	node test_timeline.cjs
 	node test_accelerate.cjs
+	node test_experiments.cjs
+research:
+	set -e; for slug in hamming fibonacci primegame rootgame pigame; do python3 research/runtime/$$slug/check.py; done
+	python3 research/runtime/gcd/compare.py
+	python3 research/runtime/interpreter/check.py --article
+	python3 research/runtime/pigame/bounds.py
+	node research/runtime/rootgame/zero.cjs
+	node research/runtime/pigame/third.cjs
 check: test all
 	rocqchk -silent -Q proof Fractran Fractran.SharedTheorem
 	set -e; for slug in $(ENTRIES); do rocqchk -silent -Q proof Fractran -Q programs/$$slug Gallery.$$slug Gallery.$$slug.Proof; done
+	rocqchk -silent -Q proof Fractran -Q research/runtime Research Research.gcd.Linear Research.fibonacci.Faster Research.hamming.Proof
 clean:
+	rm -f research/runtime/*/*.vo research/runtime/*/*.glob research/runtime/*/*.vos research/runtime/*/*.vok research/runtime/*/.*.aux
 	rm -f programs/*/*.vo programs/*/*.glob programs/*/*.vos programs/*/*.vok programs/*/.*.aux
 	rm -f proof/*Machine.v.tmp proof/*.vo proof/*.glob proof/*.vos proof/*.vok proof/.*.aux .lia.cache .nia.cache

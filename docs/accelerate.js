@@ -10,13 +10,13 @@ const compileAccelerated=typeof module==='undefined'?compileRules:require('./tim
 // lo[j] and hi[j] are the distances the entry state can move down or up
 // in register j before a decision in this block might change. They apply
 // simultaneously. null means that no upper bound was observed.
-function guardedRunner(rules,state,watch=null) {
+function guardedRunner(rules,state,watch=null,growthBits=16384n) {
   const {needs,select,tick}=compileAccelerated(rules);
   const history=[];
   // A growing program can exhaust browser memory in seconds once loops
-  // collapse. Pause after 16 Kibits of additional step-counter magnitude;
-  // resuming starts a fresh allowance. There is no fixed step-count limit.
-  const ceiling=(state.steps+1n)<<16384n;
+  // collapse. Endpoint-only runs have room for larger registers because
+  // they retain no history. Resuming starts a fresh growth allowance.
+  const ceiling=(state.steps+1n)<<growthBits;
   let previous=-1;
   const stats={literal:0n,blocks:0n,skipped:0n,nested:0n};
   function guard(i) {
@@ -119,29 +119,31 @@ function guardedRunner(rules,state,watch=null) {
 // One outstanding message at a time bounds the queue when the tab is hidden.
 // The UI always owns a complete, seekable prefix, including on cancellation.
 if (workerContext) {
-  let runner,state;
+  let runner,state,record;
   self.onmessage=({data})=>{
     if (data) {
       state=data.state;
-      runner=guardedRunner(data.rules,state,data.watch);
+      record=data.record;
+      runner=guardedRunner(data.rules,state,data.watch,data.growthBits);
     }
     const points=[];
-    const reason=runner.chunk(2048,(s,cycle)=>points.push([{x:s.x.slice(),steps:s.steps},cycle]));
+    const reason=runner.chunk(2048,record?(s,cycle)=>points.push([{x:s.x.slice(),steps:s.steps},cycle]):()=>{});
     self.postMessage({state,points,reason,stats:runner.stats});
   };
 }
 
 function runGuarded(token,program,state,trace,watch,update) {
-  const save=(s,c)=>trace.save(s,c);
-  const runner=guardedRunner(program.rules,state,watch);
-  const startPoints=trace.points.length;
+  const save=trace?(s,c)=>trace.save(s,c):()=>{};
+  const growthBits=trace?16384n:65536n;
+  const runner=guardedRunner(program.rules,state,watch,growthBits);
+  const startPoints=trace?.points.length;
   let worker,timer,stopped=false;
   token.cancel=()=>{stopped=true;worker?.terminate();clearTimeout(timer);};
   function report(reason,stats) {
     save(state);
     // Avoid filling the tab with checkpoints on programs that keep
     // producing distinct, non-translatable blocks. Resume is always possible.
-    if (!reason && trace.points.length-startPoints>=180000)
+    if (trace && !reason && trace.points.length-startPoints>=180000)
       reason='Paused · large trace · resume to continue';
     if (reason) token.cancel();
     update(reason,stats);
@@ -169,7 +171,7 @@ function runGuarded(token,program,state,trace,watch,update) {
   worker.onerror=()=>{
     if (!stopped) report('Worker stopped. Resume from this checkpoint.',runner.stats);
   };
-  worker.postMessage({rules:program.rules,state,watch});
+  worker.postMessage({rules:program.rules,state,watch,record:!!trace,growthBits});
 }
 function workSummary({literal,blocks,skipped,nested}) {
   return `${shortCount(literal)} individual · ${shortCount(skipped)} steps in ${shortCount(blocks)} guarded jumps`+

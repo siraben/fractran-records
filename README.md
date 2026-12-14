@@ -24,9 +24,15 @@ The timeline plots prime exponents and lets you seek to any recorded multiplicat
 
 ¹ The interpreter uses a different input encoding from [benrg’s 24-fraction program](https://codegolf.stackexchange.com/a/246682).
 
-² Eight is minimal under the [comparison and reload conditions](https://siraben.github.io/fractran-records/gcd.html#minimality). Global minimality is open.
+² Eight is minimal under the [comparison and reload conditions](https://siraben.github.io/fractran-records/gcd.html#minimality). A different, seven-fraction construction is now verified. The unrestricted minimum is between four and seven.
 
 For PIGAME the [article](https://siraben.github.io/fractran-records/pigame.html#proof) proves the analytic comparison with π separately. Counts refer to the specified input and output conventions. None is a claim of global minimality.
+
+## Faster listings
+
+[Run the alternatives](https://siraben.github.io/fractran-records/runtime.html) · [Results, proofs and reproduction](research/runtime/)
+
+All seven programs have faster alternatives at the same fraction count. GCD improves from quadratic to linear worst-case time, ROOTGAME from $\Theta(100^n)$ to $\Theta(10^n)$, and PIGAME from $\log\log T=\Theta(10^n)$ to $\Theta(n)$. There are also seven-fraction GCD and 21-fraction PIGAME variants. The GCD, Fibonacci and Hamming-weight alternatives have Rocq proofs; the other four are research constructions. The bounds below describe the original gallery listings.
 
 ## Runtime bounds
 
@@ -127,7 +133,7 @@ exactly 1, so it restarts the guest at 1. Neither fraction works there.
 ## Verification
 
 `nix flake check` runs the Python and Node tests, checks the generated pages,
-compiles all seven formalizations and checks them independently with `rocqchk`.
+compiles the seven gallery formalizations and three additional runtime proof files and checks them independently with `rocqchk`.
 The optional synthesis and exhaustive search programs are separate from this check.
 
 For the interpreter, [SharedTheorem.v](proof/SharedTheorem.v) proves halting equivalence for every

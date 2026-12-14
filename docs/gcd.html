@@ -33,7 +33,7 @@
 <noscript>Enable JavaScript for the flowchart and controls. The listing and proof are below.</noscript>
 <p class="aside">Next output repeats a block at once only when the same fractions must win and no output can be missed. Uncheck Accelerate loops for literal execution. Step and 100 steps always run literally. Very large traces pause to limit memory use. Press Next output again to resume.</p>
 <h3 id="steps">How many steps?</h3>
-<p>For maximum input exponent \(M\ge1\), the worst case is \(3M(M+1)/2+1\). <a href="#cost">Runtime proof</a></p>
+<p>For maximum input exponent \(M\ge1\), the worst case is \(3M(M+1)/2+1\). <a href="#cost">Runtime proof</a> · <a href="runtime.html#gcd">Try faster listings</a></p>
 <p class="aside">One step is one successful multiplication, including control restoration. From each input pair to halt, including conversion to the output prime.</p>
 <table class="costs"><thead><tr><th scope="col">Inputs</th><th scope="col">GCD</th><th scope="col">Steps</th></tr></thead>
 <tbody><tr><th scope="row">(0, 0)</th><td>0</td><td>0</td></tr>
@@ -49,7 +49,7 @@
 <details><summary>Decimal fractions</summary><ol class="listing decimal"><li><code>26/77</code></li><li><code>39/35</code></li><li><code>7/13</code></li><li><code>2/7</code></li><li><code>11/6</code></li><li><code>5/2</code></li><li><code>5/3</code></li><li><code>7/11</code></li></ol></details>
 <p class="aside"><a href="https://github.com/siraben/fractran-records/blob/main/programs/gcd/program.json">Program source ↗</a></p></section>
 <section id="proof"><h2>One subtraction per round</h2>
-<p>Start at \(2^a3^b\), with \(a,b\ge 0\). The answer is the <em>entire</em> halted integer \(5^{\gcd(a,b)}\), with \(\gcd(0,0)=0\). The objective is the number of fractions, not the number of steps. The global minimum lies between <strong>four and eight</strong> inclusive. Eight is optimal under the comparison and reload conditions below; the global question for four through seven remains open.</p>
+<p>Start at \(2^a3^b\), with \(a,b\ge 0\). The answer is the <em>entire</em> halted integer \(5^{\gcd(a,b)}\), with \(\gcd(0,0)=0\). The global minimum lies between <strong>four and seven</strong> inclusive. Eight is optimal under the comparison and reload conditions below. A <a href="runtime.html#gcd">seven-fraction construction</a> keeps the difference in place instead of reloading it, so it falls outside those conditions. Its linear bound and correctness are proved in <a href="https://github.com/siraben/fractran-records/blob/main/research/runtime/gcd/Linear.v">Linear.v</a>. Whether four, five or six suffice remains open.</p>
 <p>Put \(m=\min(a,b)\) and \(d=|a-b|\). Without a control factor, row 5 repeatedly trades a pair \(2\cdot3\) for an 11. Rows 6 and 7 then trade each remaining 2 or 3 for a 5. Thus the state is \(11^m5^d\) after \(m+d\) steps. If \(m=0\), nothing applies: the answer is already there. In particular the input 1 halts immediately.</p>
 <p>Otherwise row 8 trades one 11 for the control factor 7. The first four rows now outrank the comparison:</p>
 <table><thead><tr><th>Rows</th><th>Effect</th><th>Repetitions</th></tr></thead><tbody>
