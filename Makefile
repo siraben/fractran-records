@@ -1,7 +1,8 @@
 ROCQ ?= rocq
 COMPILE = $(ROCQ) compile -Q proof Fractran
 .PHONY: all check test research clean regen
-RESEARCH_VO = research/runtime/gcd/Linear.vo research/runtime/fibonacci/Faster.vo research/runtime/hamming/Proof.vo
+RESEARCH_MODULES = gcd/Linear fibonacci/Faster hamming/Proof rootgame/Digits primegame/Odd interpreter/Biased interpreter/Runtime
+RESEARCH_VO = $(RESEARCH_MODULES:%=research/runtime/%.vo)
 ENTRIES = $(patsubst programs/%/program.json,%,$(wildcard programs/*/program.json))
 all: proof/SharedTheorem.vo $(ENTRIES:%=programs/%/Proof.vo) $(RESEARCH_VO)
 
@@ -11,6 +12,8 @@ regen:
 
 programs/%/Proof.vo: programs/%/Proof.v proof/Timed.vo proof/Monomial.vo
 	$(COMPILE) -Q $(@D) Gallery.$* $<
+research/runtime/interpreter/Biased.vo: proof/Scan.vo
+research/runtime/interpreter/Runtime.vo: research/runtime/interpreter/Biased.vo proof/SharedScan.vo
 research/runtime/%.vo: research/runtime/%.v proof/Timed.vo proof/Monomial.vo
 	$(COMPILE) -Q research/runtime Research $<
 proof/%.vo: proof/%.v
@@ -38,7 +41,6 @@ test:
 	node test_gallery.cjs
 	node test_timeline.cjs
 	node test_accelerate.cjs
-	node test_experiments.cjs
 research:
 	set -e; for slug in hamming fibonacci primegame rootgame pigame; do python3 research/runtime/$$slug/check.py; done
 	python3 research/runtime/gcd/compare.py
@@ -49,7 +51,7 @@ research:
 check: test all
 	rocqchk -silent -Q proof Fractran Fractran.SharedTheorem
 	set -e; for slug in $(ENTRIES); do rocqchk -silent -Q proof Fractran -Q programs/$$slug Gallery.$$slug Gallery.$$slug.Proof; done
-	rocqchk -silent -Q proof Fractran -Q research/runtime Research Research.gcd.Linear Research.fibonacci.Faster Research.hamming.Proof
+	rocqchk -silent -Q proof Fractran -Q research/runtime Research $(addprefix Research.,$(subst /,.,$(RESEARCH_MODULES)))
 clean:
 	rm -f research/runtime/*/*.vo research/runtime/*/*.glob research/runtime/*/*.vos research/runtime/*/*.vok research/runtime/*/.*.aux
 	rm -f programs/*/*.vo programs/*/*.glob programs/*/*.vos programs/*/*.vok programs/*/.*.aux

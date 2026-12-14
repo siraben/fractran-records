@@ -53,6 +53,23 @@ Proof.
     + apply Z.mod_divide; [assumption|now apply Z.eqb_eq].
 Qed.
 
+(* The same obstruction can also certify that a whole prefix fails. *)
+Fixpoint blocked (g:program) (b k:Z) := match g with
+ | []=>true
+ | (a,d)::tail => let f:=Z.pos d/Z.gcd (Z.pos d) (k^10) in
+    (negb (f=?0) && (Z.pos d mod f =? 0) && (Z.gcd f k =? 1) &&
+     negb (b*Z.pos a mod f =? 0) && blocked tail b k)%bool end.
+Lemma blocked_sound g b k m : supported k m -> blocked g b k=true -> guest g (m*b)=None.
+Proof.
+  intro S. induction g as [|[a d] g IH]; [reflexivity|]. cbn [blocked guest].
+  set (f:=Z.pos d/Z.gcd (Z.pos d) (k^10)).
+  rewrite !Bool.andb_true_iff,!Bool.negb_true_iff,!Z.eqb_neq,!Z.eqb_eq.
+  intros [[[[F D] G] V] T]. rewrite <- Z.mul_assoc.
+  destruct (m*(b*Z.pos a) mod Z.pos d =? 0) eqn:E; [|auto].
+  apply Z.eqb_eq, Z.mod_divide in E; [|lia]. exfalso. apply V,Z.mod_divide;[lia|].
+  apply Z.mod_divide in D; [|lia]. apply Gauss with m; [eapply Z.divide_trans;[exact D|exact E]|auto].
+Qed.
+
 (* Split a monomial into a literal b, a variable part m and its support k. *)
 Ltac parts z :=
   lazymatch z with

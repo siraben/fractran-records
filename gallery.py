@@ -8,7 +8,6 @@ import subprocess
 
 from compact import factor
 from program import encode, fractions, rules
-from research.runtime.page import runtime_page
 
 ROOT = Path(__file__).resolve().parent
 SITE = ROOT / 'docs'
@@ -137,8 +136,7 @@ def index(items):
     return page('Gallery',f'''<main class="catalog">
 <div class="hero"><div class="tag">Program gallery</div><h1>FRACTRAN Records</h1>
 <p class="intro">Take a positive integer. Multiply it by the first fraction that gives an integer, then try the list again from the beginning. If no fraction works, stop.</p>
-<p>Start with the self-interpreter: fourteen fractions run a program encoded in the input itself. An arrow between counts means reference → current listing, not a lower bound.</p>
-<a href="runtime.html">Compare faster experimental listings →</a></div>
+<p>Start with the self-interpreter: fourteen fractions run a program encoded in the input itself. An arrow between counts means reference → current listing, not a lower bound.</p></div>
 <div class="cards">{''.join(cards)}</div>
 <section><h2>Reading a flowchart</h2>
 <p>Conway’s adder starts at \\(2^a 3^b\\). Each trip around the loop trades one factor of 3 for one factor of 2. The last number is \\(2^{{a+b}}\\).</p>
@@ -169,7 +167,7 @@ def cost_table(slug, rows):
     lines = ''.join(f'<tr><th scope="row">{esc(str(a))}</th><td>{esc(str(b))}</td><td>{esc(c)}</td></tr>\n'
                     for a,b,c in rows)
     return f'''<h3 id="steps">How many steps?</h3>
-<p>{bound} <a href="#cost">Runtime proof</a> · <a href="runtime.html#{slug}">Try faster listings</a></p>
+<p>{bound} <a href="#cost">Runtime proof</a></p>
 <p class="aside">One step is one successful multiplication, including control restoration. {note}</p>
 <table class="costs"><thead><tr><th scope="col">{first}</th><th scope="col">{result}</th><th scope="col">Steps</th></tr></thead>
 <tbody>{lines}</tbody></table>'''
@@ -253,7 +251,6 @@ def article(slug,data,counts):
 def pages():
     items = dict(entries())
     yield 'index.html',index(items)
-    yield 'runtime.html',runtime_page(items,page,REPO)
     counts = json.loads(subprocess.check_output(['node','step_counts.cjs'], cwd=ROOT))
     for slug,data in items.items():
         yield f'{slug}.html',article(slug,data,counts[slug])

@@ -1,6 +1,6 @@
 # Runtime at fixed fraction count
 
-[Run the experiments](https://siraben.github.io/fractran-records/runtime.html) · [Gallery baselines](../../README.md#runtime-bounds)
+[Gallery baselines](../../README.md#runtime-bounds)
 
 Each first alternative uses exactly as many fractions as the corresponding gallery listing. The seeds, first-applicable rule, output test and halting requirements are unchanged. One step is a successful multiplication, including restoration. Larger numerator and denominator powers are allowed. These are upper bounds on what can be achieved, not claims of global optimality.
 
@@ -23,6 +23,6 @@ Each first alternative uses exactly as many fractions as the corresponding galle
 
 ## Evidence
 
-The GCD, Hamming-weight and Fibonacci alternatives have Rocq proofs checked by `make check`. The other four are research constructions with mathematical derivations and executable checks, not Rocq theorems. In particular see the [PIGAME analytic argument](pigame/analytic.md) and the [independent index-3 run](pigame/third.cjs). The galleries and experiments use different listings; the original proofs do not certify the new programs.
+`make check` verifies the Rocq proofs for GCD, Hamming weight, Fibonacci, [all three ROOTGAME variants](rootgame/Digits.v), [PRIMEGAME](primegame/Odd.v) and the [interpreter](interpreter/Runtime.v). The two PIGAME alternatives currently have mathematical derivations and executable checks. In particular see the [PIGAME analytic argument](pigame/analytic.md) and the [independent index-3 run](pigame/third.cjs).
 
-From the repository root, `make research` runs the additional execution checks and analytic certificates. `node test_experiments.cjs` checks the actual listings in the generated comparison page. Its simulator uses the same guard-preserving accelerator as the gallery but stores only current registers and bounded loop history, not a rewind timeline. A paused result is not an output.
+From the repository root, `make research` runs the additional execution checks and analytic certificates.

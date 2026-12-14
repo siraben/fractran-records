@@ -34,7 +34,7 @@
 <noscript>Enable JavaScript for the flowchart and controls. The listing and proof are below.</noscript>
 <p class="aside">Next scan first loads the guest, then runs to a restart or halt. Back moves one multiplication, even inside an accelerated block. Each click allows 100,000 accelerated iterations. <a href="evaluate.html">Trace the guest directly.</a></p>
 <h3 id="steps">How many steps?</h3>
-<p>Each nonempty scan costs \(\Theta(F+nK)\) for tape value \(F\), guest input \(n\) and \(K\) marks tried. <a href="#cost">Runtime proof</a> · <a href="runtime.html#interpreter">Try faster listings</a></p>
+<p>Each nonempty scan costs \(\Theta(F+nK)\) for tape value \(F\), guest input \(n\) and \(K\) marks tried. <a href="#cost">Runtime proof</a></p>
 <p class="aside">One step is one successful multiplication, including control restoration. Interpreter steps to halt for the guest [3/2, 1/5], including tape loading and the final failed scan. The middle column shows the guest’s own final integer.</p>
 <table class="costs"><thead><tr><th scope="col">Guest input</th><th scope="col">Guest result</th><th scope="col">Steps</th></tr></thead>
 <tbody><tr><th scope="row">1</th><td>1</td><td>10,912,406</td></tr>

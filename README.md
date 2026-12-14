@@ -30,9 +30,9 @@ For PIGAME the [article](https://siraben.github.io/fractran-records/pigame.html#
 
 ## Faster listings
 
-[Run the alternatives](https://siraben.github.io/fractran-records/runtime.html) · [Results, proofs and reproduction](research/runtime/)
+[Results, proofs and reproduction](research/runtime/)
 
-All seven programs have faster alternatives at the same fraction count. GCD improves from quadratic to linear worst-case time, ROOTGAME from $\Theta(100^n)$ to $\Theta(10^n)$, and PIGAME from $\log\log T=\Theta(10^n)$ to $\Theta(n)$. There are also seven-fraction GCD and 21-fraction PIGAME variants. The GCD, Fibonacci and Hamming-weight alternatives have Rocq proofs; the other four are research constructions. The bounds below describe the original gallery listings.
+All seven programs have faster alternatives at the same fraction count. GCD improves from quadratic to linear worst-case time, ROOTGAME from $\Theta(100^n)$ to $\Theta(10^n)$, and PIGAME from $\log\log T=\Theta(10^n)$ to $\Theta(n)$. There are also seven-fraction GCD and 21-fraction PIGAME variants. All except the two PIGAME alternatives now have Rocq proofs. The bounds below describe the original gallery listings.
 
 ## Runtime bounds
 
