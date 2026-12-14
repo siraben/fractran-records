@@ -44,12 +44,3 @@ Ltac decide_for f :=
           |assert (H:b=false) by (repeat rewrite Bool.andb_false_iff;
               repeat rewrite Z.leb_gt; lia)]; rewrite H; clear H
   end; reflexivity.
-Ltac matchU := apply runs_eq; f_equal; first [lia | nia].
-Ltac useU K :=
-  let H := fresh in pose proof K as H;
-  repeat match type of H with
-         | ?P -> _ => let L := fresh in assert (L:P) by (first [lia|nia]); specialize (H L); clear L
-         end;
-  lazymatch type of H with runs _ ?s ?dst =>
-    eapply Simulation.concat with (t:=s); [matchU|]; eapply Simulation.concat; [exact H|clear H]
-  end.

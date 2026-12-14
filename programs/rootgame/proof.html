@@ -43,7 +43,11 @@
  1+\sum_{j=0}^{n-1}(48\cdot100^j+4)+4M+2k+\lfloor k/10\rfloor.
 \]
 <p>Each scaling round costs \(4+4x+2+2(10x-1)=24x+4\), with \(x=2\cdot100^j\). Row 8 costs one more step. Successful subtraction \(q\) costs \(8q+2\), including the refill. Summing from zero to \(k-1\) gives \(4k^2-2k\). The last pairing and cleanup cost \(4r+4k\), where \(r=M-k^2\). Finally row 12 fires \(\lfloor k/10\rfloor\) times.</p>
-<p>The table uses this formula. The simulator instead follows the fractions until none applies, then reads the exponent of 2.</p>
+<p>Rocq’s <code>rootgame_runtime</code> proves that exact stopping time, and <code>root_bounds</code> gives \(8\cdot100^n\le T(n)\le20\cdot100^n\). By <code>scaling_exact</code> the sum is \(48(100^n-1)/99+4n\). Since \(k\le\sqrt2\cdot10^n\),</p>
+\[
+ T(n)=\frac{280}{33}\,100^n+O(10^n)=\Theta(100^n).
+\]
+<p>The ratio between successive costs tends to 100. The table uses the formula. The simulator instead follows the fractions until none applies, then reads the exponent of 2.</p>
 
 <h2>Comparison</h2>
 <p>Khushi Kaushik, Tommy Murphy and David Weed give a 59-fraction program in <a href="https://www.irishmathsoc.org/bull95/wef/Articles/Fractran/Fractran-wef.pdf#page=6">“Computing √2 with FRACTRAN”, Theorem A, p. 28</a> (Irish Math. Soc. Bulletin 95, 2025). The comparison uses their seed and halting convention. Their construction uses a product approximation; this one computes an integer square root. The cost is still exponential in the index: even the pairing steps alone process on the order of \(100^n\) units. The twelve fractions do not establish a minimum.</p>

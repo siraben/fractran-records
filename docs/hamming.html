@@ -33,6 +33,7 @@
 <noscript>Enable JavaScript for the flowchart and controls. The listing and proof are below.</noscript>
 <p class="aside">Next output repeats a block at once only when the same fractions must win and no output can be missed. Uncheck Accelerate loops for literal execution. Step and 100 steps always run literally. Very large traces pause to limit memory use. Press Next output again to resume.</p>
 <h3 id="steps">How many steps?</h3>
+<p>For exponent \(n\), the runtime is \(6n-H(n)=\Theta(n)\). <a href="#cost">Runtime proof</a></p>
 <p class="aside">One step is one successful multiplication, including control restoration. From each input exponent to halt.</p>
 <table class="costs"><thead><tr><th scope="col">Input</th><th scope="col">Ones</th><th scope="col">Steps</th></tr></thead>
 <tbody><tr><th scope="row">0</th><td>0</td><td>0</td></tr>
@@ -101,7 +102,7 @@ boundaries, by \(H(2q+b)=H(q)+b\) for \(b\in\{0,1\}\). Each marked round
 strictly decreases the input exponent, so the run from \(U(n,0)\) ends at
 \(13^{H(n)}\).</p>
 
-<h3>Exact cost</h3>
+<h3 id="cost">Exact cost and linear bounds</h3>
 <p>Each marked round costs \((2n+1)+(n-1)=3n\) steps. The two-step entry
 occurs once per one bit. The positive exponents visited by successive halvings
 sum to \(2n-H(n)\): each set bit \(2^j\) contributes
@@ -109,6 +110,7 @@ sum to \(2n-H(n)\): each set bit \(2^j\) contributes
 \[
   3(2n-H(n))+2H(n)=6n-H(n).
 \]
+<p>Each set bit contributes at least one to \(n\), so \(0\le H(n)\le n\). Thus \(5n\le T(n)\le 6n\), including the empty run at zero. More precisely, a positive \(n\) has only \(1+\lfloor\log_2 n\rfloor\) bits, so \(T(n)/n\to 6\). The runtime is linear in the exponent, not in its binary length. Rocq checks the exact count in <code>hamming_correct</code> and the two linear bounds in <code>hamming_runtime</code>.</p>
 <p>For \(n=13=(1101)_2\), the boundaries are</p>
 \[
   U(13,0)\to M(13,0)\to U(6,1)\to M(6,1)\to M(3,1)

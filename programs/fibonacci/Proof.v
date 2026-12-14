@@ -207,6 +207,23 @@ Fixpoint tick (n : nat) : nat :=
   | S k => tick k + cost (fib k) (fib (S k))
   end.
 
+Theorem tick_closed n : tick n + 8 = 3*fib (S n) + 5*fib (S (S n)) + 5*n.
+Proof.
+  induction n; [reflexivity|].
+  change (tick n + cost (fib n) (fib (S n)) + 8 =
+    3*fib (S (S n)) + 5*(fib (S n)+fib (S (S n))) + 5*S n).
+  unfold cost. change (fib (S (S n))) with (fib n+fib (S n)) in *. lia.
+Qed.
+Print Assumptions tick_closed.
+Theorem fibonacci_runtime n : 5*fib (S (S n)) <= tick n + 8 <= 13*fib (S (S n)).
+Proof.
+  assert (H : 1<=fib (S n) /\ n<=fib (S n) /\ S n<=fib (S (S n))).
+  { induction n; [cbn;lia|].
+    change (fib (S (S (S n)))) with (fib (S n)+fib (S (S n))). lia. }
+  rewrite tick_closed. change (fib (S (S n))) with (fib n+fib (S n)) in *. lia.
+Qed.
+Print Assumptions fibonacci_runtime.
+
 Lemma at_tick n : run (tick n) 3 = Some (pair (fib n) (fib (S n))).
 Proof.
   induction n as [|n IH]; [reflexivity|].

@@ -33,6 +33,7 @@
 <noscript>Enable JavaScript for the flowchart and controls. The listing and proof are below.</noscript>
 <p class="aside">Next output repeats a block at once only when the same fractions must win and no output can be missed. Uncheck Accelerate loops for literal execution. Step and 100 steps always run literally. Very large traces pause to limit memory use. Press Next output again to resume.</p>
 <h3 id="steps">How many steps?</h3>
+<p>Candidate \(n\) costs \(\Theta(n f(n))\) for least divisor \(f(n)>1\). <a href="#cost">Runtime proof</a></p>
 <p class="aside">One step is one successful multiplication, including control restoration. Cumulative from seed 10, excluding the seed as an output.</p>
 <table class="costs"><thead><tr><th scope="col">Output no.</th><th scope="col">Prime</th><th scope="col">Steps</th></tr></thead>
 <tbody><tr><th scope="row">1</th><td>2</td><td>15</td></tr>
@@ -104,6 +105,23 @@
 <p>Now <code>221232345323</code> gives \((0,n-3,d+1,7,0,1)\), exactly \(P(3)\) for the next divisor \(d+1\). The candidate stays fixed.</p>
 <h3>Observe and restart</h3>
 <p>The first success is \(T(d,n)=(d,n,0,0,0,0)\). We have found the least divisor greater than one, so the state equals \(10^n\) if and only if \(n\) is prime. For example the answers for \(3,4,5\) are \(1000,2500,100000\). Row 7 removes the twos one by one; after the first removal \(A&lt;B\), so no further output occurs. At \(5^n\), row 8 starts the next candidate. Each preparation advances \(k\), each counting round advances \(b\), and the reload loops drain \(A\). Failed trials increase \(d\), and \(n\) itself cannot fail.</p>
+
+<h2 id="cost">Time per candidate and per prime</h2>
+<p>Let \(f=f(n)\) be the least divisor of \(n\) greater than one, including \(f=n\) for primes. Count from \(5^{n-1}\) through the return to \(5^n\). Row 8 and the initial preparation cost \(1+7(n-1)+4=7n-2\). Each divisor starts with one pair already counted. The other \(n-1\) pairs cost two steps each. A reload costs \(6+5d+8\) and occurs after every multiple of \(d\) strictly below \(n\). Thus a trial costs</p>
+\[
+ B(n,d)=2(n-1)+(14+5d)\left\lfloor\frac{n-1}{d}\right\rfloor.
+\]
+<p>On failure with \(a=n\bmod d\), moving to the next trial costs \(1+5(a+3)+12+7(n-3)+4=7n+5a+11\). Clearing the final answer costs \(f\) steps. The total is</p>
+\[
+ C(n)=7n-2+f+\sum_{d=2}^{f}B(n,d)
+       +\sum_{d=2}^{f-1}\bigl(7n+5(n\bmod d)+11\bigr).
+\]
+<p>Since \(d\ge2\), each trial costs between \(n\) and \(14n\); the transition on failure adds at most \(18n\). The initial and final costs together are between \(n\) and \(8n\). This proves \(nf\le C(n)\le32nf\), checked on the literal steps by Rocq’s <code>candidate</code>. In particular, even candidates cost linear time while prime candidates cost quadratic time.</p>
+<p>From seed 10, the first step reaches 5. The output for prime \(p\) occurs <em>before</em> its \(p\) clearing steps, at</p>
+\[
+ T(p)=1+\sum_{n=2}^p C(n)-p=\Theta(p^3/\log p).
+\]
+<p>For the asymptotic estimate use the <a href="https://en.wikipedia.org/wiki/Prime_number_theorem">prime number theorem</a>. Composites have \(f\le\sqrt n\) and contribute at most \(O(p^{5/2})\). There are \(O(p/\log p)\) primes up to \(p\), and already \(\Theta(p/\log p)\) between \(p/2\) and \(p\), each costing \(\Theta(p^2)\). Since the \(j\)th prime is asymptotic to \(j\log j\), its output takes \(\Theta(j^3\log^2 j)\) steps from the seed. This last estimate uses external mathematics, not a Rocq formalization of prime distribution.</p>
 
 <h2>Checking priority and ruling out hidden outputs</h2>
 <p>Net multipliers alone do not certify a word. The following table gives the coordinate minima for each use. Any nonnegative increments on the indicated free coordinates can be carried unchanged through the entire word. All other inputs are fixed at the displayed values.</p>

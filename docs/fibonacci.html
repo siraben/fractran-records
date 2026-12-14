@@ -33,6 +33,7 @@
 <noscript>Enable JavaScript for the flowchart and controls. The listing and proof are below.</noscript>
 <p class="aside">Next output repeats a block at once only when the same fractions must win and no output can be missed. Uncheck Accelerate loops for literal execution. Step and 100 steps always run literally. Very large traces pause to limit memory use. Press Next output again to resume.</p>
 <h3 id="steps">How many steps?</h3>
+<p>Return \(n\) takes \(\Theta(\varphi^n)\) steps from the seed. <a href="#cost">Runtime proof</a></p>
 <p class="aside">One step is one successful multiplication, including control restoration. Cumulative from (0, 1). Each return adds the cost of a full update.</p>
 <table class="costs"><thead><tr><th scope="col">Return no.</th><th scope="col">Pair</th><th scope="col">Steps</th></tr></thead>
 <tbody><tr><th scope="row">1</th><td>(1, 1)</td><td>10</td></tr>
@@ -126,6 +127,15 @@ this is the <em>next</em> observation. The three phases take</p>
 Induction gives \((F_n,F_{n+1})\) at \(t_n\). The times grow by at least
 five, so these rounds cover every finite time. There are no other outputs
 and no halt.</p>
+
+<h2 id="cost">Time to the nth return</h2>
+<p>One return takes \(3a+5b+5\) steps, hence \(\Theta(a+b+1)\). For the stream starting at \((0,1)\), let \(t_0=0\). Summing the first \(n\) rounds gives</p>
+\[
+ t_n=\sum_{i=0}^{n-1}(3F_i+5F_{i+1}+5)
+ =3F_{n+1}+5F_{n+2}+5n-8.
+\]
+<p>The sums telescope because \(F_i=F_{i+2}-F_{i+1}\). Rocq proves the closed form in <code>tick_closed</code>, the bounds \(5F_{n+2}\le t_n+8\le13F_{n+2}\) in <code>fibonacci_runtime</code>, and the return times in <code>at_tick</code> and <code>fibonacci_outputs</code>.</p>
+<p>Writing \(\varphi=(1+\sqrt5)/2\), we have \(\varphi^{j-2}\le F_j\le\varphi^{j-1}\) for \(j\ge1\): check 1 and 2, then add successive bounds using \(\varphi^2=\varphi+1\). Thus \(t_n=\Theta(\varphi^n)\). The stream is infinite; this measures the time to reach a specified pair, not to halt.</p>
 
 <h2>Searching for fewer fractions</h2>
 <p>The optional <code>synthesize.py</code> models each fraction by an unknown

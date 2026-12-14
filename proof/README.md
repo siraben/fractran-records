@@ -39,6 +39,18 @@ a state. The proof does not require the final integers to match.
    Each simulated guest step costs at least one interpreter step, so the
    reverse implication follows by induction on the length of a halting run.
 
+## Counting literal steps
+
+[Timed.v](Timed.v) defines `elapsed` for unit steps and `paid` for weighted paths. The generated `shared_price` charges one for the selected row plus one per factor of 3 and 5 that must be restored. `check_modes` verifies the price against the selected exponent vector. `normalize` counts the restorations, and `timed_bridge` translates the entire bill to `stops` on the actual integer listing.
+
+[SharedScan.v](SharedScan.v) proves `scan_time` for each prefix of attempted fractions. The induction `bills_exact` includes the final unsuccessful scan; `interpreter_bound` sandwiches the total including initialization between 8 and 74 times `volume`. [SharedTheorem.v](SharedTheorem.v) gives the exact connection for a guest taking `fuel` successful steps:
+
+```coq
+Theorem interpreter_runtime g n fuel : 0<n -> stops (guest g) fuel n ->
+  stops (guest shared_published) (Z.to_nat (interpreter_cost g n fuel))
+    (shared_seed (divisor g) (tape (divisor g) g) n).
+```
+
 ## From the counters to the decimal fractions
 
 [Raw.v](Raw.v), [Integer.v](Integer.v), [Product.v](Product.v) and

@@ -1,4 +1,4 @@
-From Fractran Require Import Simulation.
+From Fractran Require Import Timed.
 From Stdlib Require Import Znumtheory Bool.
 Import ListNotations.
 Open Scope Z_scope.
@@ -68,41 +68,57 @@ Proof. unfold step, listing. skip 11. skip 5. skip 13. fire. Qed.
 Open Scope nat_scope.
 Local Notation "k ⋅ x" := (Z.mul k x) (at level 40, left associativity).
 Lemma compare_all a b m : a = 0 \/ b = 0 ->
-  runs step (data a b m 0) (data 0 0 m (a+b)).
+  elapsed step (a+b) (data a b m 0) (data 0 0 m (a+b)).
 Proof.
-  assert (L : forall x d, runs step (data x 0 m d) (data 0 0 m (x+d))).
+  assert (L : forall x d, elapsed step x (data x 0 m d) (data 0 0 m (x+d))).
   { induction x; intro d; [constructor|]. replace (S x+d) with (x+S d) by lia.
-    eapply more; [apply left_unit|apply IHx]. }
-  assert (R : forall x d, runs step (data 0 x m d) (data 0 0 m (x+d))).
+    eapply next; [apply left_unit|apply IHx]. }
+  assert (R : forall x d, elapsed step x (data 0 x m d) (data 0 0 m (x+d))).
   { induction x; intro d; [constructor|]. replace (S x+d) with (x+S d) by lia.
-    eapply more; [apply right_unit|apply IHx]. }
-  intros [->| ->]; [replace (0+b) with (b+0) by lia; apply R | apply L].
+    eapply next; [apply right_unit|apply IHx]. }
+  intros [->| ->]; eapply retime.
+  - replace (0+b) with (b+0) by lia. apply R.
+  - lia.
+  - apply L.
+  - lia.
 Qed.
 Lemma compare_offset k a b m : a = 0 \/ b = 0 ->
-  runs step (data (k+a) (k+b) m 0) (data 0 0 (k+m) (a+b)).
+  elapsed step (k+(a+b)) (data (k+a) (k+b) m 0) (data 0 0 (k+m) (a+b)).
 Proof.
-  intro H. revert m. induction k; intro m; [apply compare_all; assumption|].
+  intro H. revert m. induction k; intro m; [exact (compare_all a b m H)|].
   replace (S k+m) with (k+S m) by lia.
-  eapply more; [apply match_pair|apply IHk].
+  eapply next; [apply match_pair|apply IHk].
 Qed.
 Lemma restore_diff a b d :
-  runs step (7 ⋅ data a b 0 d) (data (S a) (d+b) 0 0).
+  elapsed step (2*d+1) (7 ⋅ data a b 0 d) (data (S a) (d+b) 0 0).
 Proof.
   revert b. induction d; intro b.
-  - eapply more; [apply release|constructor].
-  - replace (S d+b) with (d+S b) by lia.
-    eapply more; [apply copy_diff|]. eapply more; [apply reset|apply IHd].
+  - eapply next; [apply release|constructor].
+  - replace (S d+b) with (d+S b) by lia. replace (2*S d+1) with (S (S (2*d+1))) by lia.
+    eapply next; [apply copy_diff|]. eapply next; [apply reset|apply IHd].
 Qed.
 Lemma restore_min m d a :
-  runs step (7 ⋅ data a 0 m d) (data (S (m+a)) d 0 0).
+  elapsed step (2*m+(2*d+1)) (7 ⋅ data a 0 m d) (data (S (m+a)) d 0 0).
 Proof.
   revert a. induction m; intro a.
-  - rewrite <- (Nat.add_0_r d) at 2. apply restore_diff.
+  - rewrite <- (Nat.add_0_r d) at 3. apply restore_diff.
   - replace (S m+a) with (m+S a) by lia.
-    eapply more; [apply copy_min|]. eapply more; [apply reset|apply IHm].
+    replace (2*S m+(2*d+1)) with (S (S (2*m+(2*d+1)))) by lia.
+    eapply next; [apply copy_min|]. eapply next; [apply reset|apply IHm].
 Qed.
-Lemma euclid a b :
-  runs step (data a b 0 0) (data 0 0 0 (Nat.gcd a b)).
+(* Twice the sharp worst-case time for a fixed maximum M>0. *)
+Definition worst2 m := 3*m*(m+1)+2.
+Lemma worst_next p m t : p<m -> 2*t<=worst2 p -> 2*(3*m+t)<=worst2 m.
+Proof.
+  intros L U. unfold worst2 in *.
+  pose proof (Nat.mul_le_mono p (m-1) (p+1) m ltac:(lia) ltac:(lia)).
+  destruct m; [lia|]. rewrite Nat.sub_1_r in H. cbn [Nat.pred] in H. nia.
+Qed.
+Definition bounds a b t :=
+  let m := Nat.max a b in (Nat.min a b=0 -> t=m) /\ m<=t /\ 2*t<=worst2 m /\
+  (Nat.min a b=1 -> 2*t=worst2 m).
+Lemma euclid a b : exists t, bounds a b t /\
+  elapsed step t (data a b 0 0) (data 0 0 0 (Nat.gcd a b)).
 Proof.
   remember (a+b) as n. revert a b Heqn. induction n as [n IH] using lt_wf_ind.
   intros a b E. set (k := Nat.min a b). set (x := a-k). set (y := b-k).
@@ -113,21 +129,45 @@ Proof.
   { rewrite A, B. destruct Z as [->| ->].
     - rewrite Nat.add_0_r, (Nat.add_comm k y). apply Nat.gcd_add_diag_r.
     - rewrite !Nat.add_0_r, (Nat.add_comm k x), Nat.gcd_comm. apply Nat.gcd_add_diag_r. }
-  rewrite G, A, B. eapply concat; [apply compare_offset; exact Z|].
-  rewrite Nat.add_0_r. destruct k as [|k].
-  - rewrite Nat.gcd_0_l. constructor.
-  - eapply more; [apply start|]. eapply concat; [apply restore_min|].
-    rewrite Nat.add_0_r. eapply IH; [|reflexivity]. lia.
+  assert (M : Nat.max a b=k+(x+y)) by lia.
+  assert (K : Nat.min a b=k) by reflexivity.
+  pose proof (compare_offset k x y 0 Z) as P. rewrite Nat.add_0_r in P.
+  rewrite <- A, <- B in P. rewrite G. clearbody x y k. destruct k as [|k].
+  - exists (x+y). split.
+    + unfold bounds,worst2. rewrite M,K. split; [lia|]. split; [lia|]. split; [nia|lia].
+    + rewrite Nat.gcd_0_l. exact P.
+  - destruct (IH (S k+(x+y)) ltac:(lia) (S k) (x+y) eq_refl) as (t&L&T).
+    exists (3*(S k+(x+y))+t). split.
+    + unfold bounds,worst2 in L |- *. rewrite M,K. clear - L. split; [lia|].
+      destruct L as [Axis L]. destruct (Nat.eq_dec (x+y) 0) as [D|D].
+      * specialize (Axis ltac:(lia)). rewrite D in Axis |- *. rewrite Nat.max_0_r in Axis.
+        subst t. split; [lia|]. split; [nia|intros;nia].
+      * assert (Nat.max (S k) (x+y) < S k+(x+y)) by lia.
+        destruct L as [L [U Sharp]]. split; [lia|]. split; [exact (worst_next _ _ _ H U)|].
+        intro J. specialize (Sharp ltac:(lia)).
+        replace (Nat.max (S k) (x+y)) with (x+y) in Sharp by lia. nia.
+    + eapply timed_join; [exact P| |].
+      * eapply next; [apply start|]. eapply append_time.
+        -- apply restore_min.
+        -- rewrite Nat.add_0_r. exact T.
+      * lia.
 Qed.
 Theorem gcd_correct a b :
   runs step (seed a b) (Zpower_nat 5 (Nat.gcd a b)) /\
   step (Zpower_nat 5 (Nat.gcd a b)) = None.
 Proof.
-  pose proof (euclid a b) as R. pose proof (final (Nat.gcd a b)) as F.
+  destruct (euclid a b) as (t&_&R). apply erase_time in R. pose proof (final (Nat.gcd a b)) as F.
   unfold data in R,F. rewrite !Zpower_nat_0_r, !Z.mul_1_r, !Z.mul_1_l in R,F.
   split; assumption.
 Qed.
 Print Assumptions gcd_correct.
+Theorem gcd_runtime a b : exists t, bounds a b t /\ stops step t (seed a b).
+Proof.
+  destruct (euclid a b) as (t&B&T). exists t. split; [exact B|].
+  replace (seed a b) with (data a b 0 0) by (unfold seed,data; rewrite !Zpower_nat_0_r; ring).
+  eapply stop_time; [exact T|apply final].
+Qed.
+Print Assumptions gcd_runtime.
 
 (* Lower bound, part I: the bounded-strip obstruction. In this section the
    machine and its encoding are abstract. No bound on the number or size of

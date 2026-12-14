@@ -50,6 +50,57 @@ Definition shared_next (s:state) : option state :=
     | _ => None
     end
   end.
+(* Includes both restoration loops. Checked against the literal listing. *)
+Definition shared_price (s:state) : Z :=
+  match s with St m p t c x y a b d r =>
+    match m with
+    | 0 =>
+      if ((1 <=? c) && ((1 <=? r) && (true)))%bool then 7 (* 3 *) else
+      if ((1 <=? x) && (true))%bool then 9 (* 4 *) else
+      if ((1 <=? c) && (true))%bool then 9 (* 5 *) else
+      if (true)%bool then 5 (* 14 *) else
+      0
+    | 1 =>
+      if ((1 <=? c) && ((1 <=? r) && (true)))%bool then 7 (* 3 *) else
+      if ((1 <=? y) && (true))%bool then 9 (* 6 *) else
+      if (true)%bool then 5 (* 14 *) else
+      0
+    | 2 =>
+      if ((1 <=? c) && ((1 <=? r) && (true)))%bool then 7 (* 3 *) else
+      if (true)%bool then 5 (* 14 *) else
+      0
+    | 3 =>
+      if (true)%bool then 5 (* 14 *) else
+      0
+    | 4 =>
+      if ((1 <=? b) && ((1 <=? d) && (true)))%bool then 9 (* 8 *) else
+      if ((1 <=? b) && (true))%bool then 9 (* 9 *) else
+      if ((1 <=? p) && (true))%bool then 5 (* 13 *) else
+      if (true)%bool then 5 (* 14 *) else
+      0
+    | 5 =>
+      if ((4 <=? t) && (true))%bool then 8 (* 10 *) else
+      if ((2 <=? t) && (true))%bool then 7 (* 11 *) else
+      if ((1 <=? x) && (true))%bool then 8 (* 12 *) else
+      if ((1 <=? p) && (true))%bool then 5 (* 13 *) else
+      0
+    | 6 =>
+      if ((1 <=? y) && (true))%bool then 9 (* 7 *) else
+      if ((4 <=? t) && (true))%bool then 8 (* 10 *) else
+      if ((2 <=? t) && (true))%bool then 7 (* 11 *) else
+      if ((1 <=? x) && (true))%bool then 8 (* 12 *) else
+      if ((1 <=? p) && (true))%bool then 5 (* 13 *) else
+      0
+    | 7 =>
+      if ((2 <=? t) && (true))%bool then 7 (* 11 *) else
+      if ((1 <=? p) && (true))%bool then 5 (* 13 *) else
+      0
+    | 8 =>
+      if ((1 <=? p) && (true))%bool then 5 (* 13 *) else
+      0
+    | _ => 0
+    end
+  end.
 Import ListNotations.
 Definition shared_published : list (positive*positive) := [
   (2%positive, 3%positive);

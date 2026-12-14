@@ -33,6 +33,7 @@
 <noscript>Enable JavaScript for the flowchart and controls. The listing and proof are below.</noscript>
 <p class="aside">Next output repeats a block at once only when the same fractions must win and no output can be missed. Uncheck Accelerate loops for literal execution. Step and 100 steps always run literally. Very large traces pause to limit memory use. Press Next output again to resume.</p>
 <h3 id="steps">How many steps?</h3>
+<p>For maximum input exponent \(M\ge1\), the worst case is \(3M(M+1)/2+1\). <a href="#cost">Runtime proof</a></p>
 <p class="aside">One step is one successful multiplication, including control restoration. From each input pair to halt, including conversion to the output prime.</p>
 <table class="costs"><thead><tr><th scope="col">Inputs</th><th scope="col">GCD</th><th scope="col">Steps</th></tr></thead>
 <tbody><tr><th scope="row">(0, 0)</th><td>0</td><td>0</td></tr>
@@ -59,6 +60,14 @@
 <p>The next input is exactly \(2^m3^d\). Since \(\gcd(m,d)=\gcd(a,b)\) and \(m+d=\max(a,b)&lt;a+b\) for two positive arguments, induction proves termination and correctness. The cost of a positive round is \(3\max(a,b)\) steps; the final axis costs \(a+b\) steps at that axis. For instance \((6,4)\to(4,2)\to(2,2)\to(2,0)\) takes \(18+12+6+2=38\) steps including the conversion to 25.</p>
 
 <p>For the underlying language see J. H. Conway, <a href="https://doi.org/10.1007/978-1-4612-4808-8_2">FRACTRAN: A Simple Universal Programming Language for Arithmetic</a> (1987).</p>
+
+<h2 id="cost">A sharp worst-case runtime</h2>
+<p>Let \(M=\max(a,b)\) and \(m=\min(a,b)\). The comparison costs \(M\). When \(m>0\), the trigger and release cost one step each and the remaining \(M-1\) transfers cost two each. Hence</p>
+\[
+ T(a,b)=\begin{cases}M&m=0,\\3M+T(m,M-m)&m>0.\end{cases}
+\]
+<p>For \(M\ge1\) the exact worst case is \(W(M)=3M(M+1)/2+1\). On an axis the bound holds immediately. If \(m=M\), the run takes \(4M\), and \(2W(M)-8M=(3M-2)(M-1)\ge0\). Otherwise the next maximum is at most \(M-1\), so induction gives \(T\le3M+W(M-1)=W(M)\).</p>
+<p>With \(m=1\) every decrease is exactly one until the equal pair \((1,1)\), whose cost is four. Thus this family attains the bound. The best case for fixed \(M\) is \(M\) on an axis, and \(T(0,0)=0\). Rocq checks these inequalities and the equality for \(m=1\) in <code>gcd_runtime</code>. The quadratic worst case comes from repeated subtraction, not division with remainder.</p>
 
 <h2>Global obstruction: three primes cannot suffice</h2>
 <p>Write a fraction as its vector of signed prime exponents. A row fires exactly when adding its vector leaves every coordinate nonnegative, by unique factorization. The first such row wins. This works for arbitrary positive rationals, reduced or not. Write \(X,Y,O\) for the coordinates of 2, 3 and 5.</p>

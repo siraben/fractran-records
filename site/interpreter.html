@@ -63,6 +63,35 @@
 <p>At \(6{:}2\), rule 7 empties \(Y\) before rule 11 fires. A carry never visits 6. Rule 3 trades one \(R\) for one \(D\), borrows one \(C\) and adds one each to \(P,T\). A mark has already deposited \(q&gt;0\) in \(C\) before a pass, and a separator deposits another unit before a possible rejection. Rule 11 returns the borrowed unit. The first rejection skips rule 13, leaving one extra \(P\) instead of one \(T\). The drain path handles any remaining \(R\).</p>
 <p>On success, \(R=0\), so mode 0 erases \(X\) and rewinds \(C\) into \(T\). On rejection, rule 3 bypasses both operations. Transferring \(Y\) into \(X\) in mode 1 installs the quotient on success and does nothing on rejection. Once \(P\) drains, tape conservation gives the full tape on success or the untried suffix on rejection.</p>
 
+<h2 id="cost">Runtime in terms of the guest trace</h2>
+<p>Count every multiplication, including restoration by rows 1 and 2. A data row that produces \(j\) copies of 3 and \(l\) copies of 5 costs \(1+j+l\). The costs for rows 3 through 14 are therefore</p>
+\[
+ 7,9,9,9,9,9,9,8,7,8,5,5.
+\]
+<p>Starting with input \(n\), loading the first full scan costs \(9F+9n+25\): rewind \(F\) units, install \(n\) and advance through five modes. For one field let \(u=(2s+1)2^k\) be the unread tape before the trial, \(s\) the remaining suffix and \(nk=dq+r\) with \(0\le r&lt;d\).</p>
+<h3>One trial</h3>
+<p>Reading a zero mark with next tape value \(v\) costs \(8v\) for extraction, \(8n\) for buffering, then \(5+10(2v-1)+5\) for entering and leaving the counter and loading the next digit. The successive \(v\) sum to \(u-(2s+1)\) by halving. Reading the separator costs \(8s+7\). Counting the \(nk\) units adds \(9nk+(19d-9)q\): each ordinary unit costs nine, while a carry costs \(9+19(d-1)+10=19d\), including divisor restoration.</p>
+<p>After a rejection the reset costs \(25+19r+9q+20s\). The borrow and return cost 14, the remaining \(r-1\) decrements cost 19 each, clearing the quotient costs \(9q\), and advancing and reloading costs \(15+10(2s+1)+5\). On success, discarding the old input, rewinding, installing the quotient and reloading instead cost \(9n+9(F-s)+9q+20s+25\). Adding these terms and using \(dq+r=nk\) gives</p>
+\[
+ C=28(u-s)+4+36nk+\begin{cases}0&r\ne0,\\9(n+F-s)&r=0.\end{cases}
+\]
+<h3>One scan and the whole run</h3>
+<p>Let \(j\) be the number of fractions tried, \(K\) their sum of scaled numerators, and \(s\) the suffix after the last trial. The tape differences telescope. If no fraction succeeds, the empty reader transfers \(n\) units to its buffer before halting. Thus a scan costs</p>
+\[
+ B(n)=28(F-s)+4j+36nK+\begin{cases}
+ 9(n+F-s)&\text{success},\\8n&\text{halt}.\end{cases}
+\]
+<p>If the guest takes \(h\) steps on the successive integers \(n_0,\ldots,n_h\), the final failed scan counts too. Rocq’s <code>interpreter_runtime</code> proves the exact stopping time on the published integer listing via <code>scan_bill</code> and <code>bills</code>:</p>
+\[
+ T=9F+9n_0+25+\sum_{i=0}^{h} B(n_i).
+\]
+<p>Define the work volume \(V=\sum_{i=0}^h (F+n_i+n_iK_i)\). Rocq proves \(8V\le T\le74V\) in <code>interpreter_bound</code>. Each scan costs between 8 and 40 times its volume: the first field consumes at least half the tape value, each trial consumes at least one mark, and the empty scan costs exactly \(8n\). Loading adds at most \(34V\), since \(V\ge F+n_0\ge1\).</p>
+<p>For a nonempty program each scan tries at least one field. Consequently \(s\le F/2\), \(1\le j\le K\), and \(n\le nK\). The exact formula gives matching upper and lower bounds</p>
+\[
+ T=\Theta\!\left((h+1)F+\sum_{i=0}^{h} n_iK_i\right).
+\]
+<p>The empty program costs \(17n_0+25\). For a nonempty tape of \(L\) bits, \(2^{L-1}\le F&lt;2^L\) and \(K_i\le L\). Even a single scan is exponential in the tape length. There is no computable uniform bound on halting time in terms of the encoded input length alone: such a bound would decide guest halting by bounded simulation.</p>
+
 <h2>Halting in both directions</h2>
 <p>Each transfer consumes a finite counter, each digit halves the unread integer rounding down, and each rejection shortens the list. Induction on the list shows that a scan either halts or selects the first integral product and restarts. A successful scan visits mode 0 on the way from one mode 5 checkpoint to the next, so it costs at least one step.</p>
 <p>If the guest halts, concatenate the finite simulations of its steps and the final failed scan. Conversely, determinism forces a halting interpreter to follow each simulated prefix. Induction on the number of interpreter steps left therefore proves guest halting, even for steps that leave the guest integer unchanged.</p>

@@ -51,7 +51,7 @@ boundaries, by \(H(2q+b)=H(q)+b\) for \(b\in\{0,1\}\). Each marked round
 strictly decreases the input exponent, so the run from \(U(n,0)\) ends at
 \(13^{H(n)}\).</p>
 
-<h3>Exact cost</h3>
+<h3 id="cost">Exact cost and linear bounds</h3>
 <p>Each marked round costs \((2n+1)+(n-1)=3n\) steps. The two-step entry
 occurs once per one bit. The positive exponents visited by successive halvings
 sum to \(2n-H(n)\): each set bit \(2^j\) contributes
@@ -59,6 +59,7 @@ sum to \(2n-H(n)\): each set bit \(2^j\) contributes
 \[
   3(2n-H(n))+2H(n)=6n-H(n).
 \]
+<p>Each set bit contributes at least one to \(n\), so \(0\le H(n)\le n\). Thus \(5n\le T(n)\le 6n\), including the empty run at zero. More precisely, a positive \(n\) has only \(1+\lfloor\log_2 n\rfloor\) bits, so \(T(n)/n\to 6\). The runtime is linear in the exponent, not in its binary length. Rocq checks the exact count in <code>hamming_correct</code> and the two linear bounds in <code>hamming_runtime</code>.</p>
 <p>For \(n=13=(1101)_2\), the boundaries are</p>
 \[
   U(13,0)\to M(13,0)\to U(6,1)\to M(6,1)\to M(3,1)

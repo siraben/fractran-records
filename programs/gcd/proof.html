@@ -11,6 +11,14 @@
 
 <p>For the underlying language see J. H. Conway, <a href="https://doi.org/10.1007/978-1-4612-4808-8_2">FRACTRAN: A Simple Universal Programming Language for Arithmetic</a> (1987).</p>
 
+<h2 id="cost">A sharp worst-case runtime</h2>
+<p>Let \(M=\max(a,b)\) and \(m=\min(a,b)\). The comparison costs \(M\). When \(m>0\), the trigger and release cost one step each and the remaining \(M-1\) transfers cost two each. Hence</p>
+\[
+ T(a,b)=\begin{cases}M&m=0,\\3M+T(m,M-m)&m>0.\end{cases}
+\]
+<p>For \(M\ge1\) the exact worst case is \(W(M)=3M(M+1)/2+1\). On an axis the bound holds immediately. If \(m=M\), the run takes \(4M\), and \(2W(M)-8M=(3M-2)(M-1)\ge0\). Otherwise the next maximum is at most \(M-1\), so induction gives \(T\le3M+W(M-1)=W(M)\).</p>
+<p>With \(m=1\) every decrease is exactly one until the equal pair \((1,1)\), whose cost is four. Thus this family attains the bound. The best case for fixed \(M\) is \(M\) on an axis, and \(T(0,0)=0\). Rocq checks these inequalities and the equality for \(m=1\) in <code>gcd_runtime</code>. The quadratic worst case comes from repeated subtraction, not division with remainder.</p>
+
 <h2>Global obstruction: three primes cannot suffice</h2>
 <p>Write a fraction as its vector of signed prime exponents. A row fires exactly when adding its vector leaves every coordinate nonnegative, by unique factorization. The first such row wins. This works for arbitrary positive rationals, reduced or not. Write \(X,Y,O\) for the coordinates of 2, 3 and 5.</p>
 <p>Suppose all rows use only these three primes. A correct program cannot be empty. Its first row must decrease at least one input coordinate: otherwise it would apply at some arbitrarily large \(5^g\), which must be a halted answer on input \((g,0)\). By symmetry suppose it decreases \(Y\), so its vector is \((p,-r,s)\) with \(r&gt;0\). Fix \(K\ge1\) bounding every absolute row entry.</p>

@@ -16,8 +16,10 @@ From Fractran Require Export Semantics.
 Definition shared_next (s:state) : option state :=
   match s with St m p t c x y a b d r =>
     match m with''')
+prices = []
 for m in range(width+1):
     print(f'    | {m} =>')
+    prices.append(f'    | {m} =>')
     for i,row in enumerate(code[2:],3):
         assert set(row) <= {*control,*fields}
         u,v = m+row.get(2,0),width-m+row.get(7,0)
@@ -34,8 +36,17 @@ for m in range(width+1):
         for part in reversed(guard):
             test = f'{part} && ({test})'
         print(f'      if ({test})%bool then Some (St {u} {" ".join(ops)}) (* {i} *) else')
+        price = 1 + row.get(3,0) + row.get(5,0)
+        prices.append(f'      if ({test})%bool then {price} (* {i} *) else')
     print('      None')
+    prices.append('      0')
 print('    | _ => None\n    end\n  end.')
+print('''(* Includes both restoration loops. Checked against the literal listing. *)
+Definition shared_price (s:state) : Z :=
+  match s with St m p t c x y a b d r =>
+    match m with''')
+print('\n'.join(prices))
+print('    | _ => 0\n    end\n  end.')
 block = (root/'README.md').read_text().split('## The program')[1].split('```')[1]
 pairs = [tuple(map(int, text.split('/'))) for text in block.split(',')]
 print('Import ListNotations.\nDefinition shared_published : list (positive*positive) := [')

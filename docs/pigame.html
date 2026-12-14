@@ -33,7 +33,8 @@
 <noscript>Enable JavaScript for the flowchart and controls. The listing and proof are below.</noscript>
 <p class="aside">Next output repeats a block at once only when the same fractions must win and no output can be missed. Uncheck Accelerate loops for literal execution. Step and 100 steps always run literally. Very large traces pause to limit memory use. Press Next output again to resume. Only index 0 finishes in practical time, even with acceleration. See the <a href="#steps">step bounds</a> below.</p>
 <h3 id="steps">How many steps?</h3>
-<p class="aside">One step is one successful multiplication, including control restoration. From a fresh, untagged seed to the first subsequent power of two. The tag 89 saves one step. Index 0 is exact; &gt; marks a <a href="#cost">proven lower bound</a>, not a measured count.</p>
+<p>For digit \(n\), \(\log\log T(n)=\Theta(10^n)\). <a href="#cost">Runtime proof</a></p>
+<p class="aside">One step is one successful multiplication, including control restoration. From a fresh, untagged seed to the first subsequent power of two. The tag 89 saves one step. Index 0 is exact; &gt; marks a proven lower bound, not a measured count.</p>
 <table class="costs"><thead><tr><th scope="col">Index</th><th scope="col">Seed</th><th scope="col">Steps</th></tr></thead>
 <tbody><tr><th scope="row">0</th><td>1</td><td>1,850</td></tr>
 <tr><th scope="row">1</th><td>2</td><td>\(&gt;10^{15414065}\)</td></tr>
@@ -156,6 +157,19 @@ The first term includes the transfer of \(y\) back to \(W\). Each of the \(a\) b
 <li>Write \(N=uD+r\), \(0\le r&lt;D\). Each complete subtraction costs \(7D-5\) steps, including the refill and modulo test. The last pairing and cleanup cost \(D-1+r\). Thus add \(u(7D-5)+D-1+r\).</li>
 </ol>
 <p>For index zero these phases cost \(54+1406+390=1850\). The simulator uses the ordered fractions, not the counting formula or an approximation of π. It reports a digit only when the running integer reaches a subsequent power of two.</p>
+
+<h3>Asymptotic cost</h3>
+<p>Rocq’s <code>pigame_runtime</code> gives the exact first-output time, one plus <code>tagged_cost</code>. The theorems <code>pigame_lower</code> and <code>pigame_upper</code> give \(N&lt;T(n)\le 200N\) without assuming any analytic facts about π. In particular the full cost is \(\Theta(N)\), not merely the cost of division:</p>
+<ul>
+<li>Expansion costs \(O(E)\). After the initial visit, the successive positive \(e\) values grow by a factor of at least four, so their sum is at most a constant times the last. The additional \(O(H+n+1)\) work is also \(O(E)\).</li>
+<li>Write \(S=a+b\) before a descent. Its cost above is \(O(S')\), where \(S'=b(s-1)+as\) is the next sum. For \(s\ge3\) we have \(S'\ge2S\); the final descent at 2 does not decrease it. Summing backwards as a geometric series bounds all descents by \(O(N+D)\).</li>
+<li>Division costs \(O(N+D)\) by the quotient and remainder formula. To see \(D&lt;N\) by integer arithmetic, write \(A_E=E((E-2)!!)^2\) and \(B_E=((E-1)!!)^2\). At \(E=2\), \(EA_E\ge(E+1)B_E\). The ratio \(A_E/B_E\) changes by the factor \(E(E+2)/(E+1)^2\) at the next even cutoff. This preserves the inequality since \((E+2)^2\ge(E+1)(E+3)\). Thus \(N=4\cdot10^n A_E>D=2B_E\). Also \(E\le N\).</li>
+</ul>
+<p>With \(k=E/2\), the bounds \(k^k\le N\le4\cdot10^n E^{E-1}\) follow by counting factors. Consequently \(\log T(n)=\Theta(E\log E)\). Substituting the cutoff and geometric sum gives</p>
+\[
+ \log\log T(n)=\Theta(H)=\Theta(10^n).
+\]
+<p>This describes a fresh query at index \(n\), not the time to iterate from seed 1. The asymptotic estimates are mathematical consequences of the counted phases.</p>
 
 <h2>From finite arithmetic to the digit of pi</h2>
 <p>Rocq checks the finite quotient and the cutoff formulas. The theorem <code>first_power</code> checks the ordered integer steps, including failed earlier fractions and the absence of intervening powers of two. The theorem <code>all_powers</code> identifies exactly the reachable power exponents as iterates of the finite digit function, starting with the input. Here is the remaining mathematical argument.</p>

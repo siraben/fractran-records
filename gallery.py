@@ -146,18 +146,28 @@ def index(items):
 
 
 def cost_table(slug, rows):
+    bound = {
+        'hamming': r'For exponent \(n\), the runtime is \(6n-H(n)=\Theta(n)\).',
+        'gcd': r'For maximum input exponent \(M\ge1\), the worst case is \(3M(M+1)/2+1\).',
+        'fibonacci': r'Return \(n\) takes \(\Theta(\varphi^n)\) steps from the seed.',
+        'primegame': r'Candidate \(n\) costs \(\Theta(n f(n))\) for least divisor \(f(n)>1\).',
+        'rootgame': r'Digit \(n\) takes \(\Theta(100^n)\) steps.',
+        'pigame': r'For digit \(n\), \(\log\log T(n)=\Theta(10^n)\).',
+        'interpreter': r'Each nonempty scan costs \(\Theta(F+nK)\) for tape value \(F\), guest input \(n\) and \(K\) marks tried.',
+    }[slug]
     first, result, note = {
         'primegame': ('Output no.', 'Prime', 'Cumulative from seed 10, excluding the seed as an output.'),
         'fibonacci': ('Return no.', 'Pair', 'Cumulative from (0, 1). Each return adds the cost of a full update.'),
         'gcd': ('Inputs', 'GCD', 'From each input pair to halt, including conversion to the output prime.'),
         'hamming': ('Input', 'Ones', 'From each input exponent to halt.'),
         'interpreter': ('Guest input', 'Guest result', 'Interpreter steps to halt for the guest [3/2, 1/5], including tape loading and the final failed scan. The middle column shows the guest’s own final integer.'),
-        'rootgame': ('Index', 'Seed', 'Exact counts from a fresh seed to halt. See the <a href="#cost">counting formula</a> below.'),
-        'pigame': ('Index', 'Seed', 'From a fresh, untagged seed to the first subsequent power of two. The tag 89 saves one step. Index 0 is exact; &gt; marks a <a href="#cost">proven lower bound</a>, not a measured count.'),
+        'rootgame': ('Index', 'Seed', 'Exact counts from a fresh seed to halt.'),
+        'pigame': ('Index', 'Seed', 'From a fresh, untagged seed to the first subsequent power of two. The tag 89 saves one step. Index 0 is exact; &gt; marks a proven lower bound, not a measured count.'),
     }[slug]
     lines = ''.join(f'<tr><th scope="row">{esc(str(a))}</th><td>{esc(str(b))}</td><td>{esc(c)}</td></tr>\n'
                     for a,b,c in rows)
     return f'''<h3 id="steps">How many steps?</h3>
+<p>{bound} <a href="#cost">Runtime proof</a></p>
 <p class="aside">One step is one successful multiplication, including control restoration. {note}</p>
 <table class="costs"><thead><tr><th scope="col">{first}</th><th scope="col">{result}</th><th scope="col">Steps</th></tr></thead>
 <tbody>{lines}</tbody></table>'''

@@ -110,6 +110,19 @@ The first term includes the transfer of \(y\) back to \(W\). Each of the \(a\) b
 </ol>
 <p>For index zero these phases cost \(54+1406+390=1850\). The simulator uses the ordered fractions, not the counting formula or an approximation of π. It reports a digit only when the running integer reaches a subsequent power of two.</p>
 
+<h3>Asymptotic cost</h3>
+<p>Rocq’s <code>pigame_runtime</code> gives the exact first-output time, one plus <code>tagged_cost</code>. The theorems <code>pigame_lower</code> and <code>pigame_upper</code> give \(N&lt;T(n)\le 200N\) without assuming any analytic facts about π. In particular the full cost is \(\Theta(N)\), not merely the cost of division:</p>
+<ul>
+<li>Expansion costs \(O(E)\). After the initial visit, the successive positive \(e\) values grow by a factor of at least four, so their sum is at most a constant times the last. The additional \(O(H+n+1)\) work is also \(O(E)\).</li>
+<li>Write \(S=a+b\) before a descent. Its cost above is \(O(S')\), where \(S'=b(s-1)+as\) is the next sum. For \(s\ge3\) we have \(S'\ge2S\); the final descent at 2 does not decrease it. Summing backwards as a geometric series bounds all descents by \(O(N+D)\).</li>
+<li>Division costs \(O(N+D)\) by the quotient and remainder formula. To see \(D&lt;N\) by integer arithmetic, write \(A_E=E((E-2)!!)^2\) and \(B_E=((E-1)!!)^2\). At \(E=2\), \(EA_E\ge(E+1)B_E\). The ratio \(A_E/B_E\) changes by the factor \(E(E+2)/(E+1)^2\) at the next even cutoff. This preserves the inequality since \((E+2)^2\ge(E+1)(E+3)\). Thus \(N=4\cdot10^n A_E>D=2B_E\). Also \(E\le N\).</li>
+</ul>
+<p>With \(k=E/2\), the bounds \(k^k\le N\le4\cdot10^n E^{E-1}\) follow by counting factors. Consequently \(\log T(n)=\Theta(E\log E)\). Substituting the cutoff and geometric sum gives</p>
+\[
+ \log\log T(n)=\Theta(H)=\Theta(10^n).
+\]
+<p>This describes a fresh query at index \(n\), not the time to iterate from seed 1. The asymptotic estimates are mathematical consequences of the counted phases.</p>
+
 <h2>From finite arithmetic to the digit of pi</h2>
 <p>Rocq checks the finite quotient and the cutoff formulas. The theorem <code>first_power</code> checks the ordered integer steps, including failed earlier fractions and the absence of intervening powers of two. The theorem <code>all_powers</code> identifies exactly the reachable power exponents as iterates of the finite digit function, starting with the input. Here is the remaining mathematical argument.</p>
 <p>Put \(\pi_E=N/(10^n D)\). For \(I_j=\int_0^{\pi/2}\sin^j u\,du\), integration by parts gives \(I_j=(j-1)I_{j-2}/j\) for \(j\ge2\), with \(I_0=\pi/2\), \(I_1=1\). Hence</p>

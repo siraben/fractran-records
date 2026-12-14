@@ -8,17 +8,18 @@ regen:
 	python3 proof/generate.py > proof/SharedMachine.v.tmp && mv proof/SharedMachine.v.tmp proof/SharedMachine.v
 	python3 gallery.py
 
-programs/%/Proof.vo: programs/%/Proof.v proof/Simulation.vo proof/Monomial.vo
+programs/%/Proof.vo: programs/%/Proof.v proof/Timed.vo proof/Monomial.vo
 	$(COMPILE) -Q $(@D) Gallery.$* $<
 proof/%.vo: proof/%.v
 	$(COMPILE) $<
 proof/Monomial.vo proof/Raw.vo proof/Simulation.vo proof/SharedMachine.vo: proof/Semantics.vo
+proof/Timed.vo: proof/Simulation.vo
 proof/Integer.vo: proof/Raw.vo
 proof/Product.vo: proof/Integer.vo
 proof/Arithmetic.vo: proof/Product.vo
-proof/UnaryLink.vo: proof/Arithmetic.vo proof/Simulation.vo
+proof/UnaryLink.vo: proof/Arithmetic.vo proof/Timed.vo
 proof/UnaryTape.vo: proof/Simulation.vo
-proof/Loops.vo: proof/UnaryTape.vo
+proof/Loops.vo: proof/UnaryTape.vo proof/Timed.vo
 proof/Scan.vo: proof/Loops.vo
 proof/SharedPaths.vo: proof/SharedMachine.vo proof/Loops.vo
 proof/SharedScan.vo: proof/SharedPaths.vo proof/Scan.vo

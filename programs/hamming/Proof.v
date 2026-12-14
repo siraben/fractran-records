@@ -205,3 +205,13 @@ Proof.
   replace (6*N.to_nat n - weight n) with k by lia. split; assumption.
 Qed.
 Print Assumptions hamming_correct.
+
+Theorem hamming_runtime n :
+  5*N.to_nat n <= 6*N.to_nat n - weight n <= 6*N.to_nat n.
+Proof.
+  assert (weight n <= N.to_nat n).
+  { destruct n as [|p]; [reflexivity|]. change (ones p <= Pos.to_nat p).
+    induction p; cbn [ones]; rewrite ?Pos2Nat.inj_xI, ?Pos2Nat.inj_xO; lia. }
+  lia.
+Qed.
+Print Assumptions hamming_runtime.

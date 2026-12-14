@@ -28,6 +28,24 @@ The timeline plots prime exponents and lets you seek to any recorded multiplicat
 
 For PIGAME the [article](https://siraben.github.io/fractran-records/pigame.html#proof) proves the analytic comparison with π separately. Counts refer to the specified input and output conventions. None is a claim of global minimality.
 
+## Runtime bounds
+
+One logical step is one successful multiplication, including each restoration fraction. These are not browser timings or bit-complexity bounds. For nonhalting listings the clock stops at an observation or a specified control state. The links give the derivations; the last column names Rocq theorems.
+
+| Program | Runtime | Checked in Rocq |
+|---|---|---|
+| [Self-interpreter](https://siraben.github.io/fractran-records/interpreter.html#cost) | $8V\le T\le74V$ for a halting guest | `interpreter_runtime`, `interpreter_bound` |
+| [Hamming weight](https://siraben.github.io/fractran-records/hamming.html#cost) | $6n-H(n)$, between $5n$ and $6n$ | `hamming_correct`, `hamming_runtime` |
+| [Fibonacci](https://siraben.github.io/fractran-records/fibonacci.html#cost) | $3F_{n+1}+5F_{n+2}+5n-8$ to return $n$ from seed 3 | `tick_closed`, `fibonacci_runtime` |
+| [GCD](https://siraben.github.io/fractran-records/gcd.html#cost) | Sharp worst case $3M(M+1)/2+1$ at $(1,M)$ for maximum exponent $M\ge1$ | `gcd_runtime` |
+| [PRIMEGAME](https://siraben.github.io/fractran-records/primegame.html#cost) | $nf\le C(n)\le32nf$ per candidate, $f$ the least divisor greater than one | `candidate` |
+| [ROOTGAME](https://siraben.github.io/fractran-records/rootgame.html#cost) | $8\cdot100^n\le T\le20\cdot100^n$ | `rootgame_runtime`, `root_bounds` |
+| [PIGAME](https://siraben.github.io/fractran-records/pigame.html#cost) | $N<T\le200N$ to the next power of two, $N$ the dividend at the final division | `pigame_runtime`, `pigame_lower`, `pigame_upper` |
+
+For the interpreter, $V=\sum_{i=0}^h(F+n_i+n_iK_i)$, where $F$ is the binary tape interpreted as an integer, $n_i$ the guest integer, and $K_i$ the number of unary marks tried on scan $i$. Include the last unsuccessful scan. A guest taking $h$ steps has $h+1$ scans. There is no computable uniform halting-time bound in the input length alone.
+
+The articles also derive asymptotic estimates. In particular, the time to the $j$th prime is $\Theta(j^3\log^2 j)$ by the prime number theorem. That analytic estimate is separate from the Rocq bound per candidate.
+
 ## Eight fractions for the primes
 
 Start at 10. After the seed, record the exponent whenever the **entire** integer is a positive power of 10.
